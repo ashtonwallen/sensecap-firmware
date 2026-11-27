@@ -5,6 +5,7 @@ Run: uv run python -m sensecap.desk [--host sensecap-desk.local] [--print]
 import argparse
 import asyncio
 import io
+import json
 import logging
 import time
 from datetime import date, datetime
@@ -135,7 +136,13 @@ class Camera:
             text = " ".join(getattr(c, "text", "") for c in res.content)
             if getattr(res, "is_error", None) or getattr(res, "isError", None):
                 raise RuntimeError(text)
-            path = next((w for w in text.replace('"', " ").replace(",", " ").split() if w.startswith("/api/media/")), None)
+            path = None
+            try:  # homebase answers {"accepted": true, "media": "door_camera.jpg", "fresh": true}
+                media = json.loads(text).get("media")
+                if media:
+                    path = "/api/media/" + media.rsplit("/", 1)[-1]
+            except ValueError:
+                path = next((w for w in text.replace('"', " ").replace(",", " ").split() if w.startswith("/api/media/")), None)
             if not path:
                 raise RuntimeError(text or "no picture returned")
             async with httpx.AsyncClient(timeout=20) as http:
