@@ -1,0 +1,71 @@
+# Ticker: headlines from Situation Room (or the Personal Dashboard's feeds), one at a time.
+substitutions:
+  name: sensecap-ticker
+  friendly: Ticker
+
+esphome:
+  includes:
+    - ticker.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          ticker::build(id(f_head)->get_lv_font(), id(f_mid)->get_lv_font(), id(f_small)->get_lv_font());
+          ticker::render();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_news
+      variables:
+        data: string
+      then:
+        - lambda: ticker::update(data);
+
+font:
+  - file: {type: gfonts, family: Newsreader, weight: 600}
+    id: f_head
+    size: 38
+    glyphs: ' !"#$%&''()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~°·'
+  - file: {type: gfonts, family: Inter, weight: 500}
+    id: f_mid
+    size: 22
+    glyphs: ' !"#$%&''()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~°·'
+  - file: {type: gfonts, family: Inter, weight: 500}
+    id: f_small
+    size: 17
+    glyphs: ' !"#$%&''()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~°·'
+
+lvgl:
+  touchscreens: touch
+  buffer_size: 25%
+  pages:
+    - id: main_page
+      widgets:
+        - label: {hidden: true, text: "", text_font: f_head}
+        - label: {hidden: true, text: "", text_font: f_mid}
+        - label: {hidden: true, text: "", text_font: f_small}
+
+interval:
+  - interval: 250ms
+    then:
+      - lambda: ticker::tick();
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          ticker::second(t.is_valid(), t.hour, t.minute);
+          bool night = t.is_valid() && (t.hour >= 22 || t.hour < 7);
+          float want = night ? 0.12f : 0.65f;
+          auto &v = id(backlight).remote_values;
+          if (!v.is_on() || std::fabs(v.get_brightness() - want) > 0.02f) {
+            auto call = id(backlight).turn_on();
+            call.set_brightness(want);
+            call.perform();
+          }

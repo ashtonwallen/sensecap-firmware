@@ -1,0 +1,109 @@
+# Desk: clock, weather, next event, today's list, agents, focus timer, door camera.
+substitutions:
+  name: sensecap-desk
+  friendly: Desk
+
+esphome:
+  includes:
+    - desk.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          desk::build({id(f_clock)->get_lv_font(), id(f_big)->get_lv_font(), id(f_mid)->get_lv_font(),
+                       id(f_small)->get_lv_font(), id(f_icon)->get_lv_font(), id(f_icon_small)->get_lv_font()});
+          desk::layout();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_desk
+      variables:
+        data: string
+      then:
+        - lambda: |-
+            desk::update(data);
+            desk::layout();
+
+http_request:
+  verify_ssl: false
+  timeout: 15s
+
+online_image:
+  - url: http://${pc_host}:47617/camera.jpg
+    id: cam_img
+    format: JPEG
+    type: RGB565
+    resize: 480x360
+    update_interval: never
+    on_download_finished:
+      - lambda: desk::camera_ready(id(cam_img));
+    on_error:
+      - lambda: desk::camera_failed();
+
+font:
+  - file: {type: gfonts, family: Space Grotesk, weight: 500}
+    id: f_clock
+    size: 76
+    glyphs: "0123456789:-"
+  - file: {type: gfonts, family: Space Grotesk, weight: 500}
+    id: f_big
+    size: 36
+  - file: {type: gfonts, family: Inter, weight: 500}
+    id: f_mid
+    size: 24
+  - file: {type: gfonts, family: Inter, weight: 400}
+    id: f_small
+    size: 18
+    glyphs: ' !"#$%&''()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~°·'
+  - file: https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/v7.4.47/fonts/materialdesignicons-webfont.ttf
+    id: f_icon
+    size: 48
+    glyphs: ["\U000F0599", "\U000F0595", "\U000F0590", "\U000F0597", "\U000F0596", "\U000F0598", "\U000F0591", "\U000F0593", "\U000F0594", "\U000F0F31"]
+  - file: https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/v7.4.47/fonts/materialdesignicons-webfont.ttf
+    id: f_icon_small
+    size: 26
+    glyphs: ["\U000F051B", "\U000F0100", "\U000F0133", "\U000F0130", "\U000F00F0"]
+
+lvgl:
+  touchscreens: touch
+  buffer_size: 25%
+  pages:
+    - id: main_page
+      # desk.h draws everything in C++. These hidden widgets only make ESPHome compile in
+      # the LVGL widgets and fonts it uses.
+      widgets:
+        - label: {hidden: true, text: "", text_font: f_clock}
+        - label: {hidden: true, text: "", text_font: f_big}
+        - label: {hidden: true, text: "", text_font: f_mid}
+        - label: {hidden: true, text: "", text_font: f_small}
+        - label: {hidden: true, text: "", text_font: f_icon}
+        - label: {hidden: true, text: "", text_font: f_icon_small}
+        - image: {hidden: true, src: cam_img}
+
+interval:
+  - interval: 200ms
+    then:
+      - lambda: |-
+          desk::tick();
+          if (desk::cam_request) { desk::cam_request = false; id(cam_img).update(); }
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          char date[32] = "";
+          if (t.is_valid()) t.strftime(date, sizeof date, "%A, %B %e");
+          desk::second(t.is_valid(), t.hour, t.minute, (long) t.timestamp, date);
+          float want = desk::brightness();
+          auto &v = id(backlight).remote_values;
+          if (!v.is_on() || std::fabs(v.get_brightness() - want) > 0.02f) {
+            auto call = id(backlight).turn_on();
+            call.set_brightness(want);
+            call.perform();
+          }

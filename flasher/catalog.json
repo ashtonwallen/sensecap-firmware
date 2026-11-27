@@ -1,0 +1,37 @@
+{
+  "_about": "Firmwares the SenseCAP Flasher offers. 'yaml' is relative to this repo unless absolute. 'host' is the device's mDNS name while that firmware runs. 'companion' is what runs on the PC alongside it (started at login by the service); null means the firmware needs nothing from the PC.",
+  "firmwares": [
+    {
+      "id": "perch",
+      "name": "Perch",
+      "about": "Claude Code and Codex sessions as birds on a wire. A bird turns orange and the screen brightens when a session needs you.",
+      "yaml": "D:/Projects/Simulations/Perch/firmware/perch.yaml",
+      "host": "perch",
+      "companion": "perch"
+    },
+    {
+      "id": "desk",
+      "name": "Desk",
+      "about": "Clock, weather, next event and today's list from the Personal Dashboard, agent status, focus timers (5/25/50) and a door camera button.",
+      "yaml": "firmware/desk.yaml",
+      "host": "sensecap-desk",
+      "companion": "desk"
+    },
+    {
+      "id": "ticker",
+      "name": "Ticker",
+      "about": "Headlines one at a time with a crawl along the bottom. Situation Room when it's running, otherwise the dashboard's news feeds. Tap for the next one.",
+      "yaml": "firmware/ticker.yaml",
+      "host": "sensecap-ticker",
+      "companion": "ticker"
+    },
+    {
+      "id": "diorama",
+      "name": "Diorama",
+      "about": "Aquarium, ant farm and firefly meadow that run on their own. Swipe to change, tap to feed or flash. Needs nothing from the PC.",
+      "yaml": "firmware/diorama.yaml",
+      "host": "sensecap-diorama",
+      "companion": null
+    }
+  ]
+}

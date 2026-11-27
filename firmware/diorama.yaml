@@ -1,0 +1,61 @@
+# Diorama: aquarium, ant farm and firefly meadow, running on their own. Swipe to change, tap to interact.
+substitutions:
+  name: sensecap-diorama
+  friendly: Diorama
+
+esphome:
+  includes:
+    - diorama.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: diorama::build(id(f_title)->get_lv_font(), id(last_mode));
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+
+globals:
+  - id: last_mode
+    type: int
+    restore_value: true
+    initial_value: "0"
+
+font:
+  - file: {type: gfonts, family: Inter, weight: 600}
+    id: f_title
+    size: 24
+
+lvgl:
+  touchscreens: touch
+  buffer_size: 25%
+  pages:
+    - id: main_page
+      widgets:
+        - label: {hidden: true, text: "", text_font: f_title}
+        - canvas: {hidden: true, width: 2, height: 2}
+
+interval:
+  - interval: 50ms
+    then:
+      - lambda: |-
+          int m = diorama::frame();
+          if (m != id(last_mode)) id(last_mode) = m;
+  - interval: 10s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          if (t.is_valid()) diorama::hour = t.hour;
+          bool night = t.is_valid() && (t.hour >= 23 || t.hour < 6);
+          float want = night ? 0.15f : 0.75f;
+          auto &v = id(backlight).remote_values;
+          if (!v.is_on() || std::fabs(v.get_brightness() - want) > 0.02f) {
+            auto call = id(backlight).turn_on();
+            call.set_brightness(want);
+            call.perform();
+          }

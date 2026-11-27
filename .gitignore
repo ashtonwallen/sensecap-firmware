@@ -1,0 +1,7 @@
+firmware/secrets.yaml
+firmware/.esphome/
+firmware/.build-*.log
+companion/.venv/
+flasher/state.json
+logs/
+__pycache__/

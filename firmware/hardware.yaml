@@ -1,0 +1,75 @@
+# Seeed SenseCAP Indicator D1: ESP32-S3R8, 480x480 ST7701S RGB panel, FT5x06 touch.
+# Pins and settings follow devices.esphome.io/devices/seeed-sensecap.
+
+esp32:
+  variant: esp32s3
+  flash_size: 8MB
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      CONFIG_ESPTOOLPY_FLASHSIZE_8MB: y
+      CONFIG_ESP32S3_DEFAULT_CPU_FREQ_240: y
+      CONFIG_ESP32S3_DATA_CACHE_64KB: y
+      CONFIG_SPIRAM_FETCH_INSTRUCTIONS: y
+      CONFIG_SPIRAM_RODATA: y
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+logger:
+  hardware_uart: UART0
+  level: INFO
+
+i2c:
+  id: bus_a
+  sda: GPIO39
+  scl: GPIO40
+  scan: false
+
+spi:
+  id: lcd_spi
+  clk_pin: GPIO41
+  mosi_pin: GPIO48
+
+pca9554:
+  - id: expander
+    address: 0x20
+    pin_count: 16
+
+output:
+  - platform: ledc
+    id: backlight_pwm
+    pin:
+      number: GPIO45
+      ignore_strapping_warning: true
+    frequency: 100Hz
+
+light:
+  - platform: monochromatic
+    id: backlight
+    name: Backlight
+    output: backlight_pwm
+    restore_mode: ALWAYS_ON
+    default_transition_length: 1s
+
+display:
+  - platform: mipi_rgb
+    model: SEEED-INDICATOR-D1
+    id: screen
+    update_interval: never
+    auto_clear_enabled: false
+
+touchscreen:
+  - platform: ft5x06
+    id: touch
+    transform:
+      mirror_x: true
+      mirror_y: true
+
+binary_sensor:
+  - platform: gpio
+    id: user_button
+    pin:
+      number: GPIO38
+      inverted: true
