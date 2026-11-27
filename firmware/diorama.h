@@ -2,7 +2,7 @@
 //   Aquarium   fish school and wander, bubbles rise, a snail crawls; tap to drop food.
 //   Ant farm   ants dig tunnels over hours and pile the dirt on the surface; tap to drop a crumb.
 //   Meadow     fireflies blink and slowly fall into sync; tap to flash and they answer.
-// Drawn into a 160x160 canvas shown at 3x.
+// Drawn at 160x160 and written straight to the panel at 3x, only the rows that changed.
 #pragma once
 
 #include <algorithm>
@@ -13,14 +13,14 @@
 
 #include "esphome/core/hal.h"
 #include "esp_heap_caps.h"
-#include "lvgl.h"
+#include "esphome/components/display/display.h"
 
 namespace diorama {
 
 static const int W = 160, H = 160, SCALE = 3;
-inline uint16_t *px = nullptr;  // RGB565 frame
-inline lv_obj_t *canvas, *title_l;
-inline const lv_font_t *f_title;
+inline uint16_t *px = nullptr;    // RGB565 frame being drawn
+inline uint16_t *prev = nullptr;  // what the panel shows, to skip unchanged rows
+inline esphome::display::Display *panel = nullptr;
 inline int mode = 0, hour = 20;
 inline uint32_t frame_no = 0, title_until = 0;
 inline uint32_t rng_state = 0x9E3779B9;
@@ -34,7 +34,7 @@ inline uint32_t rnd() {
 inline float frand() { return (rnd() & 0xFFFFFF) / 16777216.0f; }
 inline float frange(float a, float b) { return a + (b - a) * frand(); }
 
-inline uint16_t rgb(uint8_t r, uint8_t g, uint8_t b) { return lv_color_to_u16(lv_color_make(r, g, b)); }
+inline uint16_t rgb(uint8_t r, uint8_t g, uint8_t b) { return ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3); }
 inline void unpack(uint16_t c, int &r, int &g, int &b) {
   r = ((c >> 11) & 31) * 255 / 31;
   g = ((c >> 5) & 63) * 255 / 63;
@@ -258,8 +258,8 @@ inline void draw() {
   rect(sx + 1, 148, 3, 3, rgb(150, 90, 60));
   put(sx + 2, 149, rgb(210, 150, 90));
   put(sx + 4, 150, rgb(200, 180, 150));
-  if (night())
-    for (int i = 0; i < W * H; i++) px[i] = mix(px[i], rgb(5, 10, 35), 0.55f);
+  if (night())  // halve every channel, then a touch of blue
+    for (int i = 0; i < W * H; i++) px[i] = ((px[i] >> 1) & 0x7BEF) + 0x0003;
 }
 }  // namespace aqua
 
@@ -271,6 +271,8 @@ static const int SURFACE = 34;
 enum Cell : uint8_t { AIR = 0, SOIL, TUNNEL, MOUND, FOOD, STORE };
 inline uint8_t *grid = nullptr;     // cells
 inline uint8_t *shade = nullptr;    // soil noise
+inline uint16_t *soil = nullptr;    // soil colour per cell, worked out once
+inline uint16_t sky_day[SURFACE], sky_night[SURFACE];
 inline int16_t *to_top = nullptr;   // steps to the surface through tunnels
 inline int16_t *to_home = nullptr;  // steps to the queen's chamber
 inline int mound[W];                // pile height on the surface
@@ -318,6 +320,7 @@ inline void init() {
   if (!grid) {
     grid = (uint8_t *) heap_caps_malloc(W * H, MALLOC_CAP_SPIRAM);
     shade = (uint8_t *) heap_caps_malloc(W * H, MALLOC_CAP_SPIRAM);
+    soil = (uint16_t *) heap_caps_malloc(W * H * 2, MALLOC_CAP_SPIRAM);
     to_top = (int16_t *) heap_caps_malloc(W * H * 2, MALLOC_CAP_SPIRAM);
     to_home = (int16_t *) heap_caps_malloc(W * H * 2, MALLOC_CAP_SPIRAM);
   }
@@ -326,6 +329,15 @@ inline void init() {
       at(x, y) = y < SURFACE ? AIR : SOIL;
       shade[y * W + x] = rnd() & 3;
     }
+  for (int y = 0; y < H; y++) {
+    float depth = y < SURFACE ? 0 : (y - SURFACE) / (float) (H - SURFACE);
+    uint16_t a = mix(rgb(150, 105, 65), rgb(95, 62, 40), depth), b = mix(rgb(135, 92, 55), rgb(95, 62, 40), depth);
+    for (int x = 0; x < W; x++) soil[y * W + x] = shade[y * W + x] ? a : b;
+  }
+  for (int y = 0; y < SURFACE; y++) {
+    sky_day[y] = mix(rgb(150, 200, 240), rgb(225, 235, 240), y / (float) SURFACE);
+    sky_night[y] = mix(rgb(10, 14, 40), rgb(30, 40, 80), y / (float) SURFACE);
+  }
   for (auto &m : mound) m = 0;
   // a starter shaft and the queen's chamber
   for (int y = SURFACE; y <= qy; y++) at(78, y) = at(79, y) = TUNNEL;
@@ -421,12 +433,9 @@ inline void draw() {
       uint8_t c = at(x, y);
       uint16_t col;
       if (y < SURFACE) {
-        col = dark ? mix(rgb(10, 14, 40), rgb(30, 40, 80), y / (float) SURFACE)
-                   : mix(rgb(150, 200, 240), rgb(225, 235, 240), y / (float) SURFACE);
+        col = dark ? sky_night[y] : sky_day[y];
       } else if (c == SOIL) {
-        int s = shade[y * W + x];
-        float depth = (y - SURFACE) / (float) (H - SURFACE);
-        col = mix(s ? rgb(150, 105, 65) : rgb(135, 92, 55), rgb(95, 62, 40), depth);
+        col = soil[y * W + x];
       } else if (c == STORE) {
         col = rgb(70, 45, 30);
       } else {
@@ -570,12 +579,37 @@ inline void draw() {
 
 // =====================================================================================
 
-static const char *NAMES[] = {"Aquarium", "Ant farm", "Meadow"};
+static const char *NAMES[] = {"AQUARIUM", "ANT FARM", "MEADOW"};
 
-inline void show_title() {
-  lv_label_set_text(title_l, NAMES[mode]);
-  lv_obj_remove_flag(title_l, LV_OBJ_FLAG_HIDDEN);
-  title_until = esphome::millis() + 2500;
+// A tiny 5x7 font for the title, only the letters it needs.
+inline const uint8_t *glyph(char c) {
+  static const uint8_t A[] = {14, 17, 17, 31, 17, 17, 17}, D[] = {30, 17, 17, 17, 17, 17, 30},
+                       E[] = {31, 16, 16, 30, 16, 16, 31}, F[] = {31, 16, 16, 30, 16, 16, 16},
+                       I[] = {14, 4, 4, 4, 4, 4, 14}, M[] = {17, 27, 21, 21, 17, 17, 17},
+                       N[] = {17, 25, 21, 19, 17, 17, 17}, O[] = {14, 17, 17, 17, 17, 17, 14},
+                       Q[] = {14, 17, 17, 17, 21, 18, 13}, R[] = {30, 17, 17, 30, 20, 18, 17},
+                       T[] = {31, 4, 4, 4, 4, 4, 4}, U[] = {17, 17, 17, 17, 17, 17, 14},
+                       W_[] = {17, 17, 17, 21, 21, 27, 17}, SP[] = {0, 0, 0, 0, 0, 0, 0};
+  switch (c) {
+    case 'A': return A; case 'D': return D; case 'E': return E; case 'F': return F; case 'I': return I;
+    case 'M': return M; case 'N': return N; case 'O': return O; case 'Q': return Q; case 'R': return R;
+    case 'T': return T; case 'U': return U; case 'W': return W_;
+    default: return SP;
+  }
+}
+
+inline void draw_title() {
+  const char *t = NAMES[mode];
+  int n = strlen(t), w = n * 6 - 1, x0 = (W - w) / 2, y0 = 6;
+  for (int y = y0 - 3; y < y0 + 10; y++)
+    for (int x = x0 - 4; x < x0 + w + 4; x++)
+      if (x >= 0 && x < W) px[y * W + x] = ((px[y * W + x] >> 2) & 0x39E7);  // darken behind the text
+  for (int i = 0; i < n; i++) {
+    const uint8_t *g = glyph(t[i]);
+    for (int r = 0; r < 7; r++)
+      for (int c = 0; c < 5; c++)
+        if (g[r] & (16 >> c)) put(x0 + i * 6 + c, y0 + r, rgb(255, 255, 255));
+  }
 }
 
 inline void start(int m) {
@@ -583,53 +617,54 @@ inline void start(int m) {
   if (mode == 0) aqua::init();
   if (mode == 1) ants::init();
   if (mode == 2) meadow::init();
-  show_title();
+  title_until = esphome::millis() + 2500;
 }
 
-inline void pressed(lv_event_t *e) {
-  lv_point_t p;
-  lv_indev_get_point(lv_indev_active(), &p);
-  int x = p.x / SCALE, y = p.y / SCALE;
-  if (mode == 0) aqua::tap(x, y);
-  if (mode == 1) ants::tap(x, y);
-  if (mode == 2) meadow::tap(x, y);
+// Touch: a short touch is a tap, a sideways drag of 90+ pixels changes the scene.
+inline int down_x = -1, down_y = -1, last_x = 0, last_y = 0;
+inline void touch_down(int x, int y) { down_x = last_x = x, down_y = last_y = y; }
+inline void touch_move(int x, int y) { last_x = x, last_y = y; }
+inline void touch_up() {
+  if (down_x < 0) return;
+  int dx = last_x - down_x, dy = last_y - down_y;
+  if (abs(dx) > 90 && abs(dx) > abs(dy)) {
+    start(dx < 0 ? mode + 1 : mode - 1);
+  } else {
+    int x = down_x / SCALE, y = down_y / SCALE;
+    if (mode == 0) aqua::tap(x, y);
+    if (mode == 1) ants::tap(x, y);
+    if (mode == 2) meadow::tap(x, y);
+  }
+  down_x = -1;
 }
 
-inline void gesture(lv_event_t *e) {
-  lv_dir_t d = lv_indev_get_gesture_dir(lv_indev_active());
-  if (d == LV_DIR_LEFT) start(mode + 1);
-  if (d == LV_DIR_RIGHT) start(mode - 1);
-}
-
-inline void build(const lv_font_t *title, int first) {
-  f_title = title;
+inline void build(esphome::display::Display *display, int first) {
+  panel = display;
   px = (uint16_t *) heap_caps_malloc(W * H * 2, MALLOC_CAP_SPIRAM);
+  prev = (uint16_t *) heap_caps_malloc(W * H * 2, MALLOC_CAP_SPIRAM);
+  memset(prev, 0xA5, W * H * 2);  // forces a full first frame
   rng_state ^= esphome::millis() * 2654435761u;
-  lv_obj_t *scr = lv_screen_active();
-  lv_obj_remove_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
-  lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
-  lv_obj_set_style_bg_color(scr, lv_color_hex(0x000000), 0);
-  canvas = lv_canvas_create(scr);
-  lv_canvas_set_buffer(canvas, px, W, H, LV_COLOR_FORMAT_RGB565);
-  lv_obj_set_style_transform_scale(canvas, 256 * SCALE, 0);
-  lv_obj_set_style_transform_pivot_x(canvas, 0, 0);
-  lv_obj_set_style_transform_pivot_y(canvas, 0, 0);
-  lv_image_set_antialias(canvas, false);
-  lv_obj_set_pos(canvas, 0, 0);
-  lv_obj_remove_flag(canvas, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_add_flag(scr, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_add_event_cb(scr, pressed, LV_EVENT_PRESSED, nullptr);
-  lv_obj_add_event_cb(scr, gesture, LV_EVENT_GESTURE, nullptr);
-  title_l = lv_label_create(scr);
-  lv_obj_set_style_text_font(title_l, f_title, 0);
-  lv_obj_set_style_text_color(title_l, lv_color_hex(0xFFFFFF), 0);
-  lv_obj_set_style_bg_color(title_l, lv_color_hex(0x000000), 0);
-  lv_obj_set_style_bg_opa(title_l, LV_OPA_50, 0);
-  lv_obj_set_style_pad_hor(title_l, 14, 0);
-  lv_obj_set_style_pad_ver(title_l, 6, 0);
-  lv_obj_set_style_radius(title_l, 12, 0);
-  lv_obj_align(title_l, LV_ALIGN_TOP_MID, 0, 16);
   start(first);
+}
+
+// Send rows that changed, each 160-pixel row becoming three 480-pixel panel rows.
+inline void present() {
+  static uint16_t strip[W * SCALE * SCALE];
+  for (int y = 0; y < H; y++) {
+    const uint16_t *row = px + y * W;
+    if (memcmp(row, prev + y * W, W * 2) == 0) continue;
+    memcpy(prev + y * W, row, W * 2);
+    uint16_t *out = strip;
+    for (int x = 0; x < W; x++) {
+      uint16_t c = (uint16_t) ((row[x] >> 8) | (row[x] << 8));  // the panel wants big-endian 565
+      out[0] = out[1] = out[2] = c;
+      out += 3;
+    }
+    memcpy(strip + W * SCALE, strip, W * SCALE * 2);
+    memcpy(strip + 2 * W * SCALE, strip, W * SCALE * 2);
+    panel->draw_pixels_at(0, y * SCALE, W * SCALE, SCALE, (const uint8_t *) strip,
+                          esphome::display::COLOR_BITNESS_565, true);
+  }
 }
 
 inline int frame() {
@@ -640,11 +675,11 @@ inline int frame() {
     ants::draw();
   }
   if (mode == 2) meadow::step(), meadow::draw();
-  lv_obj_invalidate(canvas);
-  if (title_until && esphome::millis() > title_until) {
-    lv_obj_add_flag(title_l, LV_OBJ_FLAG_HIDDEN);
-    title_until = 0;
+  if (title_until) {
+    if (esphome::millis() < title_until) draw_title();
+    else title_until = 0;
   }
+  present();
   return mode;
 }
 

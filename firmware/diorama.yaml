@@ -1,4 +1,5 @@
 # Diorama: aquarium, ant farm and firefly meadow, running on their own. Swipe to change, tap to interact.
+# No LVGL: diorama.h writes pixels straight to the panel.
 substitutions:
   name: sensecap-diorama
   friendly: Diorama
@@ -9,7 +10,7 @@ esphome:
   on_boot:
     priority: -100
     then:
-      - lambda: diorama::build(id(f_title)->get_lv_font(), id(last_mode));
+      - lambda: diorama::build(id(screen), id(last_mode));
 
 packages:
   common: !include common.yaml
@@ -26,19 +27,14 @@ globals:
     restore_value: true
     initial_value: "0"
 
-font:
-  - file: {type: gfonts, family: Inter, weight: 600}
-    id: f_title
-    size: 24
-
-lvgl:
-  touchscreens: touch
-  buffer_size: 25%
-  pages:
-    - id: main_page
-      widgets:
-        - label: {hidden: true, text: "", text_font: f_title}
-        - canvas: {hidden: true, width: 2, height: 2}
+touchscreen:
+  - id: !extend touch
+    on_touch:
+      - lambda: diorama::touch_down(touch.x, touch.y);
+    on_update:
+      - lambda: if (!touches.empty()) diorama::touch_move(touches[0].x, touches[0].y);
+    on_release:
+      - lambda: diorama::touch_up();
 
 interval:
   - interval: 50ms
