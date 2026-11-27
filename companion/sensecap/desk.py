@@ -133,7 +133,7 @@ class Camera:
                     await session.initialize()
                     res = await session.call_tool("get_camera_snapshot", {"device_id": CAMERA_ID})
             text = " ".join(getattr(c, "text", "") for c in res.content)
-            if res.isError:
+            if getattr(res, "is_error", None) or getattr(res, "isError", None):
                 raise RuntimeError(text)
             path = next((w for w in text.replace('"', " ").replace(",", " ").split() if w.startswith("/api/media/")), None)
             if not path:
