@@ -3460,6 +3460,14 @@
         [
           "Tap",
           "Names of cities, regions and seas on or off."
+        ],
+        [
+          "Swipe down",
+          "Hides the info strip; the window takes the whole screen."
+        ],
+        [
+          "Swipe up",
+          "Shows the strip again."
         ]
       ]
     },

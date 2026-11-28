@@ -600,7 +600,8 @@
       "yaml": "firmware/cupola.yaml",
       "host": "sensecap-cupola",
       "companion": "cupola",
-      "maker": "Claude"
+      "maker": "Claude",
+      "updated": "2026-11-28 17:22"
     },
     {
       "id": "beachday",

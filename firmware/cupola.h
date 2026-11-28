@@ -6,11 +6,14 @@
 // it with shadows; lightning blooms where GOES sees flashes; the auroral oval glows green when Kp is up; the Sun
 // glints off the sea.
 // Views (swipe sideways): straight down / toward the horizon ahead, with the limb, its glow and stars / world map
-// with the track, day and night. Tap: names of cities, regions and seas on or off.
+// with the track, day and night. Tap: names of cities, regions and seas on or off. Swipe down: hide the strip and
+// give the whole screen to the window; swipe up: bring it back (remembered across restarts).
 // Strip: what is below, what is coming and when, position, altitude and speed, the next orbital sunrise or
 // sunset, Kp, the next pass over Portland, Maine.
 // Drawn at 240x240, shown at 2x through pixels.h (no LVGL). The ground is repainted a band of rows per frame into
-// a back buffer and swapped about once a second, so a frame stays short. Data from companion/sensecap/cupola.py
+// a back buffer a few pixels larger than the window and swapped every couple of seconds; in between, every frame
+// shows the painted ground slid by the fraction of a pixel it has really moved (blended between neighbours), so it
+// glides instead of stepping. Lights and names are painted into the ground, so they move with it. Data from companion/sensecap/cupola.py
 // through the set_cupola action (tab-separated lines):
 //   now unix | src state age_h | trk t0 step "lat,lon,alt ..." | spd kmh | sun lat lon kind epoch lit
 //   lbl text | nxt text epoch | pass kind start max_el dir dir when | kp v | home lat lon name
@@ -41,12 +44,14 @@ static_assert(px::W == 240 && px::H == 240, "cupola.h must be included before pi
 
 // ---- constants -------------------------------------------------------------------------------------
 static const int W = 240, H = 240, SH = 190;
-static const int NS = 4, NX = W / NS + 1, NY = SH / NS + 2;          // projection nodes every 4 px
-static const int ROWS_PER_FRAME = 12;
+static const int MARG = 4, GW = W + 2 * MARG, GHMAX = H + 2 * MARG;   // painted ground: the view plus a margin
+static const int NS = 4, NX = GW / NS + 1, NY = GHMAX / NS + 2;       // projection nodes every 4 px
+static const int ROWS_PER_FRAME = 10;
 static const float PI = 3.14159265f, DEG = 0.017453293f, RAD = 57.29578f, RE = 6371.0f;
 static const float F_DOWN = 64.0f, F_AHEAD = 171.0f, PITCH = 38.0f * DEG;
-static const float CX = 120.0f, CY = 95.0f;
-static const int WIN_R = 134;                                         // the round window, in px
+inline float CX = 120.0f, CY = 95.0f;                                 // where the camera looks, on screen
+inline int vh = SH, win_r = 134, MAP_Y = 24;                          // view height, round window radius, map top
+inline bool strip_on = true;
 static const int CLN = 128;                                           // cloud patch side
 static const float NOISE_PER_DEG = 15.0f;
 
@@ -134,7 +139,8 @@ inline float *tile_acc = nullptr;
 inline bool ready = false;
 inline float *nd = nullptr;        // nodes: lat, dlon, mu, spec, gm, ce, lim
 inline V3 *city_v = nullptr;
-inline int16_t row_x0[SH], row_x1[SH];
+inline int16_t row_x0[H], row_x1[H], span0[GHMAX], span1[GHMAX];
+inline float vel_x[H], vel_y[H], bvel_x[H], bvel_y[H];  // how the ground slides on each row, px per second
 inline int build_y = 0, node_rows = 0, built_view = -1;
 inline bool have_front = false, map_dirty = true;
 inline uint32_t last_ms = 0, frame_no = 0, map_at = 0;
@@ -295,7 +301,7 @@ inline void make_tile() {
 // ---- the window frame -------------------------------------------------------------------------------
 // win[]: 0 = frame (frame_col holds the colour), else how much of the ground shows (255 = all).
 inline void build_frame(int mode) {
-  for (int y = 0; y < SH; y++) {
+  for (int y = 0; y < vh; y++) {
     int x0 = W, x1 = 0;
     for (int x = 0; x < W; x++) {
       float d;  // distance outside the glass edge, px
@@ -303,13 +309,13 @@ inline void build_frame(int mode) {
       bool bolt = false, bolt_hi = false;
       if (mode == 0) {
         float dx = x - CX + 0.5f, dy = y - CY + 0.5f, r = sqrtf(dx * dx + dy * dy);
-        d = r - WIN_R;
+        d = r - win_r;
         shade = 0.5f - 0.5f * (dx + dy) / (r + 1);  // lit from the upper left
         float ang = atan2f(dy, dx) * RAD + 360.0f, rel = fmodf(ang + 3.75f, 7.5f) - 3.75f;
-        float bd = hypotf(rel * DEG * (WIN_R + 10), r - (WIN_R + 10));
+        float bd = hypotf(rel * DEG * (win_r + 10), r - (win_r + 10));
         bolt = bd < 1.6f, bolt_hi = bolt && (dx + dy) * 0.02f + rel * 0.2f < 0;
       } else if (mode == 1) {
-        float edge = std::max(0.0f, 30.0f - y * 0.24f);  // side mullions lean in toward the top
+        float edge = std::max(0.0f, 30.0f - y * (45.6f / vh));  // side mullions lean in toward the top
         float xx = x < W / 2 ? x + 0.5f : W - x - 0.5f;
         d = edge - xx;
         shade = x < W / 2 ? 0.75f : 0.3f;
@@ -319,7 +325,7 @@ inline void build_frame(int mode) {
       }
       int i = y * W + x;
       if (d <= 0) {
-        win[i] = d > -4 ? (uint8_t) (255 - (4 + d) * 30) : 255;  // the glass darkens into the frame
+        win[i] = d > -4 ? (uint8_t) (254 - (4 + d) * 30) : 255;  // the glass darkens into the frame
         x0 = std::min(x0, x), x1 = std::max(x1, x + 1);
         continue;
       }
@@ -331,6 +337,12 @@ inline void build_frame(int mode) {
       frame_col[i] = rgbi(v, v + 2, v + 6);
     }
     row_x0[y] = x0 < x1 ? x0 : 0, row_x1[y] = x0 < x1 ? x1 : 0;
+  }
+  for (int by = 0; by < vh + 2 * MARG; by++) {  // what to paint on each ground row: the window rows near it, widened
+    int a = GW, b = 0;
+    for (int y = std::max(0, by - 2 * MARG); y <= std::min(vh - 1, by); y++)
+      if (row_x1[y] > row_x0[y]) a = std::min(a, (int) row_x0[y]), b = std::max(b, row_x1[y] + 2 * MARG);
+    span0[by] = a < b ? a : 0, span1[by] = a < b ? b : 0;
   }
 }
 
@@ -365,7 +377,7 @@ inline void setup_cam(Cam &c, int mode, double t) {
   c.shx = (int) lroundf(se * k * 2.4f), c.shy = (int) lroundf(sn * k * 2.4f);
 }
 inline void node_at(const Cam &c, int i, int j, float *o) {
-  float x = i * NS, y = j * NS;
+  float x = i * NS - MARG, y = j * NS - MARG;
   V3 d = unit(c.fwd * c.f + c.right * (x - CX) + c.up * (CY - y));
   float b = dot(c.C, d), disc = b * b - (c.rho * c.rho - 1.0f);
   V3 P;
@@ -390,7 +402,7 @@ inline bool project(const Cam &c, V3 P, float &sx, float &sy, float *depth = nul
   if (depth) *depth = z;
   return true;
 }
-inline bool in_window(int x, int y) { return y >= 0 && y < SH && x >= row_x0[y] && x < row_x1[y] && win[y * W + x] > 200; }
+inline bool in_window(int x, int y) { return y >= 0 && y < vh && x >= row_x0[y] && x < row_x1[y] && win[y * W + x] > 200; }
 
 // ---- cloud ------------------------------------------------------------------------------------------
 inline int cover(float lat, float lon) {  // 0..256
@@ -540,33 +552,40 @@ inline uint16_t sky_px(float lim, float mu, int glass) {
 
 // ---- building the ground a band at a time ----------------------------------------------------------------
 inline float *node(int i, int j) { return nd + (j * NX + i) * 7; }
-inline void build_rows(int ya, int yb) {
+inline void build_rows(int ya, int yb) {  // rows of the painted ground (screen row + MARG)
   const Cam &c = bcam;
   int jn = std::min(NY - 1, (yb + NS - 1) / NS);
   for (; node_rows <= jn; node_rows++)
     for (int i = 0; i < NX; i++) node_at(c, i, node_rows, node(i, node_rows));
   for (int y = ya; y < yb; y++) {
-    uint16_t *dst = back + y * W;
-    const uint8_t *wn = win + y * W;
-    if (c.mode != 2) memcpy(dst, frame_col + y * W, W * 2);
+    uint16_t *dst = back + y * GW;
+    memset(dst, 0, GW * 2);
     int j = y / NS;
     float fy = (y - j * NS) / (float) NS;
-    for (int x = row_x0[y]; x < row_x1[y]; x++) {
-      if (!wn[x]) continue;
+    for (int x = span0[y]; x < span1[y]; x++) {
       int i = x / NS;
       float fx = (x - i * NS) / (float) NS;
       const float *n00 = node(i, j), *n10 = n00 + 7, *n01 = n00 + NX * 7, *n11 = n01 + 7;
       float w00 = (1 - fx) * (1 - fy), w10 = fx * (1 - fy), w01 = (1 - fx) * fy, w11 = fx * fy, v[7];
       for (int k = 0; k < 7; k++) v[k] = n00[k] * w00 + n10[k] * w10 + n01[k] * w01 + n11[k] * w11;
-      dst[x] = v[6] > 0 ? sky_px(v[6], v[2], wn[x]) : ground_px(c, v[0], v[1], v[2], v[3], v[4], v[5], wn[x]);
+      dst[x] = v[6] > 0 ? sky_px(v[6], v[2], 255) : ground_px(c, v[0], v[1], v[2], v[3], v[4], v[5], 255);
     }
   }
 }
+// Add light at a screen position, into the painted ground (stride GW) or the frame being shown (stride W).
 inline void add(uint16_t *bufp, int x, int y, int r, int g, int b) {
-  if (!in_window(x, y)) return;
+  int i;
+  if (bufp == px::buf) {
+    if (!in_window(x, y)) return;
+    i = y * W + x;
+  } else {
+    x += MARG, y += MARG;
+    if (x < 0 || y < 0 || x >= GW || y >= vh + 2 * MARG) return;
+    i = y * GW + x;
+  }
   int r0, g0, b0;
-  px::unpack(bufp[y * W + x], r0, g0, b0);
-  bufp[y * W + x] = px::rgb(std::min(255, r0 + r), std::min(255, g0 + g), std::min(255, b0 + b));
+  px::unpack(bufp[i], r0, g0, b0);
+  bufp[i] = px::rgb(std::min(255, r0 + r), std::min(255, g0 + g), std::min(255, b0 + b));
 }
 inline void glow(uint16_t *bufp, int cx, int cy, int rad, int r, int g, int b) {
   for (int j = -rad; j <= rad; j++)
@@ -596,7 +615,7 @@ inline void finish_build() {
     float sx, sy, z;
     if (!project(c, P, sx, sy, &z)) continue;
     int x = (int) lroundf(sx), y = (int) lroundf(sy);
-    if (x < -8 || y < -8 || x > W + 8 || y > SH + 8) continue;
+    if (x < -8 || y < -8 || x > W + 8 || y > vh + 8) continue;
     float lit = clampf((0.04f - mu) / 0.10f, 0, 1), scale = clampf(c.alt / RE / z, 0.25f, 1.2f);
     float clear = 1.0f - 0.8f * cover(p.lat * 0.01f, p.lon * 0.01f) / 256.0f;
     float k0 = lit * clear * (0.55f + 0.45f * scale);
@@ -637,9 +656,9 @@ inline void finish_build() {
         float z = dot(d, c.fwd);
         if (z < 0.2f || -dot(d, c.U) > cos_lim) continue;
         int x = (int) lroundf(CX + c.f * dot(d, c.right) / z), y = (int) lroundf(CY - c.f * dot(d, c.up) / z);
-        if (!in_window(x, y)) continue;
+        if (x < -MARG || y < -MARG || x >= W + MARG || y >= vh + MARG) continue;
         int r0, g0, b0;
-        px::unpack(back[y * W + x], r0, g0, b0);
+        px::unpack(back[(y + MARG) * GW + x + MARG], r0, g0, b0);
         if (r0 + g0 + b0 > 90) continue;
         int v = (int) (s.mag * dark);
         add(back, x, y, v, v, (int) (v * (0.85f + (s.mag & 3) * 0.05f)));
@@ -649,7 +668,7 @@ inline void finish_build() {
     float z = dot(c.S, c.fwd);
     if (z > 0.3f && -dot(c.S, c.U) < cosf(c.thmax - 0.3f * DEG)) {
       int x = (int) lroundf(CX + c.f * dot(c.S, c.right) / z), y = (int) lroundf(CY - c.f * dot(c.S, c.up) / z);
-      if (x > -30 && x < W + 30 && y > -30 && y < SH) {
+      if (x > -30 && x < W + 30 && y > -30 && y < vh) {
         glow(back, x, y, 34, 150, 120, 80);
         glow(back, x, y, 12, 255, 240, 200);
         glow(back, x, y, 4, 255, 255, 255);
@@ -674,7 +693,7 @@ inline void place_labels(const Cam &c) {
     float sx, sy;
     if (!p.name || !project(c, P, sx, sy)) return;
     int x = (int) sx, y = (int) sy;
-    if (!in_window(x, y) || y < 8 || y > SH - 10) return;
+    if (!in_window(x, y) || y < 8 || y > vh - 10) return;
     Cand cd = {(int16_t) x, (int16_t) y, CUP_NAMES + p.name, kind, score};
     if (nc < 48) cand[nc++] = cd;
     else {
@@ -714,6 +733,53 @@ inline void place_labels(const Cam &c) {
   }
 }
 
+inline void ground_text(int x, int y, const char *s, uint16_t c) {  // 5x7 text into the painted ground
+  for (int i = 0; s[i]; i++) {
+    const uint8_t *g = px::glyph(s[i]);
+    for (int r = 0; r < 7; r++)
+      for (int k = 0; k < 5; k++)
+        if (g[r] & (16 >> k)) {
+          int bx = x + i * 6 + k + MARG, by = y + r + MARG;
+          if (bx >= 0 && by >= 0 && bx < GW && by < vh + 2 * MARG) back[by * GW + bx] = c;
+        }
+  }
+}
+inline void paint_labels() {
+  for (int k = 0; k < nlab; k++) {
+    const Lab &l = labs[k];
+    uint16_t c = l.kind >= 3 ? px::hex(0xFFF2D0) : l.kind == 1 ? px::hex(0x9CCBFF) : l.kind == 2 ? px::hex(0xC8D8C0) : px::hex(0xE8D8A8);
+    ground_text(l.x + 1, l.y + 1, l.s, 0x0000);
+    ground_text(l.x, l.y, l.s, c);
+    if (l.kind >= 3) {
+      int dx = (l.kind == 3 ? l.x - 4 : l.x + px::text_width(l.s) + 3) + MARG, dy = l.y + 3 + MARG;
+      for (int j = -1; j <= 1; j++)
+        for (int i = -1; i <= 1; i++)
+          if (dx + i >= 0 && dx + i < GW && dy + j >= 0 && dy + j < vh + 2 * MARG) back[(dy + j) * GW + dx + i] = (i || j) ? 0x0000 : 0xFFFF;
+    }
+  }
+}
+// How fast the painted ground slides on each screen row: where the point seen at the middle of the row now will
+// be seen a second later. Rows of sky stay put.
+inline void measure_drift() {
+  static Cam later;
+  setup_cam(later, bcam.mode, bcam.t + 1.0);
+  static float vx[NY], vy[NY];
+  int ic = clampi((int) ((CX + MARG) / NS), 0, NX - 2);
+  for (int j = 0; j < NY; j++) {
+    const float *n = node(ic, j);
+    float sx, sy, y = j * NS - MARG, x = ic * NS - MARG;
+    vx[j] = vy[j] = 0;
+    if (j > node_rows - 1 || n[6] > -0.3f || !have_data()) continue;
+    if (project(later, ll(n[0], bcam.lon0 + n[1]), sx, sy)) vx[j] = clampf(sx - x, -3, 3), vy[j] = clampf(sy - y, -3, 3);
+  }
+  for (int y = 0; y < vh; y++) {
+    float fj = (y + MARG) / (float) NS;
+    int j = clampi((int) fj, 0, NY - 2);
+    float fr = fj - j;
+    bvel_x[y] = vx[j] + (vx[j + 1] - vx[j]) * fr, bvel_y[y] = vy[j] + (vy[j + 1] - vy[j]) * fr;
+  }
+}
+static const double BUILD_S = 0.08 * ((GHMAX + ROWS_PER_FRAME - 1) / ROWS_PER_FRAME);  // about how long a repaint takes
 inline void start_build(double t) {
   if (built_view != view) build_frame(view), built_view = view;
   setup_cam(bcam, view, t);
@@ -721,49 +787,66 @@ inline void start_build(double t) {
 }
 inline void swap_build() {
   finish_build();
+  place_labels(bcam);
+  paint_labels();
+  measure_drift();
   std::swap(front, back);
   fcam = bcam;
+  memcpy(vel_x, bvel_x, sizeof vel_x), memcpy(vel_y, bvel_y, sizeof vel_y);
   have_front = true;
-  place_labels(fcam);
 }
 inline void build_now() {  // all at once: after a touch or the first data
   start_build(now_unix());
-  build_rows(0, SH);
+  build_rows(0, vh + 2 * MARG);
   swap_build();
-  start_build(now_unix() + 0.5);
+  start_build(now_unix() + BUILD_S * 1.5);
 }
 inline void build_step() {
-  int y1 = std::min(SH, build_y + ROWS_PER_FRAME);
+  int gh = vh + 2 * MARG, y1 = std::min(gh, build_y + ROWS_PER_FRAME);
   build_rows(build_y, y1);
   build_y = y1;
-  if (build_y >= SH) {
+  if (build_y >= gh) {
     swap_build();
-    start_build(now_unix() + 0.08 * (SH / ROWS_PER_FRAME + 1) * 0.5 + 0.5);
+    start_build(now_unix() + BUILD_S * 1.5);  // painted for the middle of the time it will be on show
+  }
+}
+// The painted ground onto the screen, slid by the fraction of a pixel it has moved since it was painted. Each
+// row blends its two source rows, then neighbours along the row (weights in 1/32). The frame is not blended.
+inline uint32_t spread(uint16_t c) { return ((uint32_t) c | ((uint32_t) c << 16)) & 0x07E0F81Fu; }
+inline void show_ground() {
+  float dt = clampf((float) (now_unix() - fcam.t), -4.0f, 4.0f);
+  if (!have_data()) dt = 0;
+  for (int y = 0; y < vh; y++) {
+    uint16_t *dst = px::buf + y * W;
+    const uint8_t *wn = win + y * W;
+    memcpy(dst, frame_col + y * W, W * 2);
+    int x0 = row_x0[y], x1 = row_x1[y];
+    if (x1 <= x0) continue;
+    float sx = MARG - clampf(vel_x[y] * dt, -3.9f, 3.9f), sy = y + MARG - clampf(vel_y[y] * dt, -3.9f, 3.9f);
+    int ix = (int) sx, iy = (int) sy;
+    uint32_t wx = (uint32_t) ((sx - ix) * 32.0f), wy = (uint32_t) ((sy - iy) * 32.0f);
+    const uint16_t *r0 = front + iy * GW + ix, *r1 = r0 + GW;
+    uint32_t a = spread(r0[x0]), b2 = spread(r1[x0]);
+    uint32_t left = ((a * (32 - wy) + b2 * wy) >> 5) & 0x07E0F81Fu;
+    for (int x = x0; x < x1; x++) {
+      a = spread(r0[x + 1]), b2 = spread(r1[x + 1]);
+      uint32_t right = ((a * (32 - wy) + b2 * wy) >> 5) & 0x07E0F81Fu;
+      if (wn[x]) {
+        uint32_t m = ((left * (32 - wx) + right * wx) >> 5) & 0x07E0F81Fu;
+        if (wn[x] < 255) m = ((m * (uint32_t) (wn[x] >> 3)) >> 5) & 0x07E0F81Fu;
+        dst[x] = (uint16_t) (m | (m >> 16));
+      }
+      left = right;
+    }
   }
 }
 
 // ---- overlays drawn every frame ---------------------------------------------------------------------------
-inline void outlined(int x, int y, const char *s, uint16_t c) {
-  px::text(x + 1, y + 1, s, 0x0000);
-  px::text(x, y, s, c);
-}
 inline void draw_labels() {
-  if (!labels_on) return;
-  for (int k = 0; k < nlab; k++) {
-    const Lab &l = labs[k];
-    uint16_t c = l.kind >= 3 ? px::hex(0xFFF2D0) : l.kind == 1 ? px::hex(0x9CCBFF) : l.kind == 2 ? px::hex(0xC8D8C0) : px::hex(0xE8D8A8);
-    outlined(l.x, l.y, l.s, c);
-    if (l.kind >= 3) {
-      int dx = l.kind == 3 ? l.x - 4 : l.x + px::text_width(l.s) + 3;
-      px::rect(dx - 1, l.y + 2, 3, 3, 0x0000);
-      px::put(dx, l.y + 3, px::hex(0xFFFFFF));
-    }
-  }
-  if (fcam.mode == 0) {  // a small mark straight below
-    uint16_t c = px::hex(0xFFFFFF);
-    px::hline((int) CX - 7, (int) CY, 4, c), px::hline((int) CX + 4, (int) CY, 4, c);
-    px::vline((int) CX, (int) CY - 7, 4, c), px::vline((int) CX, (int) CY + 4, 4, c);
-  }
+  if (!labels_on || fcam.mode != 0) return;
+  uint16_t c = px::hex(0xFFFFFF);  // a small mark straight below
+  px::hline((int) CX - 7, (int) CY, 4, c), px::hline((int) CX + 4, (int) CY, 4, c);
+  px::vline((int) CX, (int) CY - 7, 4, c), px::vline((int) CX, (int) CY + 4, 4, c);
 }
 inline void draw_flashes(uint32_t now) {
   for (auto &f : flashes) {
@@ -776,6 +859,9 @@ inline void draw_flashes(uint32_t now) {
     V3 P = ll(f.lat, f.lon);
     float sx, sy;
     if (!project(fcam, P, sx, sy)) continue;
+    int ry = clampi((int) sy, 0, vh - 1);
+    float dt = clampf((float) (now_unix() - fcam.t), -4.0f, 4.0f);
+    sx += vel_x[ry] * dt, sy += vel_y[ry] * dt;
     float day = DAYF[clampi((int) ((dot(P, fcam.S) + 0.30f) * 196.0f), 0, 255)] / 255.0f;
     float k = (age < 90 ? 1.0f : 1.0f - (age - 90) / 330.0f) * (1.0f - 0.75f * day);
     int rad = 5 + (int) (hash2((int) (f.lat * 100), (int) (f.lon * 100)) & 3);
@@ -854,7 +940,7 @@ inline void draw_strip() {
 }
 
 // ---- world map ----------------------------------------------------------------------------------------
-static const int MAP_Y = 24, MAP_H = 120;
+static const int MAP_H = 120;
 inline void build_mapbg() {
   for (int y = 0; y < MAP_H; y++)
     for (int x = 0; x < W; x++) {
@@ -899,8 +985,8 @@ inline void build_mapview() {
 }
 inline void draw_map(uint32_t now_ms) {
   if (map_dirty || now_ms - map_at > 20000) build_mapview(), map_dirty = false, map_at = now_ms;
-  px::rect(0, 0, W, SH, px::hex(0x05080D));
-  px::text(4, 8, "GROUND TRACK", px::hex(0x9AAABB));
+  px::rect(0, 0, W, vh, px::hex(0x05080D));
+  px::text(4, MAP_Y - 16, "GROUND TRACK", px::hex(0x9AAABB));
   memcpy(px::buf + MAP_Y * W, mapview, W * MAP_H * 2);
   double now = now_unix();
   int x, y, x2, y2;
@@ -1038,20 +1124,42 @@ inline void update(const std::string &data) {
 
 inline void set_time(bool valid, int h, int m) { clock_ok = valid, clock_h = h, clock_m = m; }
 
+#if __has_include("esphome/core/preferences.h")
+}  // namespace cupola
+#include "esphome/core/preferences.h"
+namespace cupola {
+inline void remember_strip(bool save) {
+  static esphome::ESPPreferenceObject pref = esphome::global_preferences->make_preference<uint8_t>(0xC0901A01u);
+  uint8_t v = strip_on ? 1 : 0;
+  if (save) pref.save(&v);
+  else if (pref.load(&v)) strip_on = v != 0;
+}
+#else
+inline void remember_strip(bool) {}
+#endif
+inline void layout() {  // with the strip, or the whole screen for the window
+  vh = strip_on ? SH : H;
+  CY = vh / 2, win_r = strip_on ? 134 : 162, MAP_Y = strip_on ? 24 : 56;
+  built_view = -1, map_dirty = true;
+}
 inline void handle_touch() {
   px::Event e = px::poll();
   if (e == px::NONE || e == px::HOLD || !ready) return;
   int old = view;
+  bool old_strip = strip_on, redo = false;
   if (e == px::SWIPE_LEFT) view = (view + 1) % 3;
   else if (e == px::SWIPE_RIGHT) view = (view + 2) % 3;
-  else if (e == px::TAP) {
-    labels_on = !labels_on;
-    place_labels(fcam);
+  else if (e == px::SWIPE_DOWN) strip_on = false;
+  else if (e == px::SWIPE_UP) strip_on = true;
+  else if (e == px::TAP) labels_on = !labels_on, redo = true;
+  if (strip_on != old_strip) {
+    layout();
+    remember_strip(true);
+    redo = true;
   }
-  if (view != old) {
-    if (view == 2) map_dirty = true;
-    else build_now();
-  }
+  if (view != old) map_dirty = true, redo = true;
+  if (redo && view != 2) build_now();
+  else if (redo) build_frame(2), built_view = 2;
 }
 
 // ---- entry points ------------------------------------------------------------------------------------
@@ -1092,16 +1200,19 @@ template <typename T> inline bool take(T *&p, size_t n) {
 }
 inline bool start_step() {
   if (stage == 0) {
-    bool ok = take(front, W * SH * 2);
-    ok = take(back, W * SH * 2) && ok, ok = take(frame_col, W * SH * 2) && ok;
+    bool ok = take(front, GW * (GHMAX + 1) * 2);
+    ok = take(back, GW * (GHMAX + 1) * 2) && ok, ok = take(frame_col, W * H * 2) && ok;
     ok = take(mapbg, W * MAP_H * 2) && ok, ok = take(mapview, W * MAP_H * 2) && ok;
-    ok = take(win, W * SH) && ok, ok = take(tile, 256 * 256) && ok;
+    ok = take(win, W * H) && ok, ok = take(tile, 256 * 256) && ok;
     ok = take(mask, (size_t) CUP_MW * CUP_MH / 8) && ok, ok = take(colmap, (size_t) CUP_CW * CUP_CH) && ok;
     ok = take(nd, NX * (NY + 1) * 7 * sizeof(float)) && ok;
     ok = take(cl, CLN * CLN) && ok, ok = take(cl_in, CLN * CLN) && ok;
     ok = take(city_v, CUP_NCITY * sizeof(V3)) && ok, ok = take(tile_acc, 256 * 256 * sizeof(float)) && ok;
     if (!ok) return false;
     memset(cl, 0, CLN * CLN), memset(cl_in, 0, CLN * CLN);
+    memset(front, 0, GW * (GHMAX + 1) * 2), memset(back, 0, GW * (GHMAX + 1) * 2);
+    remember_strip(false);
+    layout();
     stage = 1;
   } else if (stage == 1) {
     unpack_mask();
@@ -1144,11 +1255,11 @@ inline void frame() {
     draw_map(now);
   } else {
     build_step();
-    memcpy(px::buf, front, W * SH * 2);
+    show_ground();
     draw_flashes(now);
     draw_labels();
   }
-  draw_strip();
+  if (strip_on) draw_strip();
   px::present();
   uint32_t us = esphome::micros() - t0;
   stat_us += us, stat_n++;
