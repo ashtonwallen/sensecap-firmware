@@ -1,5 +1,5 @@
 {
-  "_about": "Firmwares the SenseCAP Flasher offers. 'yaml' is relative to this repo unless absolute. 'host' is the device's mDNS name while that firmware runs. 'companion' is what runs on the PC alongside it (started at login by the service); null means the firmware needs nothing from the PC.",
+  "_about": "Firmwares the SenseCAP Flasher offers. 'yaml' is relative to this repo unless absolute. 'host' is the device's mDNS name while that firmware runs. 'companion' is what runs on the PC alongside it (started at login by the service); null means the firmware needs nothing from the PC. 'updated' is when a firmware was last reworked; the flasher marks it UPDATED until it is installed again.",
   "firmwares": [
     {
       "id": "perch",
@@ -39,7 +39,8 @@
       "yaml": "firmware/diorama.yaml",
       "host": "sensecap-diorama",
       "companion": null,
-      "maker": "Claude"
+      "maker": "Claude",
+      "updated": "2026-11-28 12:44"
     },
     {
       "id": "aquarium",
@@ -266,7 +267,8 @@
       "yaml": "firmware/mbta.yaml",
       "host": "sensecap-mbta",
       "companion": "mbta",
-      "maker": "Codex, reworked by Claude"
+      "maker": "Codex, reworked by Claude",
+      "updated": "2026-11-28 12:44"
     },
     {
       "id": "seismograph",
@@ -276,7 +278,8 @@
       "yaml": "firmware/seismograph.yaml",
       "host": "sensecap-seismograph",
       "companion": "seismograph",
-      "maker": "Codex, reworked by Claude"
+      "maker": "Codex, reworked by Claude",
+      "updated": "2026-11-28 12:44"
     },
     {
       "id": "rankings",
@@ -296,7 +299,8 @@
       "yaml": "firmware/newwebsites.yaml",
       "host": "sensecap-newwebsites",
       "companion": "newwebsites",
-      "maker": "Codex, reworked by Claude"
+      "maker": "Codex, reworked by Claude",
+      "updated": "2026-11-28 12:44"
     },
     {
       "id": "rivers",
@@ -306,7 +310,8 @@
       "yaml": "firmware/rivers.yaml",
       "host": "sensecap-rivers",
       "companion": "rivers",
-      "maker": "Codex, reworked by Claude"
+      "maker": "Codex, reworked by Claude",
+      "updated": "2026-11-28 12:44"
     },
     {
       "id": "dsn",
@@ -316,7 +321,8 @@
       "yaml": "firmware/dsn.yaml",
       "host": "sensecap-dsn",
       "companion": "dsn",
-      "maker": "Codex, reworked by Claude"
+      "maker": "Codex, reworked by Claude",
+      "updated": "2026-11-28 12:44"
     },
     {
       "id": "oceanprofiles",
@@ -326,7 +332,8 @@
       "yaml": "firmware/oceanprofiles.yaml",
       "host": "sensecap-oceanprofiles",
       "companion": "oceanprofiles",
-      "maker": "Codex, reworked by Claude"
+      "maker": "Codex, reworked by Claude",
+      "updated": "2026-11-28 12:44"
     },
     {
       "id": "nightwindow",
@@ -456,7 +463,8 @@
       "yaml": "firmware/tides.yaml",
       "host": "sensecap-tides",
       "companion": "tides",
-      "maker": "Claude"
+      "maker": "Claude",
+      "updated": "2026-11-28 12:44"
     },
     {
       "id": "summit",

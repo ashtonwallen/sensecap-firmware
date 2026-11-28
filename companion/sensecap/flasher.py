@@ -294,7 +294,7 @@ def install(fw: dict, say) -> None:
             break
         time.sleep(2)
     save_state(active=fw["id"], last_ip=ip or load_state().get("last_ip"))
-    save_state(installed={**installed_dates(), fw["id"]: time.strftime("%Y-%m-%d")})
+    save_state(installed={**installed_dates(), fw["id"]: time.strftime("%Y-%m-%d %H:%M")})
     if ip:
         try:  # a new firmware starts at 100%; put back the level picked in the flasher
             set_brightness(load_state().get("brightness", 100), ip)
@@ -482,6 +482,11 @@ def app():
 
     bright_btn.config(command=apply_brightness)
 
+    def is_new(fw):
+        """Never installed, or reworked (catalog "updated") since it was last installed."""
+        last = done.get(fw["id"])
+        return last is None or bool(fw.get("updated") and last < fw["updated"])
+
     def chosen():
         sel = lst.selection()
         return by_id.get(sel[0].removeprefix("fav:")) if sel else None
@@ -495,7 +500,7 @@ def app():
         shown = []
         starred = [fw for fw in fws if fw["id"] in favs
                    and (not word or word in (fw["name"] + " " + fw["about"]).lower())
-                   and (not only_new.get() or fw["id"] not in done)]
+                   and (not only_new.get() or is_new(fw))]
         if starred:   # favorites first, each also stays in its own section below
             lst.insert("", "end", "cat:favorites", text=f"FAVORITES  {len(starred)}", open=True, tags=("cat",))
             for fw in starred:
@@ -506,17 +511,18 @@ def app():
         for cat in CATEGORIES + sorted({fw.get("category", "Other") for fw in fws} - set(CATEGORIES)):
             members = [fw for fw in fws if fw.get("category", "Other") == cat
                        and (not word or word in (fw["name"] + " " + fw["about"]).lower())
-                       and (not only_new.get() or fw["id"] not in done)]
+                       and (not only_new.get() or is_new(fw))]
             if not members:
                 continue
             lst.insert("", "end", "cat:" + cat, text=f"{cat.upper()}  {len(members)}", open=True, tags=("cat",))
             for fw in members:
                 fresh = fw["id"] not in done
-                text = ("\u25cf  " if fw["id"] == active else "     ") + fw["name"] + ("  ★" if fw["id"] in favs else "") + ("   NEW" if fresh else "")
-                tags = (("new",) if fresh else ()) + (("on",) if fw["id"] == active else ())
+                changed = not fresh and is_new(fw)
+                text = ("\u25cf  " if fw["id"] == active else "     ") + fw["name"] + ("  ★" if fw["id"] in favs else "") + ("   NEW" if fresh else ("   UPDATED" if changed else ""))
+                tags = (("new",) if fresh or changed else ()) + (("on",) if fw["id"] == active else ())
                 lst.insert("cat:" + cat, "end", fw["id"], text=text, tags=tags)
                 shown.append(fw["id"])
-        n = sum(1 for fw in fws if fw["id"] not in done)
+        n = sum(1 for fw in fws if is_new(fw))
         new_count.config(text=f"{n} new" if n else "")
         pickme = keep if keep in shown else (active if active in shown else (shown[0] if shown else None))
         if pickme:
@@ -536,10 +542,11 @@ def app():
         title.config(text=fw["name"])
         maker.config(text=f"Made by {fw['maker']}" if fw.get("maker") else "")
         fresh = fw["id"] not in done
-        badge.config(text="NEW   " if fresh else "")
+        changed = not fresh and is_new(fw)
+        badge.config(text="NEW   " if fresh else ("UPDATED   " if changed else ""))
         on = fw["id"] == load_state().get("active")
         bits = [fw.get("category", "Other"), "Needs the PC" if fw.get("companion") else "Runs by itself",
-                "Never installed" if fresh else ("On the screen now" if on else f"Last installed {done[fw['id']]}")]
+                "Never installed" if fresh else ("Reworked since you last installed it" if changed else "On the screen now" if on else f"Last installed {done[fw['id']]}")]
         facts.config(text="   \u00b7   ".join(bits))
         about.config(state="normal")
         about.delete("1.0", "end")
