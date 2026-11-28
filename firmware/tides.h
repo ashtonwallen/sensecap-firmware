@@ -789,18 +789,19 @@ inline void water_setup() {
   wat.thr_lo = (int) lerp(244, 110, powf(rough, 0.6f));
   wat.wob = (int) (rough * 40);
   wat.r1 = (int) lerp(60, 8, rough), wat.r2 = (int) lerp(105, 26, rough);
-  float drift = look.cur * 34 + sinf((look.wdir - HEAD - 90) * DEG) * look.wind * 0.8f;   // px/s near the camera
+  // px/s near the camera. Kept slow: the surface should read as water sliding by, not as flicker.
+  float drift = look.cur * 9 + sinf((look.wdir - HEAD - 90) * DEG) * look.wind * 0.25f;
   for (int y = HZ; y < SH; y++) {
     float d = (y - HZ) / (float) (SH - HZ);
     KX1[y] = (uint8_t) lerp(120, 17, powf(d, 0.55f));
     KX2[y] = (uint8_t) lerp(71, 7, powf(d, 0.55f));
     float sp = drift * (0.15f + 0.85f * d);
-    PH1[y] = (uint8_t) ((int) (hash2(y, 11) & 255) - (int) (t_s * sp * KX1[y]) + (int) (t_s * 9));
-    PH2[y] = (uint8_t) ((int) (hash2(y, 12) & 255) - (int) (t_s * sp * KX2[y] * 0.7f) - (int) (t_s * 5));
+    PH1[y] = (uint8_t) ((int) (hash2(y, 11) & 255) - (int) (t_s * sp * KX1[y] / 8) + (int) (t_s * 3));
+    PH2[y] = (uint8_t) ((int) (hash2(y, 12) & 255) - (int) (t_s * sp * KX2[y] * 0.7f / 8) - (int) (t_s * 2));
   }
   float a = look.amp;
   for (int x = 0; x < W; x++) {
-    float w = SINT[(uint8_t) (x * 7 + (int) (t_s * 46))] * 0.6f + SINT[(uint8_t) (x * 17 - (int) (t_s * 71))] * 0.4f;
+    float w = SINT[(uint8_t) (x * 7 + (int) (t_s * 26))] * 0.6f + SINT[(uint8_t) (x * 17 - (int) (t_s * 38))] * 0.4f;
     ywx[x] = (int16_t) (geo.yw + (int) lroundf(w * a / 127.0f));
   }
 }
@@ -808,7 +809,7 @@ inline uint16_t water_shade(int x, int y) {
   int s = SINT[(uint8_t) (x * KX1[y] / 8 + PH1[y])] + SINT[(uint8_t) (x * KX2[y] / 8 + PH2[y])];
   if (glint_x > -900) {
     int dx = abs(x - glint_x), wdt = 5 + (y - HZ) / 5;
-    if (dx < wdt && s > wat.thr_hi - 150 + dx * 150 / wdt - ((int) (hash2(x, y + (int) (t_s * 6)) & 63))) return wgl[y];
+    if (dx < wdt && s > wat.thr_hi - 150 + dx * 150 / wdt - ((int) (hash2(x, y + (int) (t_s * 2.5f)) & 63))) return wgl[y];
   }
   if (s > wat.thr_hi) return whi[y];
   if (s < -wat.thr_lo) return wlo[y];
@@ -827,7 +828,7 @@ inline void water_near() {
   int y0 = std::max(HZ + 1, geo.yw - 5);
   for (int y = y0; y < SH; y++) {
     uint16_t *row = px::buf + y * W;
-    int wob = (SINT[(uint8_t) (y * 23 + (int) (t_s * 60))] * wat.wob) >> 9;
+    int wob = (SINT[(uint8_t) (y * 23 + (int) (t_s * 30))] * wat.wob) >> 9;
     for (int x = 0; x < W; x++) {
       int d = y - ywx[x];
       if (d <= 0) continue;
@@ -1143,8 +1144,8 @@ inline void draw_on_water(float dt) {
       int ax = dir > 0 ? x + w : x - 1;
       for (int i = 0; i < len; i++) {
         int spread = 1 + i / 4;
-        if ((hash2(i + x, (int) (t_s * 9)) % 4) != 0) px::put(ax + dir * i, ywx[x] + 1 + spread, wk);
-        if (i < len * 2 / 3 && (hash2(i + x, (int) (t_s * 7) + 5) % 3) != 0) px::put(ax + dir * i, ywx[x] + 1, wk);
+        if ((hash2(i + x, (int) (t_s * 2.5f)) % 4) != 0) px::put(ax + dir * i, ywx[x] + 1 + spread, wk);
+        if (i < len * 2 / 3 && (hash2(i + x, (int) (t_s * 2) + 5) % 3) != 0) px::put(ax + dir * i, ywx[x] + 1, wk);
       }
       px::put(dir > 0 ? x - 1 : x + w, ywx[x], wk);
     };
@@ -1157,7 +1158,7 @@ inline void draw_on_water(float dt) {
     bool ice_cake = i < (int) (look.ice * 16);
     if (f.w == 0) f = {px::frange(0, W), (int16_t) px::irange(3, 60), (uint8_t) (px::rnd() % 3), (uint8_t) px::irange(1, 3)};
     float depth_k = 0.35f + 0.65f * clampf(f.dy / 50.0f, 0, 1);
-    f.x += cur * 30 * depth_k * dt + sinf((look.wdir - HEAD - 90) * DEG) * look.wind * 0.25f * dt;
+    f.x += cur * 9 * depth_k * dt + sinf((look.wdir - HEAD - 90) * DEG) * look.wind * 0.1f * dt;
     if (f.x < -14) f.x = W + 12;
     if (f.x > W + 14) f.x = -12;
     int x = (int) f.x, y = yw + f.dy + bob(x);
