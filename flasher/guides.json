@@ -3635,5 +3635,91 @@
         ]
       ]
     }
+  ],
+  "outpost": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Swipe left / right",
+          "Next / previous location: freighter bridge, orbital station, Mars outpost, undersea habitat, Arctic base."
+        ],
+        [
+          "Swipe up / down",
+          "Next layout of the same location: console, window-forward, operations (map, timetable, full log)."
+        ],
+        [
+          "Tap",
+          "Nothing. There is nothing to operate."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "LINK pip",
+          "Lit while the PC side is feeding real data. Small pips beside readouts mark the ones that are true."
+        ],
+        [
+          "Real readouts",
+          "PC load is reactor or generator output, GPU temperature is the thermal loop, memory a tank, disk the cargo or fuel, network traffic the comms."
+        ],
+        [
+          "CONTACT",
+          "A real space station pass over Portland, on the orbital scope and the sonar, with a countdown."
+        ],
+        [
+          "Arctic window",
+          "Blows with the real wind; aurora follows the real Kp index."
+        ],
+        [
+          "Log",
+          "The newest line is the bright one; it moves one line per entry."
+        ],
+        [
+          "Amber",
+          "Used only for events: a contact, a storm, a low battery."
+        ]
+      ]
+    },
+    {
+      "title": "Over time",
+      "items": [
+        [
+          "Freighter",
+          "Eight days per leg: departure, cruise, an asteroid field about half way, a course burn, approach, docking, a day in port, then a new route."
+        ],
+        [
+          "Orbital",
+          "A 96-minute orbit with a shadow pass, and shuttles on a 3-hour timetable."
+        ],
+        [
+          "Mars",
+          "A dust storm every 9 days, an 8-day rover traverse, a supply lander every 12 days."
+        ],
+        [
+          "Undersea",
+          "The sub dives every 16 hours; the tide turns every 12.4 hours; a large visitor passes now and then."
+        ],
+        [
+          "Arctic",
+          "An ice core advances a metre every 48 minutes for about three weeks; a 4-day snowcat run."
+        ],
+        [
+          "After power off",
+          "Every arc follows the real clock, so it picks up exactly where it should be."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Optional. Without it everything runs on simulation and looks complete."
+        ]
+      ]
+    }
   ]
 }

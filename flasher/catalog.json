@@ -625,6 +625,16 @@
       "host": "sensecap-racetracker",
       "companion": "racetracker",
       "maker": "Claude"
+    },
+    {
+      "id": "outpost",
+      "category": "Scenes",
+      "name": "Outpost",
+      "about": "Instrument console for five remote stations: freighter bridge, orbital station, Mars outpost, undersea habitat, Arctic base. Slow voyages over real days, nothing to press.",
+      "yaml": "firmware/outpost.yaml",
+      "host": "sensecap-outpost",
+      "companion": "outpost",
+      "maker": "Claude"
     }
   ]
 }

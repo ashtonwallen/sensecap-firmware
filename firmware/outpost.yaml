@@ -1,0 +1,53 @@
+# Outpost: the screen as an instrument console at a remote station, quietly running while you are on shift.
+# Five locations, each a full panel with its own window, instruments and log: a freighter bridge on a week-long
+# voyage, an orbital station over a gas giant, a Mars outpost through the sol, an undersea habitat, an Arctic
+# research station. Slow, calm motion; nothing to press.
+# Swipe sideways: next location. Swipe up/down: console / window / operations layout. Tap: nothing.
+# Stands alone; with companion/sensecap/outpost.py connected some readouts carry real numbers (PC load, memory,
+# disk and network, Portland weather, Kp, sunrise and sunset, the next ISS pass), marked by a small lit pip.
+# No LVGL: outpost.h draws at 240x240 (2x) through pixels.h.
+substitutions:
+  name: sensecap-outpost
+  friendly: Outpost
+
+esphome:
+  includes:
+    - outpost.h  # first: it sets the 240x240 canvas before pixels.h and pulls in the five locations
+    - pixels.h
+    - outpost_bridge.h
+    - outpost_orbit.h
+    - outpost_mars.h
+    - outpost_sea.h
+    - outpost_arctic.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          outpost::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_outpost
+      variables:
+        data: string
+      then:
+        - lambda: outpost::update(data);
+
+interval:
+  - interval: 80ms
+    then:
+      - lambda: outpost::frame();
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          outpost::set_time(t.is_valid(), (double) t.timestamp, t.hour, t.minute, t.second);
