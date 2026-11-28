@@ -1,43 +1,50 @@
-# SenseCAP
+# sensecap-firmware
 
-Firmwares and a flasher for the Seeed SenseCAP Indicator D1 (4" 480x480 touch screen, ESP32-S3). Built with ESPHome and LVGL.
+Firmwares for the Seeed SenseCAP Indicator D1 (4" 480x480 touch screen, ESP32-S3), plus a Windows flasher that switches between them. Built with ESPHome and LVGL. Most draw their own pixels.
 
 ## Firmwares
 
-| | |
+| Group | Firmwares |
 |---|---|
-| **Perch** | Claude Code and Codex sessions as birds on a wire. Lives in `D:\Projects\Simulations\Perch`. |
-| **Desk** | Read-only pages, swipe to change: Main (clock, weather, next event, tasks, upkeep due today, Focus timer, door camera), Services, Week, Agents, Markets. |
-| **Ticker** | Headlines one at a time, crawl along the bottom. Situation Room when running, dashboard feeds otherwise. Tap for next. |
-| **Diorama** | Thirteen self-running scenes (ants, tide pool, beehive, starlings, sheepdog, traffic, penguins, intersection, spider, leafcutters, sandpile...). Swipe up for a clock. |
-| **Aquarium** | Guppies with real genes. Court, breed, die; lineages run for generations. |
-| **Ecosystem** | Sealed jar of shrimp, snails, algae and plants, balanced by daylight. |
-| **Hatchling** | Pixel pet. Hatches, grows over real days, runs away if ignored. |
-| **Village** | Harbour village on real hours and real Portland weather. Feuds, festivals, weddings. |
-| **Lighthouse** | Keeper on a Maine point. Real sky, real ships in Casco Bay from AIS. |
-| **Feeder** | Backyard feeder. Birds really seen near Portland this month. |
+| **Dashboards** | Desk (clock, weather, tasks, services, markets, focus timer). Ticker (headlines). Perch (coding agent sessions as birds on a wire, own repo). |
+| **Live** | Plane Spotter (aircraft on a radar map, own SDR or adsb.fi). ISS (world map, next visible pass, sky view). Balloon (weather balloons from SondeHub). Harbor (AIS ships on a radar scope). Downeaster (Amtrak trains and departure board). Radar (NEXRAD loop). Lightning (GOES lightning, thunder countdown). |
+| **Media** | Chess (Lichess TV). Now Playing (Spotify). |
+| **Pets** | Aquarium, Ecosystem, Hatchling, Village, Lighthouse, Feeder, Hermit Crab, Dragon, Roommate. Grow over real days, remember across restarts. |
+| **Scenes** | Diorama (28 self-running worlds: ant farm, tide pool, beehive, starlings, sheepdog, intersection, diner...). Painter (clock that paints the hour). |
+| **Stories** | Adventure (idle quest that plays itself). |
+
+Live firmwares are set up for Portland, Maine. Locations are constants at the top of each companion.
 
 ## Flasher
 
 ```powershell
-cd D:\Projects\SenseCAP\companion
+cd companion
 uv run python -m sensecap.flasher
 ```
 
-Pick a firmware, click Install. Builds if the source changed, uploads over Wi-Fi (USB as fallback). First build takes about 10 minutes.
+Pick a firmware, click Install. Builds if the source changed, uploads over Wi-Fi, USB as fallback. First build takes about 10 minutes. Brightness slider sets the backlight. Nothing dims by itself.
 
-`--list` prints where the screen is and what's running. `--install desk` installs without the window.
+`--list` shows what's running. `--install desk` installs without the window.
 
 ## PC side
 
-Desk, Ticker, Perch, Village, Lighthouse and Feeder need the PC: dashboard data, headlines, agent events, weather, ships, bird counts. `sensecap.service` runs whichever one matches the firmware on the screen, with no window. Tick "Run the screen's PC side at login" in the flasher to start it with Windows (a shortcut in the Startup folder). Diorama, Aquarium, Ecosystem and Hatchling need nothing.
-
-Agent events come from Halo's Claude hooks (`claude_forward_extra_ports: [47616]` in `halo.yaml`) and Perch's Codex hook.
+Live, Media and Dashboard firmwares get data from a companion on the PC (`companion/sensecap/<name>.py`). `sensecap.service` runs whichever one matches the firmware on the screen, with no window. Tick "Run the screen's PC side at login" in the flasher to start it with Windows. Scenes, Stories and most Pets need nothing from the PC.
 
 ## Setup
 
-- `firmware/secrets.yaml` (not in git): `wifi_ssid`, `wifi_password`, `api_key`, `ota_password`, optional `homebase_token`. Same values as Perch's, so every firmware accepts the same updates.
-- Dashboard data uses the Personal Dashboard agent key from Claude Code's MCP setting, read at run time.
-- Door camera: homebase needs Blink connected and a client key in `homebase_token`. Until then the button says what's missing.
-- Lighthouse reads the AIS key from Situation Room's config at run time.
-- The camera relay listens on port 47617. Windows asks once whether to allow it on private networks.
+- [uv](https://docs.astral.sh/uv/) and Python 3.12+. ESPHome comes in through `uv`.
+- `firmware/secrets.yaml` (not in git): `wifi_ssid`, `wifi_password`, `api_key`, `ota_password`.
+- Harbor and Lighthouse need a free [aisstream.io](https://aisstream.io) key. Now Playing needs a Spotify app: `uv run python -m sensecap.nowplaying --login`.
+- Desk and Ticker read from my own home services. Treat them as examples.
+- Build one firmware at a time: `firmware/build.ps1 <name>.yaml`.
+
+## Layout
+
+- `firmware/`: one `.yaml` and `.h` per firmware. `pixels.h` is the shared drawing base. `dio_*.h` are Diorama scenes.
+- `companion/`: PC side and flasher.
+- `flasher/catalog.json`: what the flasher lists.
+- `docs/`: [credits](docs/credits.md), backlog, flash log.
+
+## License
+
+MPL-2.0. Data and map credits in [docs/credits.md](docs/credits.md).
