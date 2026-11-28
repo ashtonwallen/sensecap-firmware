@@ -1,5 +1,6 @@
 # Diorama: aquarium, ant farm, firefly meadow, tide pool, beehive, starlings, sheepdog, traffic,
-# penguins, intersection, spider, leafcutters and sandpile, running on their own.
+# penguins, intersection, spider, leafcutters, sandpile, beaver dam, bacteria, ski slope, tugboats,
+# porch light, cloud chamber, snail wall, balloons, dandelions, fireworks and salt marsh, running on their own.
 # Swipe sideways to change, up/down for the clock band, tap to interact.
 # No LVGL: diorama.h writes pixels straight to the panel.
 substitutions:
@@ -14,6 +15,17 @@ esphome:
     - dio_spider.h
     - dio_leafcutter.h
     - dio_sandpile.h
+    - dio_beaver.h
+    - dio_bacteria.h
+    - dio_ski.h
+    - dio_tug.h
+    - dio_porch.h
+    - dio_cloud.h
+    - dio_snail.h
+    - dio_balloon.h
+    - dio_dandelion.h
+    - dio_fireworks.h
+    - dio_marsh.h
   on_boot:
     priority: -100
     then:

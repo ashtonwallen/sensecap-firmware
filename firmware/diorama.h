@@ -1,4 +1,4 @@
-// Diorama: thirteen little worlds that run on their own. Swipe left/right to change, tap to interact.
+// Diorama: twenty-four little worlds that run on their own. Swipe left/right to change, tap to interact.
 //   Aquarium   fish school and wander, bubbles rise, a snail crawls; tap to drop food.
 //   Ant farm   ants dig tunnels over hours and pile the dirt on the surface; tap to drop a crumb.
 //   Meadow     fireflies blink and slowly fall into sync; tap to flash and they answer.
@@ -16,6 +16,17 @@
 //   Spider     an orb weaver builds, mends and rebuilds her web, catches insects; tap breaks a strand.
 //   Leafcutters  scent trails to the plants, leaves carried home to the fungus garden; tap drops leaves.
 //   Sandpile   coloured sand poured into a glass, avalanches of every size; tap drops a handful.
+//   Beaver dam  beavers fell trees and build the dam up where it leaks; the pond floods the valley; tap drops a log.
+//   Bacteria   colonies of four habits race for food on agar, mutants resist; tap drops antibiotic.
+//   Ski slope  a lift, a queue, skiers carving moguls into the run, a groomer at night; tap: a yard sale.
+//   Tugboats   ships come in, tugs push them onto the berths, cranes work them, tugs pull them out; tap: horn.
+//   Porch light  moths and beetles circle the lamp, geckos and a spider eat them, a bat swoops; tap: light off.
+//   Cloud chamber  alpha, electron and muon tracks, V decays and showers in vapour; tap places a source.
+//   Snail wall  snails graze a garden wall in the wet and hide in crevices in the dry, a thrush hunts them; tap: rain.
+//   Balloons   hot-air balloons lay out, inflate, launch at dawn and dusk and drift on layered winds; tap: burner.
+//   Dandelions  flowers open by day, go to seed, the wind carries the seeds downwind to sprout; tap blows.
+//   Fireworks  shows in waves over a lake: nine shell kinds, reflections, smoke; tap bursts a shell there.
+//   Salt marsh  the real Portland tide floods creeks and grass; crabs, snails, fish, herons, ducks; tap: a heron.
 // Swipe up for a clock band over the bottom of any scene, down to hide it.
 // Drawn at 160x160 and written straight to the panel at 3x, only the rows that changed. Never dimmed.
 #pragma once
@@ -2298,8 +2309,23 @@ namespace sheep {
 static const int NS = 24, TG = 40;  // sheep, grass tiles per side (4 px each)
 static const float SPREAD = 46;     // furthest sheep this far from the flock centre: go and gather
 static const float TIGHT = 5 + 2.2f * 4.9f;  // a gathered flock fits inside this (5 + 2.2 * sqrt(NS))
-struct Sheep { float x, y, vx, vy, gx, gy; int16_t pause; uint8_t lying; int8_t face; };
+// Left alone the flock comes apart: a lead ewe walks off with a loose line behind her, a few bold
+// ones wander away on their own, lambs bounce and chase, the rest graze outward to fresh grass.
+// Every couple of minutes something breaks them up: a hare, a crow, a falling branch, a gust,
+// or a few going off to the pond or into the shade. Then the dog has work to do.
+enum { EWE, BOLD, LEAD, LAMB };
+struct Sheep {
+  float x, y, vx, vy, gx, gy;
+  int16_t pause; uint8_t lying; int8_t face;
+  uint8_t kind, trip; int8_t follow; int8_t chase;
+  int16_t spook, rest, play; float ax, ay, space;
+};
 inline Sheep sh[NS];
+struct Critter { float x, y, vx, vy; int t; uint8_t on; };
+inline Critter hare = {}, crow = {};
+inline int event_t = 2400, gust_t = 0, branch_t = 0;
+inline float gust_x = 0, gust_y = 0, branch_x = 0, branch_y = 0, crow_tx = 0, crow_ty = 0;
+static const int TREES[][3] = {{20, 30, 9}, {66, 148, 8}, {148, 128, 10}};
 inline float dogx = 80, dogy = 150, dogvx = 0, dogvy = 0;
 inline int8_t dog_face = 3;
 inline int whistle = 0, whistle_sheep = -1;
@@ -2379,13 +2405,119 @@ inline void new_goal(Sheep &s) {
     s.gx = fgx + frange(-4, 4), s.gy = fgy + frange(-4, 4);
     return;
   }
+  if (s.trip) return;  // off to the pond or the shade: keep going
+  if (s.kind == LAMB) {  // stay by mum
+    Sheep &m = sh[s.follow];
+    s.gx = m.x + frange(-7, 7), s.gy = m.y + frange(-7, 7);
+    return;
+  }
+  if (s.kind == EWE && s.follow >= 0 && rnd() % 4) {  // in the line behind the lead ewe
+    Sheep &m = sh[s.follow];
+    if (hypotf(m.x - s.x, m.y - s.y) > 7 || hypotf(m.vx, m.vy) > 0.08f) {
+      float a = frand() * 6.2832f;
+      s.gx = m.x + cosf(a) * 4, s.gy = m.y + sinf(a) * 4;
+      return;
+    }
+  }
+  float rmin = 3, rmax = 18, out = 3;
+  if (s.kind == LEAD) rmin = 16, rmax = 36, out = 1;
+  if (s.kind == BOLD && rnd() % 3 == 0) rmin = 25, rmax = 55, out = 0;  // off on its own
   int bl = -1;
-  for (int k = 0; k < 6; k++) {  // look about close by for the longest grass, so the flock drifts apart slowly
-    int x = (int) s.x + (int) (rnd() % 17) - 8, y = (int) s.y + (int) (rnd() % 17) - 8;
+  for (int k = 0; k < 8; k++) {  // the longest grass about, the further out from the others the better
+    float a = frand() * 6.2832f, r = frange(rmin, rmax);
+    int x = (int) (s.x + cosf(a) * r), y = (int) (s.y + sinf(a) * r);
     if (x < 10 || y < 10 || x > W - 11 || y > H - 11) continue;
     int t = (y / 4) * TG + x / 4;
-    if (grassy(t) && grass[t] > bl) bl = grass[t], s.gx = (t % TG) * 4 + 2, s.gy = (t / TG) * 4 + 2;
+    if (!grassy(t)) continue;
+    int sc = grass[t] + (int) (out * std::min(30.0f, hypotf(x - fgx, y - fgy))) + (int) (rnd() % 40);
+    if (sc > bl) bl = sc, s.gx = x, s.gy = y;
   }
+}
+
+// Something startles the sheep near (x, y): each bolts away from it, off at its own angle.
+inline void spook(float x, float y, float r, int t) {
+  for (auto &s : sh) {
+    float dx = s.x - x, dy = s.y - y, d = hypotf(dx, dy) + 0.01f;
+    if (d > r) continue;
+    float a = atan2f(dy, dx) + frange(-0.9f, 0.9f);
+    s.ax = cosf(a), s.ay = sinf(a), s.spook = t + rnd() % t, s.lying = 0, s.trip = 0, s.pause = 0;
+  }
+}
+
+inline void start_event() {
+  int e = rnd() % 5;
+  if (e == 0) {  // a hare bolts across, close past the flock
+    Sheep &s = sh[rnd() % NS];
+    int side = rnd() % 4;
+    float sx = side == 0 ? -4 : (side == 1 ? W + 4 : frange(10, W - 10));
+    float sy = side < 2 ? frange(10, H - 10) : (side == 2 ? -4 : H + 4);
+    float dx = s.x - sx, dy = s.y - sy, d = hypotf(dx, dy) + 0.01f;
+    hare = {sx, sy, dx / d * 2.2f, dy / d * 2.2f, 0, 1};
+  } else if (e == 1) {  // a crow drops in beside a sheep
+    Sheep &s = sh[rnd() % NS];
+    float a = frand() * 6.2832f, tx = std::clamp(s.x + cosf(a) * 9, 8.0f, W - 9.0f), ty = std::clamp(s.y + sinf(a) * 9, 8.0f, H - 9.0f);
+    crow = {tx + 60 * cosf(a + 1), ty - 70, 0, 0, 0, 1};
+    crow_tx = tx, crow_ty = ty;
+  } else if (e == 2) {  // a dead branch comes down out of a tree
+    const int *t = TREES[rnd() % 3];
+    float a = frand() * 6.2832f;
+    branch_x = t[0] + cosf(a) * (t[2] + 2), branch_y = t[1] + sinf(a) * (t[2] + 2), branch_t = 4000;
+    spook(branch_x, branch_y, 40, 50);
+  } else if (e == 3) {  // a gust: the grass flattens and the sheep upwind of the middle run with it
+    float a = frand() * 6.2832f;
+    gust_x = cosf(a), gust_y = sinf(a), gust_t = 80;
+    for (auto &s : sh)
+      if ((s.x - fgx) * gust_x + (s.y - fgy) * gust_y > -4 && rnd() % 3) {
+        float b = a + frange(-1.1f, 1.1f);
+        s.ax = cosf(b), s.ay = sinf(b), s.spook = 30 + rnd() % 50, s.lying = 0, s.pause = 0;
+      }
+  } else {  // a few go off to drink or to stand in the shade
+    bool pond = rnd() % 2;
+    const int *t = TREES[rnd() % 3];
+    int n = 2 + rnd() % 3;
+    for (int k = 0; k < n; k++) {
+      Sheep &s = sh[rnd() % NS];
+      if (s.kind == LAMB) continue;
+      float a = frand() * 6.2832f;
+      if (pond) s.gx = 38 + cosf(a) * 18, s.gy = 124 + sinf(a) * 12;
+      else s.gx = t[0] + cosf(a) * (t[2] - 3), s.gy = t[1] + sinf(a) * (t[2] - 3);
+      s.gx = std::clamp(s.gx, 10.0f, W - 11.0f), s.gy = std::clamp(s.gy, 10.0f, H - 11.0f);
+      s.trip = 1, s.pause = 0, s.lying = 0;
+    }
+  }
+}
+
+inline void critters() {
+  if (hare.on) {
+    hare.t++;
+    if (hare.t % 9 == 0) {  // jinks as it runs
+      float a = atan2f(hare.vy, hare.vx) + frange(-0.5f, 0.5f);
+      hare.vx = cosf(a) * 2.2f, hare.vy = sinf(a) * 2.2f;
+    }
+    hare.x += hare.vx, hare.y += hare.vy;
+    spook(hare.x, hare.y, 16, 40);
+    if (hare.x < -8 || hare.y < -8 || hare.x > W + 8 || hare.y > H + 8 || hare.t > 400) hare.on = 0;
+  }
+  if (crow.on == 1) {  // flying in
+    float dx = crow_tx - crow.x, dy = crow_ty - crow.y, d = hypotf(dx, dy);
+    if (d < 1.5f) crow.on = 2, crow.t = 0;
+    else crow.x += dx / d * 1.4f, crow.y += dy / d * 1.4f;
+  } else if (crow.on == 2) {  // on the ground, hopping and pecking; nearby sheep shy off
+    crow.t++;
+    if (crow.t % 40 == 0) crow.x += frange(-2, 2), crow.y += frange(-1.5f, 1.5f);
+    if (crow.t % 30 == 0) spook(crow.x, crow.y, 10, 25);
+    float near = 99;
+    for (auto &s : sh) near = std::min(near, hypotf(s.x - crow.x, s.y - crow.y));
+    if (crow.t > 500 || (near < 3 && crow.t > 60) || hypotf(dogx - crow.x, dogy - crow.y) < 12) {
+      crow.on = 3, crow.vx = frange(-1, 1), crow.vy = -1.4f;
+      spook(crow.x, crow.y, 18, 35);  // the flap sends them off
+    }
+  } else if (crow.on == 3) {
+    crow.x += crow.vx, crow.y += crow.vy;
+    if (crow.y < -6) crow.on = 0;
+  }
+  if (gust_t > 0) gust_t--;
+  if (branch_t > 0) branch_t--;
 }
 
 inline void pick_spot(float cx, float cy) {  // somewhere new to take the flock, clear of the pond
@@ -2403,8 +2535,7 @@ inline void lie_down(float gx, float gy, float fard, bool bed) {  // stop and wa
   float r = bed ? TIGHT + 5 : std::max(d, fard + 8);  // drop on the spot unless right on top of them
   lie_x = std::clamp(gx + dx / d * r, 6.0f, W - 7.0f), lie_y = std::clamp(gy + dy / d * r, 6.0f, H - 7.0f);
   phase = bed ? BED : WATCH, phase_t = 0;
-  if (bed)
-    for (auto &s : sh) new_goal(s);
+  for (auto &s : sh) s.pause = bed ? s.pause : rnd() % 200, new_goal(s);  // left alone: off they go
 }
 
 inline void init() {
@@ -2416,8 +2547,14 @@ inline void init() {
     do s.x = frange(40, 120), s.y = frange(40, 110);
     while (blocked((int) s.x, (int) s.y));
     s.pause = rnd() % 100;
-    new_goal(s);
+    s.face = rnd() % 4, s.space = frange(3.2f, 5.2f), s.follow = -1, s.chase = -1;
+    // sheep 0 leads, 1-5 follow her in a line, 6-8 are bold, the last four are lambs
+    s.kind = i == 0 ? LEAD : (i >= 6 && i <= 8 ? BOLD : (i >= NS - 4 ? LAMB : EWE));
+    if (i >= 1 && i <= 5) s.follow = i - 1;
+    if (s.kind == LAMB) s.follow = 9 + (i - (NS - 4)) * 2, s.space = 2.6f;
   }
+  for (auto &s : sh) new_goal(s);
+  hare.on = crow.on = 0, gust_t = branch_t = 0, event_t = 1200 + rnd() % 1200;
   dogx = lie_x = 80, dogy = lie_y = 150, dogvx = dogvy = 0, dog_face = 3;
 }
 
@@ -2474,6 +2611,10 @@ inline void step() {
       phase = OUTRUN, phase_t = 0, out_a = fa;  // scattered in the night: fetch them again
     }
   }
+  // now and then something breaks the flock up while the dog is lying watching
+  if (phase == WATCH && !dark && whistle == 0 && !hare.on && !crow.on && --event_t <= 0)
+    start_event(), event_t = 1800 + rnd() % 2400;
+  critters();
   // the dog
   float tx = lie_x, ty = lie_y, sp = 0.8f;
   bool resting = phase == WATCH || phase == BED;
@@ -2527,13 +2668,14 @@ inline void step() {
     dog_face = fabsf(fx) > fabsf(fy) ? (fx > 0 ? 0 : 2) : (fy > 0 ? 1 : 3);
   }
   bool dog_still = resting && dd < 2;
-  // sheep: keep off the dog, bunch up when pressed, graze when left alone
+  // sheep: keep off the dog, bunch up when pressed, graze and drift apart when left alone
+  bool calm = phase == WATCH && whistle == 0;
   for (int i = 0; i < NS; i++) {
     Sheep &s = sh[i];
     float fx = 0, fy = 0;
     float ddx = s.x - dogx, ddy = s.y - dogy, d = hypotf(ddx, ddy) + 0.01f;
     if (s.lying) {
-      if (phase == BED ? (d < 10 && !dog_still) : rnd() % 200 == 0) s.lying = 0;
+      if (phase == BED ? (d < 10 && !dog_still) : (--s.rest <= 0 || (d < 16 && !dog_still) || !calm)) s.lying = 0;
       continue;
     }
     bool scared = d < 26 && !dog_still;
@@ -2543,33 +2685,62 @@ inline void step() {
     for (int j = 0; j < NS; j++) {
       if (j == i) continue;
       float ox = s.x - sh[j].x, oy = s.y - sh[j].y, d2 = ox * ox + oy * oy;
-      if (d2 < 12 && d2 > 0.001f) fx += ox / d2 * 0.06f, fy += oy / d2 * 0.06f;
+      float r = (s.space + sh[j].space) * 0.5f;
+      if (d2 < r * r && d2 > 0.001f) fx += ox / d2 * 0.06f, fy += oy / d2 * 0.06f;
       if (d2 < 400) cx += sh[j].x, cy += sh[j].y, cn++;
     }
-    if (cn) {
-      float k = scared ? 0.012f : 0.0015f;
+    if (cn) {  // they keep together under the dog, hardly at all when left in peace
+      float k = scared ? 0.012f : (calm ? 0.0003f : 0.0015f);
       fx += (cx / cn - s.x) * k, fy += (cy / cn - s.y) * k;
     }
-    if (!scared) {
+    float vmax = scared ? 0.9f : 0.25f;
+    if (s.spook > 0) {  // bolting from a fright
+      s.spook--;
+      fx += s.ax * 0.15f, fy += s.ay * 0.15f, vmax = std::max(vmax, 0.85f);
+      if (s.spook == 0) s.pause = 60 + rnd() % 200, new_goal(s);
+    } else if (s.kind == LAMB && calm && (s.play > 0 || rnd() % 900 == 0)) {  // lambs at play
+      if (s.play <= 0) {
+        s.play = 150 + rnd() % 200, s.chase = NS - 4 + rnd() % 4;
+        if (s.chase == i) s.chase = s.follow;  // or butt at mum
+      }
+      s.play--;
+      Sheep &o = sh[s.chase];
+      float ox = o.x - s.x, oy = o.y - s.y, od = hypotf(ox, oy) + 0.01f;
+      fx += ox / od * 0.08f, fy += oy / od * 0.08f, vmax = 0.7f;
+      if (od < 6 && o.kind == LAMB && o.spook == 0) {  // the chased one runs off, and it is their turn
+        float a = atan2f(-oy, -ox) + frange(-0.6f, 0.6f);
+        o.ax = -cosf(a), o.ay = -sinf(a), o.spook = 20 + rnd() % 20;
+        if (rnd() % 3 == 0) o.play = s.play, o.chase = i, s.play = 0;
+      }
+    } else if (!scared) {
       if (s.pause > 0) {
         s.pause--;
         s.vx *= 0.7f, s.vy *= 0.7f;
         int t = ((int) s.y / 4) * TG + (int) s.x / 4;
         if (s.pause % 10 == 0 && t >= 0 && t < TG * TG && grassy(t) && grass[t] > 20) grass[t] -= 3;
         if (phase == BED && rnd() % 200 == 0) s.lying = 1;
+        if (calm && s.kind != LAMB && rnd() % 2500 == 0) s.lying = 1, s.rest = 400 + rnd() % 1400;  // down to chew the cud
+        if (rnd() % 220 == 0) s.face = (s.face + (rnd() % 2 ? 1 : 3)) % 4;  // turns as it crops
       } else {
         float gdx = s.gx - s.x, gdy = s.gy - s.y, gd = hypotf(gdx, gdy) + 0.01f;
-        fx += gdx / gd * 0.025f, fy += gdy / gd * 0.025f;
-        if (gd < 2 || rnd() % 400 == 0) s.pause = phase == WATCH ? 120 + rnd() % 300 : 20 + rnd() % 60, new_goal(s);
+        float pull = s.kind == LAMB ? 0.04f : (s.trip ? 0.03f : 0.025f);
+        fx += gdx / gd * pull, fy += gdy / gd * pull;
+        if (s.kind == LAMB) vmax = 0.4f;
+        if (gd < 2 || (!s.trip && rnd() % 400 == 0)) {
+          int stay = s.trip ? 700 + rnd() % 900 : (calm ? 120 + rnd() % 300 : 20 + rnd() % 60);
+          if (s.kind == LAMB) stay = 30 + rnd() % 90;
+          s.trip = 0, s.pause = stay, new_goal(s);
+        }
       }
     }
     s.vx = (s.vx + fx) * 0.9f, s.vy = (s.vy + fy) * 0.9f;
-    float v = hypotf(s.vx, s.vy), vmax = scared ? 0.9f : 0.25f;
+    float v = hypotf(s.vx, s.vy);
     if (v > vmax) s.vx *= vmax / v, s.vy *= vmax / v;
     if (blocked((int) (s.x + s.vx), (int) s.y)) s.vx = -s.vx * 0.3f;
     else s.x += s.vx;
     if (blocked((int) s.x, (int) (s.y + s.vy))) s.vy = -s.vy * 0.3f;
     else s.y += s.vy;
+    s.x = std::clamp(s.x, 7.0f, W - 8.0f), s.y = std::clamp(s.y, 7.0f, H - 8.0f);
     if (v > 0.05f) s.face = fabsf(s.vx) > fabsf(s.vy) ? (s.vx > 0 ? 0 : 2) : (s.vy > 0 ? 1 : 3);
   }
   for (int k = 0; k < 30; k++) {  // grass grows back
@@ -2583,12 +2754,49 @@ inline void draw() {
     if (grassy(t) && grass_q[t] != (grass[t] >> 5)) draw_tile(t);
   memcpy(px, bg, W * H * 2);
   static const int fx_[4] = {1, 0, -1, 0}, fy_[4] = {0, 1, 0, -1};
+  if (branch_t > 0) {  // the fallen branch
+    float a = branch_x * 0.7f;
+    for (int k = -5; k <= 5; k++) put((int) (branch_x + cosf(a) * k), (int) (branch_y + sinf(a) * k * 0.6f), rgb(96, 70, 44));
+    put((int) branch_x + 2, (int) branch_y - 2, rgb(80, 120, 50)), put((int) branch_x - 3, (int) branch_y + 1, rgb(80, 120, 50));
+  }
+  if (gust_t > 0)  // the grass flattening as the gust runs over
+    for (int k = 0; k < 14; k++) {
+      uint32_t h = (k * 2654435761u) >> 8;
+      float t = (80 - gust_t) * 2.4f - 40 + (h % 60);
+      int x0 = (int) (fgx + (int) (h % 90) - 45 + gust_x * t), y0 = (int) (fgy + (int) ((h >> 8) % 90) - 45 + gust_y * t);
+      for (int q = 0; q < 4; q++) put(x0 + (int) (gust_x * q), y0 + (int) (gust_y * q), rgb(150, 190, 100));
+    }
   for (auto &s : sh) {
-    int x = (int) s.x, y = (int) s.y, f = s.lying ? 0 : s.face;
+    int x = (int) s.x, y = (int) s.y, f = s.face;
+    if (s.kind == LAMB) {  // small, very white, a skip in its step at play
+      if ((s.play > 0 || s.spook > 0) && (frame_no / 4 + (&s - sh)) % 3 == 0) y--;
+      uint16_t w = s.lying ? rgb(226, 224, 216) : rgb(252, 250, 244);
+      rect(x, y, 2, 2, w);
+      put(x + (fx_[f] > 0 ? 2 : (fx_[f] < 0 ? -1 : 0)), y + (fy_[f] > 0 ? 2 : (fy_[f] < 0 ? -1 : 0)), rgb(70, 60, 56));
+      continue;
+    }
     uint16_t wool = s.lying ? rgb(214, 210, 198) : rgb(238, 234, 222), shade = rgb(196, 192, 180);
+    if (s.kind == LEAD) wool = s.lying ? rgb(200, 192, 176) : rgb(226, 216, 196);  // the old ewe is a bit grubby
     if (fx_[f]) rect(x - 1, y, 3, 2, wool), put(x - fx_[f], y + 1, shade);
     else rect(x, y - 1, 2, 3, wool), put(x + 1, y - fy_[f], shade);
-    put(x + fx_[f] * 2, y + (fy_[f] ? fy_[f] * 2 : 0), rgb(44, 38, 36));
+    if (!s.lying || (frame_no / 30 + (&s - sh)) % 4) put(x + fx_[f] * 2, y + (fy_[f] ? fy_[f] * 2 : 0), rgb(44, 38, 36));
+  }
+  if (hare.on) {  // brown, long ears laid back
+    int x = (int) hare.x, y = (int) hare.y, dx = hare.vx > 0 ? 1 : -1;
+    uint16_t b = rgb(150, 110, 70);
+    rect(x - 1, y, 3, 2, b), put(x + dx * 2, y, b), put(x - dx * 2, y, rgb(240, 236, 226));
+    put(x + dx, y - 1, rgb(120, 84, 52)), put(x, y - 1 - (hare.t / 3) % 2, rgb(120, 84, 52));
+  }
+  if (crow.on) {
+    int x = (int) crow.x, y = (int) crow.y;
+    uint16_t k = rgb(18, 18, 24);
+    if (crow.on == 2) {
+      rect(x, y, 2, 2, k), put(x + 2, y + ((crow.t / 20) % 3 == 0), rgb(60, 60, 60));
+    } else {
+      bool up = (frame_no / 3) & 1;
+      put(x, y, k), put(x + 1, y, k);
+      put(x - 1, y - up, k), put(x - 2, y - up, k), put(x + 2, y - up, k), put(x + 3, y - up, k);
+    }
   }
   {
     int x = (int) dogx, y = (int) dogy, f = dog_face;
@@ -2827,12 +3035,24 @@ inline void draw() {
 #include "dio_spider.h"
 #include "dio_leafcutter.h"
 #include "dio_sandpile.h"
+#include "dio_beaver.h"
+#include "dio_bacteria.h"
+#include "dio_ski.h"
+#include "dio_tug.h"
+#include "dio_porch.h"
+#include "dio_cloud.h"
+#include "dio_snail.h"
+#include "dio_balloon.h"
+#include "dio_dandelion.h"
+#include "dio_fireworks.h"
+#include "dio_marsh.h"
 
 namespace diorama {
 
 static const char *NAMES[] = {"AQUARIUM", "ANT FARM", "MEADOW",       "TIDEPOOL", "BEEHIVE",     "STARLINGS", "SHEEPDOG",
-                              "TRAFFIC",  "PENGUINS", "INTERSECTION", "SPIDER",   "LEAFCUTTERS", "SANDPILE"};
-static const int NSCENES = 13;
+                              "TRAFFIC",  "PENGUINS", "INTERSECTION", "SPIDER",   "LEAFCUTTERS", "SANDPILE",
+                              "BEAVER DAM", "BACTERIA", "SKI SLOPE", "TUGBOATS", "PORCH LIGHT", "CLOUD CHAMBER", "SNAIL WALL", "BALLOONS", "DANDELIONS", "FIREWORKS", "SALT MARSH"};
+static const int NSCENES = 24;
 
 inline void draw_title() {
   const char *t = NAMES[mode];
@@ -2931,6 +3151,17 @@ inline void start(int m) {
   if (mode == 10) spider::init();
   if (mode == 11) leafcut::init();
   if (mode == 12) sand::init();
+  if (mode == 13) beaver::init();
+  if (mode == 14) bact::init();
+  if (mode == 15) ski::init();
+  if (mode == 16) tug::init();
+  if (mode == 17) porch::init();
+  if (mode == 18) cloud::init();
+  if (mode == 19) snail::init();
+  if (mode == 20) balloon::init();
+  if (mode == 21) dandy::init();
+  if (mode == 22) fw::init();
+  if (mode == 23) marsh::init();
   band_key[0] = 0;
   title_until = esphome::millis() + 2500;
 }
@@ -2962,6 +3193,17 @@ inline void touch_up() {
     if (mode == 10) spider::tap(x, y);
     if (mode == 11) leafcut::tap(x, y);
     if (mode == 12) sand::tap(x, y);
+    if (mode == 13) beaver::tap(x, y);
+    if (mode == 14) bact::tap(x, y);
+    if (mode == 15) ski::tap(x, y);
+    if (mode == 16) tug::tap(x, y);
+    if (mode == 17) porch::tap(x, y);
+    if (mode == 18) cloud::tap(x, y);
+    if (mode == 19) snail::tap(x, y);
+    if (mode == 20) balloon::tap(x, y);
+    if (mode == 21) dandy::tap(x, y);
+    if (mode == 22) fw::tap(x, y);
+    if (mode == 23) marsh::tap(x, y);
   }
   down_x = -1;
 }
@@ -3015,6 +3257,17 @@ inline int frame() {
   if (mode == 10) spider::step(), spider::draw();
   if (mode == 11) leafcut::step(), leafcut::draw();
   if (mode == 12) sand::step(), sand::draw();
+  if (mode == 13) beaver::step(), beaver::draw();
+  if (mode == 14) bact::step(), bact::draw();
+  if (mode == 15) ski::step(), ski::draw();
+  if (mode == 16) tug::step(), tug::draw();
+  if (mode == 17) porch::step(), porch::draw();
+  if (mode == 18) cloud::step(), cloud::draw();
+  if (mode == 19) snail::step(), snail::draw();
+  if (mode == 20) balloon::step(), balloon::draw();
+  if (mode == 21) dandy::step(), dandy::draw();
+  if (mode == 22) fw::step(), fw::draw();
+  if (mode == 23) marsh::step(), marsh::draw();
   if (title_until) {
     if (esphome::millis() < title_until) draw_title();
     else title_until = 0;

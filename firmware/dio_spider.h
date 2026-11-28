@@ -1,5 +1,7 @@
-// Spider: an orb weaver builds her web from nothing (bridge line, frame, radii, then the sticky
-// spiral from the outside in) and sits at the hub. Insects blunder in; she runs out, wraps them
+// Spider: an orb weaver builds her web from nothing and sits at the hub. She starts on the twig,
+// drops to the first corner, then walks the plants from corner to corner with a drag line paying
+// out behind her; at each corner she pulls it taut into a frame line. Then radii, then the sticky
+// spiral from the outside in. Every thread appears only behind her. Insects blunder in; she runs out, wraps them
 // and carries them home. Wind, rain and struggling prey break strands and she mends them; dew
 // beads it at dawn. Each evening, or when it is wrecked, she takes the web down and builds anew.
 // Tap: flick the web there and break what you hit.
@@ -16,7 +18,12 @@ inline uint16_t *bg_day = nullptr, *bg_night = nullptr;
 inline float vx_[NV], vy_[NV];   // frame corners
 inline float ax_[NV], ay_[NV];   // where each corner is tied to the plants
 inline uint8_t frame_ok[NV];     // frame edge k: corner k to corner k+1
-inline uint8_t bridge_p = 0;     // bridge line progress, 0..100
+inline uint8_t anchor_ok[NV];    // corner k tied to the plants
+inline float wp[8][2];           // the way she is walking now, her drag line paying out from wp[0]
+inline int nwp = 0, wpi = 0;
+inline float tp[8][2];           // the last line, being pulled taut
+inline int ntp = 0, tight_k = -1;
+inline float tight_t = 0;
 inline float hx = 80, hy = 74;   // hub
 inline int nr = 0;
 inline float ra[MAXR], rcos[MAXR], rsin[MAXR], rlen[MAXR];
@@ -64,9 +71,15 @@ inline void make_bg(uint16_t *bg, bool night) {
     for (int j = 0; j < 5; j++) bg[(y0 + j) * W + x] = j == 0 ? mix(bark, rgb(255, 255, 255), 0.15f) : (j == 4 ? barkd : bark);
   }
   uint16_t stem = night ? rgb(20, 40, 24) : rgb(70, 120, 50), steml = night ? rgb(28, 50, 30) : rgb(100, 150, 70);
-  for (int y = 40; y < H; y++) {  // plant stems at the sides
+  for (int y = 12; y < H; y++) {  // plant stems at the sides, up to the branch
     int xl = 10 + (H - y) / 30, xr = 148 - (H - y) / 26;
     for (int i = 0; i < 3; i++) bg[y * W + xl + i] = i == 0 ? steml : stem, bg[y * W + xr + i] = i == 0 ? steml : stem;
+  }
+  for (int k = 0; k <= 40; k++) {  // stalks from the stems to the leaf
+    float t = k / 40.0f;
+    int x1 = (int) (148 + (104 - 148) * t), y1 = (int) (159 - 6 * sinf(t * 3.1416f) - 6 * t);
+    int x2 = (int) (12 + (72 - 12) * t), y2 = (int) (159 - 6 * sinf(t * 3.1416f) - 6 * t);
+    for (int j = 0; j < 2; j++) bg[std::min(H - 1, y1 + j) * W + x1] = j ? stem : steml, bg[std::min(H - 1, y2 + j) * W + x2] = j ? stem : steml;
   }
   for (int j = -7; j <= 7; j++)  // a leaf below
     for (int i = -16; i <= 16; i++)
@@ -97,9 +110,9 @@ inline void plan_frame() {
   for (int k = 0; k < NV; k++) {
     vx_[k] = base[k][0] + frange(-4, 4), vy_[k] = base[k][1] + frange(-4, 4);
     ax_[k] = tie[k][0], ay_[k] = tie[k][1];
-    frame_ok[k] = 0;
+    frame_ok[k] = 0, anchor_ok[k] = 0;
   }
-  bridge_p = 0;
+  tight_k = -1;
 }
 
 inline void plan_web() {  // radii and the spiral, inside the existing frame
@@ -128,6 +141,59 @@ inline void node_xy(int k, float &x, float &y) {
   x = hx + rcos[i] * r, y = hy + rsin[i] * r;
 }
 
+inline float stem_l(float y) { return 11 + (H - y) / 30; }
+inline float stem_r(float y) { return 149 - (H - y) / 26; }
+
+// The walk for frame line k (corner k to corner k+1), over the twig, stems and leaf; k = -1 is
+// the first drop from the twig to corner 0.
+inline void start_edge(int k) {
+  auto P = [](int i, float x, float y) { wp[i][0] = x, wp[i][1] = y; };
+  int n = 0;
+  if (k < 0) P(n++, ax_[0], ay_[0]), P(n++, vx_[0], vy_[0]);
+  else {
+    int a = k, b = (k + 1) % NV;
+    P(n++, vx_[a], vy_[a]), P(n++, ax_[a], ay_[a]);
+    if (k == 1) P(n++, stem_r(12), 12);                                  // along the twig, down the stem
+    if (k == 2) P(n++, stem_r(156), 156), P(n++, 104, 153);             // down the stem, along the stalk
+    if (k == 3) P(n++, 72, 152), P(n++, 13, 157);                        // along the leaf and the stalk
+    if (k == 4) P(n++, stem_l(16), 16);                                  // up the stem to the twig
+    P(n++, ax_[b], ay_[b]), P(n++, vx_[b], vy_[b]);
+  }
+  nwp = n, wpi = 1, job_i = k;
+  tx = wp[1][0], ty = wp[1][1], lay_x = -1;
+}
+
+inline void settle_taut() {
+  if (tight_k >= 0) frame_ok[tight_k] = S_OK, tight_k = -1;
+}
+
+inline void path_arrive() {
+  if (wpi + 1 < nwp) {
+    wpi++;
+    tx = wp[wpi][0], ty = wp[wpi][1];
+    return;
+  }
+  int k = job_i;
+  if (k < 0) {
+    anchor_ok[0] = 1, job = BRIDGE;
+    start_edge(0);
+    return;
+  }
+  settle_taut();
+  anchor_ok[(k + 1) % NV] = 1;
+  ntp = nwp - 1;  // everything up to the far tie point gets pulled into one straight line
+  for (int i = 0; i < ntp; i++) tp[i][0] = wp[i][0], tp[i][1] = wp[i][1];
+  tight_k = k, tight_t = 0;
+  if (k + 1 < NV) {
+    job = FRAME;
+    start_edge(k + 1);
+  } else {
+    plan_web();
+    job = RAD_BACK, job_i = 0, nwp = 0;
+    tx = hx, ty = hy, lay_x = sx, lay_y = sy;  // the line down to the hub
+  }
+}
+
 inline void go(float x, float y, bool lay) {
   tx = x, ty = y;
   if (lay) lay_x = sx, lay_y = sy;
@@ -142,9 +208,9 @@ inline void init() {
   }
   plan_frame();
   nr = nn = built = 0;
-  sx = vx_[0], sy = vy_[0];
+  sx = ax_[0], sy = ay_[0];
   job = BRIDGE, job_t = 0, prey = -1;
-  go(sx, sy, false);
+  start_edge(-1);
   for (auto &b : bug) b.state = 0;
   rain_t = 0, flick = 0;
 }
@@ -207,20 +273,8 @@ inline void arrive() {  // the spider reached her target: what next
   lay_x = -1;
   switch (job) {
     case BRIDGE:
-      if (bridge_p < 100) return;
-      frame_ok[0] = S_OK, job = FRAME, job_i = 2;  // round the frame, corner by corner
-      go(vx_[2], vy_[2], true);
-      return;
     case FRAME:
-      frame_ok[(job_i + NV - 1) % NV] = S_OK;
-      if (job_i < NV) {
-        job_i++;
-        go(vx_[job_i % NV], vy_[job_i % NV], true);
-      } else {
-        plan_web();
-        job = RAD_BACK, job_i = 0;
-        go(hx, hy, true);  // the line down to the hub
-      }
+      path_arrive();
       return;
     case RAD_OUT:  // out along a new radius, laying it
       rad_ok[job_i] = S_OK;
@@ -295,7 +349,7 @@ inline void arrive() {  // the spider reached her target: what next
         if (fabsf(sx - hx) < 1 && fabsf(sy - hy) < 1) go(hx + rcos[job_i] * rlen[job_i], hy + rsin[job_i] * rlen[job_i], false);
         else rad_ok[job_i] = 0, job_i++, go(hx, hy, false);
       } else {  // keep the frame, spin a fresh web inside it
-        for (int k = 0; k < NV; k++) frame_ok[k] = S_OK;
+        for (int k = 0; k < NV; k++) frame_ok[k] = S_OK, anchor_ok[k] = 1;
         plan_web();
         job = RAD_BACK, job_i = 0;
         go(hx, hy, false);
@@ -403,17 +457,14 @@ inline void step() {
   } else if (job == EAT) {
     if (--eat_t <= 0) bug[prey].state = 0, prey = -1, job = REST;
   } else if (job != REST || fabsf(sx - tx) + fabsf(sy - ty) > 0.5f) {
-    if (job == BRIDGE) {  // the bridge thread floats across on the breeze, then she walks it
-      if (bridge_p < 100 && frame_no % 3 == 0) bridge_p++;
-      if (bridge_p >= 100 && tx == sx && ty == sy) go(vx_[1], vy_[1], false);
-    }
     float dx = tx - sx, dy = ty - sy, d = sqrtf(dx * dx + dy * dy);
-    float sp = (lay_x >= 0 ? 0.55f : 0.9f) * (job == TO_BUG ? 2.2f : 1) * (job == TEAR_SPIRAL || job == TEAR_RADII ? 1.4f : 1);
+    float sp = (lay_x >= 0 || job == BRIDGE || job == FRAME ? 0.55f : 0.9f) * (job == TO_BUG ? 2.2f : 1) * (job == TEAR_SPIRAL || job == TEAR_RADII ? 1.4f : 1);
     if (d <= sp) {
       sx = tx, sy = ty;
       arrive();
     } else sx += dx / d * sp, sy += dy / d * sp;
   }
+  if (tight_k >= 0 && (tight_t += 0.025f) >= 1) settle_taut();  // the slack line drawing straight
   if (job == CARRY && prey >= 0) bug[prey].x = sx, bug[prey].y = sy + 2, bug[prey].state = 4;
   if (job == EAT && prey >= 0) bug[prey].x = hx, bug[prey].y = hy + 2;
 }
@@ -478,15 +529,29 @@ inline void draw() {
   memcpy(px, night ? bg_night : bg_day, W * H * 2);
   uint16_t silk = night ? rgb(150, 160, 176) : rgb(244, 246, 250), anchor = night ? rgb(120, 128, 140) : rgb(220, 224, 230);
   // bridge, anchor threads and frame
-  if (job == BRIDGE && bridge_p < 100) {
-    float p = bridge_p / 100.0f, ex = vx_[0] + (vx_[1] - vx_[0]) * p, ey = vy_[0] + (vy_[1] - vy_[0]) * p + sinf(p * 3.14f) * 6;
-    line(vx_[0], vy_[0], ex, ey, silk, false);
-  }
   for (int k = 0; k < NV; k++) {
-    bool tied = frame_ok[k] || (k == 0 && bridge_p >= 100) || frame_ok[(k + NV - 1) % NV];
-    if (tied) line(vx_[k], vy_[k], ax_[k], ay_[k], anchor, false);
-    if (frame_ok[k] || (k == 0 && bridge_p >= 100)) line(vx_[k], vy_[k], vx_[(k + 1) % NV], vy_[(k + 1) % NV], silk, false);
+    if (anchor_ok[k]) line(vx_[k], vy_[k], ax_[k], ay_[k], anchor, false);
+    if (frame_ok[k]) line(vx_[k], vy_[k], vx_[(k + 1) % NV], vy_[(k + 1) % NV], silk, false);
   }
+  if (tight_k >= 0) {  // the slack line being pulled taut toward the straight one
+    int b = (tight_k + 1) % NV;
+    float len[8], tot = 0;
+    len[0] = 0;
+    for (int i = 1; i < ntp; i++) tot += hypotf(tp[i][0] - tp[i - 1][0], tp[i][1] - tp[i - 1][1]), len[i] = tot;
+    float e = tight_t * tight_t * (3 - 2 * tight_t), px0 = tp[0][0], py0 = tp[0][1];
+    for (int i = 1; i <= ntp; i++) {
+      float qx, qy;
+      if (i == ntp) qx = vx_[b], qy = vy_[b];
+      else {
+        float f = len[i] / (tot + 1e-3f), cx = vx_[tight_k] + (vx_[b] - vx_[tight_k]) * f, cy = vy_[tight_k] + (vy_[b] - vy_[tight_k]) * f;
+        qx = tp[i][0] + (cx - tp[i][0]) * e, qy = tp[i][1] + (cy - tp[i][1]) * e;
+      }
+      line(px0, py0, qx, qy, silk, false);
+      px0 = qx, py0 = qy;
+    }
+  }
+  if (job == BRIDGE || job == FRAME)  // her drag line, paying out behind her
+    for (int i = 0; i < wpi; i++) line(wp[i][0], wp[i][1], i + 1 < wpi ? wp[i + 1][0] : sx, i + 1 < wpi ? wp[i + 1][1] : sy, i == 0 && job_i < 0 ? anchor : silk, false);
   for (int i = 0; i < nr; i++)
     if (rad_ok[i] == S_OK) line(hx, hy, hx + rcos[i] * rlen[i], hy + rsin[i] * rlen[i], silk, true);
   for (int k = 0; k + 1 < built; k++) {
