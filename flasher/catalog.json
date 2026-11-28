@@ -262,11 +262,11 @@
       "id": "mbta",
       "category": "Live",
       "name": "MBTA Live",
-      "about": "Boston subway and commuter rail trains on their routes. Swipe between the subway and regional maps. Tap a train for its next stop.",
+      "about": "Boston transit now. Live trains gliding on real MBTA track, alerts on the stretch they hit, arrivals on tap.",
       "yaml": "firmware/mbta.yaml",
       "host": "sensecap-mbta",
       "companion": "mbta",
-      "maker": "Codex"
+      "maker": "Codex, reworked by Claude"
     },
     {
       "id": "seismograph",
@@ -302,11 +302,11 @@
       "id": "rivers",
       "category": "Live",
       "name": "Rivers",
-      "about": "Maine river gauges on a fixed map. River width and moving marks follow measured discharge, with gauge readings and trends.",
+      "about": "Maine rivers now. Live USGS gauges as falls, rapids, dams and bends that rise, freeze and flood with the real flow.",
       "yaml": "firmware/rivers.yaml",
       "host": "sensecap-rivers",
       "companion": "rivers",
-      "maker": "Codex"
+      "maker": "Codex, reworked by Claude"
     },
     {
       "id": "dsn",

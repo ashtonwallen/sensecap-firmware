@@ -1,17 +1,23 @@
+# MBTA Live: Boston subway and commuter rail now, on a dark map of the real tracks.
+# Trains are arrows gliding along the line with short trails; alerts are drawn on the stretch they affect.
+# Swipe sideways: downtown / subway / commuter rail / one line as a strip map (swipe up or down there for the next line).
+# Tap a train for its card, a station for its next arrivals, the card to close it.
+# No LVGL: mbta.h draws at full 480x480 through pixels.h. Data comes from companion/sensecap/mbta.py.
 substitutions:
   name: sensecap-mbta
   friendly: MBTA Live
 
 esphome:
   includes:
-    - mbta.h
+    - mbta.h  # first: it sets the 480x480 canvas before pixels.h
     - mbta_tracks.h
-    - observations.h
     - pixels.h
   on_boot:
     priority: -100
     then:
-      - lambda: px::begin(id(screen));
+      - lambda: |-
+          px::begin(id(screen));
+          mbta::init();
 
 packages:
   common: !include common.yaml

@@ -1779,12 +1779,24 @@
       "title": "Touch",
       "items": [
         [
-          "Tap a train",
-          "Selects it and shows route, number, destination, stop and how old the position is; tap elsewhere to clear."
+          "Swipe left / right",
+          "Next view: Downtown, Subway, Commuter Rail, Line."
         ],
         [
-          "Tap the title bar, or swipe left / right",
-          "Switches between the subway map and the commuter rail map."
+          "Swipe up / down in Line view",
+          "Next / previous line or branch."
+        ],
+        [
+          "Tap a train",
+          "Line, destination, next stop, speed, cars, seats, minutes late."
+        ],
+        [
+          "Tap a station",
+          "Next arrivals, soonest first."
+        ],
+        [
+          "Tap the card",
+          "Closes it."
         ]
       ]
     },
@@ -1792,16 +1804,24 @@
       "title": "On screen",
       "items": [
         [
-          "Dot colours",
-          "Red (Red and Mattapan), orange, blue, green lines and purple for commuter rail."
+          "Arrows",
+          "Trains, pointing along the track and gliding between updates."
         ],
         [
-          "Grey dot",
-          "Its position is more than 90 seconds old; positions older than ten minutes are dropped."
+          "Amber stretch",
+          "A delay there. Red dashes are a shuttle or suspension; a red cross is a closed station."
         ],
         [
-          "Bottom line",
-          "Train count and feed age; it turns amber with STALE after 90 seconds, and says POSITIONS EXPIRED after ten minutes."
+          "Top line",
+          "Trains running per line, alert count, the clock; LAST TRAINS or SERVICE ENDED at night."
+        ],
+        [
+          "Bottom strip",
+          "Alerts, late commuter trains, the fullest and fastest train; changes every 6 seconds."
+        ],
+        [
+          "At night",
+          "Last trains are labelled and the strip counts down to each line's first morning departure."
         ]
       ]
     },
@@ -1809,8 +1829,8 @@
       "title": "Needs",
       "items": [
         [
-          "PC companion",
-          "Reads the MBTA V3 API."
+          "PC side",
+          "Reads the MBTA's public feed a few times a minute."
         ]
       ]
     }
@@ -1969,33 +1989,20 @@
       "title": "Touch",
       "items": [
         [
-          "Tap a river or its name on the map",
-          "Selects that gauge."
+          "Tap, or swipe left / right",
+          "Next / previous gauge (17 Maine rivers)."
         ],
         [
-          "Swipe left / right",
-          "Next / previous gauge."
+          "Swipe up",
+          "Map of Maine; tap a gauge to open it; swipe down to go back."
         ],
         [
-          "Tap the bottom strip",
-          "Opens the detail page for the selected gauge."
+          "Swipe down from the scene",
+          "7-day flow chart against the normal band; swipe up to go back."
         ],
         [
-          "Tap on the detail page",
-          "Back to the map."
-        ]
-      ]
-    },
-    {
-      "title": "Pages",
-      "items": [
-        [
-          "Map",
-          "Seven Maine river gauges; river width and moving marks follow measured discharge. The bottom strip shows flow in CFS, age and a 24 hour trace."
-        ],
-        [
-          "Detail",
-          "Discharge in CFS, gauge height in feet, and the 24 hour discharge chart."
+          "Leave it alone",
+          "After 15 minutes it returns to the most unusual gauge."
         ]
       ]
     },
@@ -2003,12 +2010,24 @@
       "title": "On screen",
       "items": [
         [
-          "Age text",
-          "Time since the reading; the map strip turns amber when it is over two hours old, and NO DATA shows when missing."
+          "Scene",
+          "A falls, rapids, dam or bend; water volume, speed, foam and bank level follow the real flow against normal for the date."
         ],
         [
-          "USGS PROVISIONAL",
-          "The data is not yet reviewed."
+          "Marker post",
+          "The river climbs it; the red band is flood stage."
+        ],
+        [
+          "Ice",
+          "Grows from the banks in a cold week and closes over when the gauge reports ice."
+        ],
+        [
+          "Strip",
+          "Flow in cfs, height in feet, percent of normal, RISING or FALLING, air temperature, reading age."
+        ],
+        [
+          "Map",
+          "Dots coloured by percent of normal, river lines wider with more flow, a ring on the most unusual gauge."
         ]
       ]
     },
@@ -2016,8 +2035,8 @@
       "title": "Needs",
       "items": [
         [
-          "PC companion",
-          "Reads USGS water data for the seven gauges."
+          "PC side",
+          "USGS gauges and NOAA flood forecasts, weather from Open-Meteo."
         ]
       ]
     }
