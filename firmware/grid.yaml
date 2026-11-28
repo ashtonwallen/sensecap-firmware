@@ -1,0 +1,46 @@
+# Grid: ISO New England's live power system as a small still landscape.
+# Hydro dam, nuclear dome, gas plant, wood/refuse burner, oil peaker, wind turbines and solar field, each animated in
+# proportion to its live share of supply; imports pulse in on the pylon lines from Quebec, New York and New Brunswick;
+# city windows follow demand. Bottom panel: demand MW, hub and Maine price, CO2, forecast peak.
+# Tap a plant, a tie line or the city for its numbers (tap again to close); swipe left/right for the charts page.
+# No LVGL: grid.h draws at 240x240 (2x) through pixels.h. Data comes from companion/sensecap/grid.py.
+substitutions:
+  name: sensecap-grid
+  friendly: Grid
+
+esphome:
+  includes:
+    - grid.h  # first: it sets the 240x240 canvas before pixels.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          grid::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_grid
+      variables:
+        data: string
+      then:
+        - lambda: grid::update(data);
+
+interval:
+  - interval: 100ms
+    then:
+      - lambda: grid::frame();
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          grid::set_time(t.is_valid(), t.hour, t.minute, t.month);

@@ -2513,5 +2513,212 @@
         ]
       ]
     }
+  ],
+  "sealife": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap an animal",
+          "Card with name or species, date seen, miles and bearing from Portland, and credit."
+        ],
+        [
+          "Tap a slow zone or seasonal area",
+          "Card with its name and when it expires."
+        ],
+        [
+          "Tap a listening station",
+          "Whether right whales were heard there, and when it was checked."
+        ],
+        [
+          "Tap with a card open",
+          "Closes the card."
+        ],
+        [
+          "Swipe left / right",
+          "Next / previous view: Casco Bay, Gulf of Maine, East Coast."
+        ],
+        [
+          "Swipe up",
+          "List of the 11 animals closest to Portland; tap a row to jump to it."
+        ],
+        [
+          "Swipe down on the list",
+          "Back to the chart."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Sprites",
+          "Each animal swims at its last sighting; crowded ones become dots."
+        ],
+        [
+          "Pulsing yellow ring",
+          "Seen in the last 36 hours."
+        ],
+        [
+          "Dotted track",
+          "A photo-identified whale seen more than once."
+        ],
+        [
+          "Amber dashed box",
+          "Right whale slow zone. Brown is a seasonal management area."
+        ],
+        [
+          "Sea colour",
+          "Depth, tinted by today's sea surface temperature."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Sightings from iNaturalist and Happywhale, zones and sea temperature from NOAA."
+        ],
+        [
+          "Not included",
+          "Tagged shark tracks: OCEARCH doesn't allow reuse of its tracker data without permission."
+        ]
+      ]
+    }
+  ],
+  "grid": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap a plant",
+          "Fuel, megawatts, share of supply, and whether it is setting the price."
+        ],
+        [
+          "Tap a pylon line",
+          "That tie's megawatts, import or export."
+        ],
+        [
+          "Tap the city",
+          "Demand, forecast peak, generation and imports."
+        ],
+        [
+          "Tap the same thing again",
+          "Closes the card."
+        ],
+        [
+          "Swipe left / right",
+          "Switches between the landscape and the charts page."
+        ],
+        [
+          "Tap on the charts page",
+          "Back to the landscape."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Plants",
+          "Dam, nuclear dome, gas stacks, wood burner, oil peaker, wind turbines, solar field; each animates with its live share."
+        ],
+        [
+          "Yellow share",
+          "The fuel currently setting the price."
+        ],
+        [
+          "Pulses on the lines",
+          "Power arriving from Quebec, New York and New Brunswick; they reverse for exports."
+        ],
+        [
+          "City windows",
+          "Light up in proportion to demand."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Reads ISO New England's public dashboard data every 3 minutes."
+        ]
+      ]
+    }
+  ],
+  "engine": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap the engine",
+          "CPU load, cores, per-group loads and clock speed."
+        ],
+        [
+          "Tap the boiler, ventilator or gauges",
+          "GPU name, load, temperature, memory, fan and watts."
+        ],
+        [
+          "Tap the tank",
+          "Memory used, total and free."
+        ],
+        [
+          "Tap the lamps",
+          "Network up and down rates."
+        ],
+        [
+          "Tap the chalkboard",
+          "Top processes with CPU and memory."
+        ],
+        [
+          "Tap a hold",
+          "That disk's fill and free space."
+        ],
+        [
+          "Tap the same machine or the card",
+          "Closes the card."
+        ],
+        [
+          "Swipe left / right",
+          "Switches between the engine room and the gauges page."
+        ],
+        [
+          "Tap on the gauges page",
+          "Back to the engine room."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Pistons",
+          "One per group of CPU cores, pumping at its load; red when pegged."
+        ],
+        [
+          "Boiler",
+          "Fire height is GPU load, glow is temperature, sight glass is video memory."
+        ],
+        [
+          "Crew",
+          "Work faster with load, wipe their brows when hot, nap when idle, panic on a spike."
+        ],
+        [
+          "Holds",
+          "One per disk, filled with crates."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Reads this PC's own stats every 1.5 seconds."
+        ]
+      ]
+    }
   ]
 }

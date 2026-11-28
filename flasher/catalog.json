@@ -407,6 +407,36 @@
       "host": "sensecap-mountains",
       "companion": "mountains",
       "maker": "Claude"
+    },
+    {
+      "id": "sealife",
+      "category": "Live",
+      "name": "Sharks and Whales",
+      "about": "Sea chart of Gulf of Maine. Recent whale, shark, seal and turtle sightings swim at their last spots, with right whale slow zones and sea temperature.",
+      "yaml": "firmware/sealife.yaml",
+      "host": "sensecap-sealife",
+      "companion": "sealife",
+      "maker": "Claude"
+    },
+    {
+      "id": "grid",
+      "category": "Live",
+      "name": "Grid",
+      "about": "New England's power grid as a small landscape. Plants smoke, spin and glow with their live share; city lights follow demand.",
+      "yaml": "firmware/grid.yaml",
+      "host": "sensecap-grid",
+      "companion": "grid",
+      "maker": "Claude"
+    },
+    {
+      "id": "engine",
+      "category": "Dashboards",
+      "name": "Engine Room",
+      "about": "This PC as a ship's engine room. Pistons pump with CPU load, the boiler glows with the GPU, and the crew panic on spikes.",
+      "yaml": "firmware/engine.yaml",
+      "host": "sensecap-engine",
+      "companion": "engine",
+      "maker": "Claude"
     }
   ]
 }
