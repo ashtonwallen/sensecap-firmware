@@ -1,0 +1,46 @@
+# Quakes: the world's earthquakes on a slowly turning globe, from the USGS feeds.
+# Rings sized by magnitude and coloured by depth, faint plate boundaries, day and night from the real sun.
+# A new M5+ sends its P, S and surface waves around the globe at their real relative speeds (sped up).
+# New England quakes get a white ring. List of biggest and latest along the bottom.
+# Tap a quake or a list row for its details; swipe for 24 hours / 7 days M2.5+ / significant; hold a quake to replay its waves.
+# No LVGL: quakes.h draws at 240x240 (2x) through pixels.h. Data comes from companion/sensecap/quakes.py.
+substitutions:
+  name: sensecap-quakes
+  friendly: Quakes
+
+esphome:
+  includes:
+    - quakes.h  # first: it sets the 240x240 canvas before pixels.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          quakes::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_quakes
+      variables:
+        data: string
+      then:
+        - lambda: quakes::update(data);
+
+interval:
+  - interval: 100ms
+    then:
+      - lambda: quakes::frame();
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          quakes::set_time(t.is_valid(), t.hour, t.minute, t.is_valid() ? (uint32_t) t.timestamp : 0);

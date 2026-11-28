@@ -143,6 +143,24 @@
       "companion": "planes"
     },
     {
+      "id": "buoys",
+      "category": "Live",
+      "name": "Buoys",
+      "about": "Gulf of Maine sea from live NDBC buoys: swell, wind, fog and light from the real readings. Tap for next station, swipe up for map.",
+      "yaml": "firmware/buoys.yaml",
+      "host": "sensecap-buoys",
+      "companion": "buoys"
+    },
+    {
+      "id": "quakes",
+      "category": "Live",
+      "name": "Quakes",
+      "about": "Every quake of the last day on a slowly turning globe. New M5+ send their seismic waves around it. Tap a quake for details, swipe for 24 h, 7 days or significant.",
+      "yaml": "firmware/quakes.yaml",
+      "host": "sensecap-quakes",
+      "companion": "quakes"
+    },
+    {
       "id": "harbor",
       "category": "Live",
       "name": "Harbor",

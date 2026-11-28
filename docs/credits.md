@@ -13,6 +13,8 @@
 - Weather balloons: SondeHub.
 - Radar: Iowa Environmental Mesonet NEXRAD composites, NOAA/NCEP MRMS.
 - Lightning: NOAA GOES-19 GLM.
+- Buoys: NOAA NDBC.
+- Earthquakes: USGS. Plate boundaries: PB2002 (Bird, 2003).
 - Trains: Amtraker, Amtrak GTFS.
 - Ferries: Casco Bay Lines GTFS.
 - Weather: Open-Meteo.
