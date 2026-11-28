@@ -3277,5 +3277,176 @@
         ]
       ]
     }
+  ],
+  "lookout": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap, or swipe left / right",
+          "Next region: Maine North Woods, Sierra Nevada, Northern Rockies, Quebec boreal, and the most active fire right now."
+        ],
+        [
+          "Swipe up",
+          "Map of fires and smoke for the region."
+        ],
+        [
+          "Swipe up again",
+          "The ten largest fires right now."
+        ],
+        [
+          "Swipe down",
+          "Back one view."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Ridges",
+          "Real smoke in the air hazes them out from the farthest in, and reddens the sun."
+        ],
+        [
+          "Smoke column",
+          "A real fire within range, drawn at its true bearing and leaning on the real wind; it glows at night."
+        ],
+        [
+          "Window direction",
+          "Turns to face the nearest fire within about 125 miles."
+        ],
+        [
+          "SEASON CLOSED",
+          "Winter: snow on the ridges and the tower shuttered."
+        ],
+        [
+          "EST",
+          "Visual range and fire danger are estimates from weather and air quality."
+        ],
+        [
+          "HOTSPOT FIRE",
+          "A Canadian fire seen by satellite, with no name or containment reported."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "US and Canadian fire agencies' open data, NOAA smoke outlines, Open-Meteo."
+        ]
+      ]
+    }
+  ],
+  "iceout": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap, or swipe left / right",
+          "Next lake: Sebago, Moosehead, Rangeley, Champlain, Superior."
+        ],
+        [
+          "Swipe up",
+          "This winter's chart: ice thickness and temperature against typical dates and the record."
+        ],
+        [
+          "Swipe up again",
+          "Map of the lakes; tap one to pick it."
+        ],
+        [
+          "Swipe down",
+          "Back one view."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Through the season",
+          "Open water, skim ice, first ice with one angler, a shack village, grey late ice, break-up, then ice-out day."
+        ],
+        [
+          "What the ice carries",
+          "From 4 IN: FOOT ONLY up to 12 IN: TRUCKS. It's an estimate, not a safety check."
+        ],
+        [
+          "EST",
+          "Thickness and cover come from a model of this winter's temperatures. Lake Superior's cover is measured."
+        ],
+        [
+          "Typical ice-out",
+          "The median of the last 30 recorded years for that lake."
+        ],
+        [
+          "Bet marker",
+          "A marker on the ice; ice-out is called when it goes through."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Open-Meteo temperatures, NOAA Great Lakes ice cover, recorded ice-out dates from USGS and the NWS."
+        ]
+      ]
+    }
+  ],
+  "volcano": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap, or swipe left / right",
+          "Next volcano: Kilauea, St. Helens, Etna, Reykjanes, and the most active today."
+        ],
+        [
+          "Swipe up",
+          "World map of volcanoes erupting now."
+        ],
+        [
+          "Swipe up again",
+          "This volcano's recent history: 30 days of quakes and the latest update."
+        ],
+        [
+          "Swipe down",
+          "Back one view."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Activity",
+          "Follows the reported status: a steam wisp when quiet, more gas in unrest, fountains or ash only when an eruption is reported."
+        ],
+        [
+          "Drum in the corner",
+          "One tick per earthquake near the volcano in the last 24 hours."
+        ],
+        [
+          "Strip",
+          "Alert level and colour code, quakes in 24 hours, last eruption, wind, the newest update line."
+        ],
+        [
+          "Etna and Reykjanes",
+          "No live alert feed; they show the weekly report, which can be a week old."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "USGS volcano notices and earthquake catalog, the Smithsonian weekly report, INGV, Open-Meteo."
+        ]
+      ]
+    }
   ]
 }

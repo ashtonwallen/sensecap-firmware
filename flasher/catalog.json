@@ -561,6 +561,36 @@
       "host": "sensecap-extremes",
       "companion": "extremes",
       "maker": "Claude"
+    },
+    {
+      "id": "lookout",
+      "category": "Live",
+      "name": "Fire Lookout",
+      "about": "View from fire tower cab. Smoke hazes ridges, real fires raise columns at true bearing.",
+      "yaml": "firmware/lookout.yaml",
+      "host": "sensecap-lookout",
+      "companion": "lookout",
+      "maker": "Claude"
+    },
+    {
+      "id": "iceout",
+      "category": "Live",
+      "name": "Ice Out",
+      "about": "Five lakes through ice season. Shack villages grow with thickness, ice-out called against the record.",
+      "yaml": "firmware/iceout.yaml",
+      "host": "sensecap-iceout",
+      "companion": "iceout",
+      "maker": "Claude"
+    },
+    {
+      "id": "volcano",
+      "category": "Live",
+      "name": "Volcano",
+      "about": "Five volcanoes drawn from reported status. Steam when quiet, fountains and ash only when observatories say so.",
+      "yaml": "firmware/volcano.yaml",
+      "host": "sensecap-volcano",
+      "companion": "volcano",
+      "maker": "Claude"
     }
   ]
 }

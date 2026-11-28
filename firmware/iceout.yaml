@@ -1,0 +1,51 @@
+# Ice Out: five lakes through the ice season, each drawn from its own ice (Sebago, Moosehead, Rangeley,
+# Champlain, Superior). Still camera on the shore: open water and loons, skim ice and sea smoke, first safe ice
+# and one angler, the shack village with stove smoke and lit windows, a pickup once the ice will carry it,
+# grey late ice, break-up with the floes driven onto the lee shore, and ice-out day.
+# Strip at the bottom: ice thickness and cover, what the ice will carry, days of ice, ice-in against the
+# typical date, days to the typical ice-out.
+# Tap or swipe sideways for the next lake; swipe up for this winter's chart, again for the map, down to go back.
+# No LVGL: iceout.h draws at 240x240 (2x) through vista.h and pixels.h. Data comes from companion/sensecap/iceout.py.
+# Thickness is a model estimate, never a measurement: nobody should go on ice because of this screen.
+substitutions:
+  name: sensecap-iceout
+  friendly: Ice Out
+
+esphome:
+  includes:
+    - iceout.h  # first: it sets the 240x240 canvas (vista.h) before pixels.h
+    - vista.h
+    - pixels.h
+    - iceout_map.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          iceout::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_iceout
+      variables:
+        data: string
+      then:
+        - lambda: iceout::update(data);
+
+interval:
+  - interval: 80ms
+    then:
+      - lambda: iceout::frame();
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          iceout::set_time(t.is_valid(), t.hour, t.minute);

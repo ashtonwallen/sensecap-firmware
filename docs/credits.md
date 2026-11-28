@@ -52,6 +52,10 @@
 - Robot Soccer replays HELIOS2023, CYRUS, YuShan2023 and Oxsy in the [RoboCup 2023 Soccer Simulation 2D finals archive](https://archive.robocup.info/Soccer/Simulation/2D/logs/RoboCup/2023/Finals/). Match positions and scores come from the competition game logs.
 - Go TV follows public games through the [Online Go Server API](https://docs.online-go.com/). The companion also includes OGS games [92896837](https://online-go.com/game/92896837), [92896623](https://online-go.com/game/92896623), [92890714](https://online-go.com/game/92890714) and [92896936](https://online-go.com/game/92896936).
 
+- Fire Lookout: NIFC WFIGS incidents; Natural Resources Canada CWFIS (Open Government Licence – Canada); NOAA HMS smoke; Open-Meteo (CC BY 4.0).
+- Ice Out: Open-Meteo; NOAA GLERL ice cover; USGS Open-File Report 2010-1214 ice-out records; NWS Burlington Lake Champlain closing dates.
+- Volcano: USGS Volcano Hazards Program and earthquake catalog; Smithsonian Global Volcanism Program weekly report; INGV (CC BY 4.0); Open-Meteo; Natural Earth.
+
 ## Software
 
 ESPHome, LVGL, aioesphomeapi, python-chess. Fonts: Space Grotesk, Inter, Material Design Icons.
