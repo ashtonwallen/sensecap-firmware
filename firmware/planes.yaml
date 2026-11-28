@@ -1,0 +1,44 @@
+# Plane Spotter: aircraft around Portland Jetport (KPWM) now, on a radar map of Casco Bay.
+# Tap an aircraft or a row for its card (tap the card to close, swipe left/right for the next one);
+# tap the range at the top right, or swipe up/down, for 10 / 25 / 50 nm.
+# No LVGL: planes.h draws at full 480x480 through pixels.h. Data comes from companion/sensecap/planes.py.
+substitutions:
+  name: sensecap-planes
+  friendly: Planes
+
+esphome:
+  includes:
+    - planes.h  # first: it sets the 480x480 canvas before pixels.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          planes::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_planes
+      variables:
+        data: string
+      then:
+        - lambda: planes::update(data);
+
+interval:
+  - interval: 150ms
+    then:
+      - lambda: planes::frame();
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          planes::set_time(t.is_valid(), t.hour, t.minute);
