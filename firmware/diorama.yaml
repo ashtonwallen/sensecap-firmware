@@ -1,5 +1,6 @@
-# Diorama: aquarium, ant farm, firefly meadow, tide pool, beehive, starlings, sheepdog and traffic,
-# running on their own. Swipe to change, tap to interact.
+# Diorama: aquarium, ant farm, firefly meadow, tide pool, beehive, starlings, sheepdog, traffic,
+# penguins, intersection, spider, leafcutters and sandpile, running on their own.
+# Swipe sideways to change, up/down for the clock band, tap to interact.
 # No LVGL: diorama.h writes pixels straight to the panel.
 substitutions:
   name: sensecap-diorama
@@ -7,11 +8,18 @@ substitutions:
 
 esphome:
   includes:
-    - diorama.h
+    - diorama.h  # first: the dio_ headers below build on it
+    - dio_penguin.h
+    - dio_intersection.h
+    - dio_spider.h
+    - dio_leafcutter.h
+    - dio_sandpile.h
   on_boot:
     priority: -100
     then:
-      - lambda: diorama::build(id(screen), id(last_mode));
+      - lambda: |-
+          diorama::clock_on = id(clock_band);
+          diorama::build(id(screen), id(last_mode));
 
 packages:
   common: !include common.yaml
@@ -27,6 +35,10 @@ globals:
     type: int
     restore_value: true
     initial_value: "0"
+  - id: clock_band
+    type: bool
+    restore_value: true
+    initial_value: "false"
 
 touchscreen:
   - id: !extend touch
@@ -43,6 +55,7 @@ interval:
       - lambda: |-
           int m = diorama::frame();
           if (m != id(last_mode)) id(last_mode) = m;
+          if (diorama::clock_on != id(clock_band)) id(clock_band) = diorama::clock_on;
   - interval: 2s
     then:
       - lambda: |-

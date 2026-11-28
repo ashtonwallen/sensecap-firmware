@@ -1,4 +1,4 @@
-// Diorama: eight little worlds that run on their own. Swipe left/right to change, tap to interact.
+// Diorama: thirteen little worlds that run on their own. Swipe left/right to change, tap to interact.
 //   Aquarium   fish school and wander, bubbles rise, a snail crawls; tap to drop food.
 //   Ant farm   ants dig tunnels over hours and pile the dirt on the surface; tap to drop a crumb.
 //   Meadow     fireflies blink and slowly fall into sync; tap to flash and they answer.
@@ -6,11 +6,18 @@
 //              hermit crabs trade up shells; tap casts a shadow and the crabs bolt.
 //   Beehive    an observation hive: the queen lays in a spiral, nurses feed brood, foragers dance
 //              for flower patches and store honey; winter cluster from the real month; tap puffs smoke.
-//   Starlings  a murmuration, each bird following its seven nearest; a hawk hunts it, roost at night;
+//   Starlings  a murmuration, each bird following its seven nearest; a hawk hunts it; at night they roost
+//              and something stirs them up every few minutes;
 //              tap sends the hawk diving.
-//   Sheepdog   a collie gathers the flock into the pen and the shepherd lets them out again; tap whistles.
+//   Sheepdog   a collie keeps the flock gathered on open pasture, moves it on now and then, beds down with it at night; tap whistles.
 //   Traffic    a ring road where phantom jams form by themselves; busier at rush hour; tap brakes a car.
-// Drawn at 160x160 and written straight to the panel at 3x, only the rows that changed.
+//   Penguins   an emperor huddle in a blizzard, churning as the cold edge pushes in; tap sends a gust.
+//   Intersection  signals, mixed traffic, left turns yielding, crowds on the crosswalks; tap: crossing button.
+//   Spider     an orb weaver builds, mends and rebuilds her web, catches insects; tap breaks a strand.
+//   Leafcutters  scent trails to the plants, leaves carried home to the fungus garden; tap drops leaves.
+//   Sandpile   coloured sand poured into a glass, avalanches of every size; tap drops a handful.
+// Swipe up for a clock band over the bottom of any scene, down to hide it.
+// Drawn at 160x160 and written straight to the panel at 3x, only the rows that changed. Never dimmed.
 #pragma once
 
 #include <algorithm>
@@ -30,7 +37,7 @@ static const int W = 160, H = 160, SCALE = 3;
 inline uint16_t *px = nullptr;    // RGB565 frame being drawn
 inline uint16_t *prev = nullptr;  // what the panel shows, to skip unchanged rows
 inline esphome::display::Display *panel = nullptr;
-inline int mode = 0, hour = 20;
+inline int mode = 0, hour = 12;
 inline uint32_t frame_no = 0, title_until = 0;
 inline uint32_t rng_state = 0x9E3779B9;
 
@@ -68,12 +75,9 @@ inline void rect(int x, int y, int w, int h, uint16_t c) {
   for (int j = y; j < y + h; j++)
     for (int i = x; i < x + w; i++) put(i, j, c);
 }
-inline bool night() { return hour >= 21 || hour < 6; }
+inline bool night() { return hour >= 22 || hour < 6; }
 inline void blend(int x, int y, uint16_t c, float a) {
   if (x >= 0 && y >= 0 && x < W && y < H) px[y * W + x] = mix(px[y * W + x], c, a);
-}
-inline void dim_rows(int y0, int y1) {  // halve every channel, then a touch of blue
-  for (int i = y0 * W; i < y1 * W; i++) px[i] = ((px[i] >> 1) & 0x7BEF) + 0x0003;
 }
 
 // Real clock, set every 10 s from the yaml; utc_now() runs on between updates.
@@ -99,7 +103,7 @@ inline void sun_times(float &rise, float &set) {
   set = 18.25f + 2.15f * sw;
 }
 
-// A tiny 5x7 font, only the characters the titles and labels need.
+// A tiny 5x7 font: capitals, digits and a little punctuation.
 inline const uint8_t *glyph(char c) {
   static const uint8_t A[] = {14, 17, 17, 31, 17, 17, 17}, B[] = {30, 17, 17, 30, 17, 17, 30},
                        C[] = {14, 17, 16, 16, 16, 17, 14}, D[] = {30, 17, 17, 17, 17, 17, 30},
@@ -112,6 +116,10 @@ inline const uint8_t *glyph(char c) {
                        S[] = {15, 16, 16, 14, 1, 1, 30}, T[] = {31, 4, 4, 4, 4, 4, 4},
                        U[] = {17, 17, 17, 17, 17, 17, 14}, V[] = {17, 17, 17, 17, 17, 10, 4},
                        W_[] = {17, 17, 17, 21, 21, 27, 17}, COL[] = {0, 12, 12, 0, 12, 12, 0},
+                       J[] = {7, 2, 2, 2, 2, 18, 12}, K[] = {17, 18, 20, 24, 20, 18, 17},
+                       X[] = {17, 17, 10, 4, 10, 17, 17}, Y[] = {17, 17, 10, 4, 4, 4, 4},
+                       Z[] = {31, 1, 2, 4, 8, 16, 31}, SL[] = {1, 1, 2, 4, 8, 16, 16},
+                       DASH[] = {0, 0, 0, 31, 0, 0, 0}, DOT[] = {0, 0, 0, 0, 0, 12, 12},
                        SP[] = {0, 0, 0, 0, 0, 0, 0};
   static const uint8_t DIG[10][7] = {{14, 17, 19, 21, 25, 17, 14}, {4, 12, 4, 4, 4, 4, 14},
                                      {14, 17, 1, 2, 4, 8, 31},     {31, 2, 4, 2, 1, 17, 14},
@@ -124,7 +132,8 @@ inline const uint8_t *glyph(char c) {
     case 'F': return F; case 'G': return G; case 'H': return H_; case 'I': return I; case 'L': return L;
     case 'M': return M; case 'N': return N; case 'O': return O; case 'P': return P; case 'Q': return Q;
     case 'R': return R; case 'S': return S; case 'T': return T; case 'U': return U; case 'V': return V;
-    case 'W': return W_; case ':': return COL;
+    case 'W': return W_; case ':': return COL; case 'J': return J; case 'K': return K; case 'X': return X;
+    case 'Y': return Y; case 'Z': return Z; case '/': return SL; case '-': return DASH; case '.': return DOT;
     default: return SP;
   }
 }
@@ -334,8 +343,6 @@ inline void draw() {
   rect(sx + 1, 148, 3, 3, rgb(150, 90, 60));
   put(sx + 2, 149, rgb(210, 150, 90));
   put(sx + 4, 150, rgb(200, 180, 150));
-  if (night())  // halve every channel, then a touch of blue
-    for (int i = 0; i < W * H; i++) px[i] = ((px[i] >> 1) & 0x7BEF) + 0x0003;
 }
 }  // namespace aqua
 
@@ -1435,7 +1442,6 @@ inline void draw() {
       if (x >= 0 && x < W && y > lvl[x]) add_light(x, y, g, g, g);
     }
   }
-  if (night()) dim_rows(0, H);
   if (have_next && clock_ok()) {
     long mins = (long) ((next_t + tz_min * 60.0) / 60.0) % 1440;
     int hh = (int) (mins / 60) % 12;
@@ -2033,7 +2039,11 @@ inline void draw() {
     if (n != shown[p]) redraw_patch(p, n);
   }
   memcpy(px, comb, W * H * 2);
-  if (!bee_day()) dim_rows(0, OUT_H);
+  if (!bee_day())  // night sky over the field, behind the flowers
+    for (int y = 0; y < 26; y++)
+      for (int x = 0; x < W; x++)
+        if (comb[y * W + x] == bg[y * W + x])
+          px[y * W + x] = ((x * 37 + y * 91) % 97 == 0) ? rgb(220, 224, 236) : mix(rgb(14, 20, 44), rgb(40, 52, 84), y / 26.0f);
   for (auto &b : bee)
     if (b.alive) draw_bee(b, b.outside);
   {  // queen: long tan abdomen, white paint dot for a 2026 queen
@@ -2069,6 +2079,8 @@ inline bool full = true;
 inline int crown[W];
 inline float hx = -20, hy = 30, hvx = 0, hvy = 0, htx = 0, hty = 0;
 inline int hstate = 0, htimer = 600;  // 0 away, 1 hunting, 2 leaving, 3 diving at a tap
+inline bool roosting = false;  // night: settled in the trees until something stirs them
+inline int roost_timer = 0;
 
 inline void sky(float &day, float &dusk) {
   float rise, set, h = local_hours();
@@ -2112,7 +2124,7 @@ inline void init() {
     for (int k = 0; k < 6; k++) c = std::min(c, 126 - ph[k] + (int) (abs(x - pines[k]) * 2.2f));
     crown[x] = c;
   }
-  sky_key = -1;
+  sky_key = -1, roosting = false, roost_timer = 0;
   for (auto &b : bird) {
     b = {frange(40, 120), frange(30, 80), frange(-1, 1), frange(-0.5f, 0.5f), 0, 0, 0, 0};
     b.rx = rnd() % W, b.ry = crown[b.rx] + 2 + rnd() % 10;
@@ -2121,10 +2133,17 @@ inline void init() {
   full = true;
 }
 
+inline void stir() {  // an owl glides over the trees and the roost bursts out
+  roosting = false, roost_timer = 2400 + rnd() % 3600;  // airborne 2-5 min
+  for (auto &b : bird)
+    if (b.perched) b.perched = 0, b.vy = -1.5f - frand(), b.vx = frange(-1.2f, 1.2f), b.fear = 1;
+  if (hstate == 0) hx = rnd() % 2 ? -6 : W + 6, hy = 112, hvx = hx < 0 ? 2.0f : -2.0f, hvy = 0, hstate = 2;
+}
+
 inline void tap(int x, int y) {
   float day, dusk;
   sky(day, dusk);
-  (void) day;  // the hawk hunts day and night
+  if (roosting) stir();
   if (hstate == 0) hx = std::clamp(x + (rnd() % 2 ? -50 : 50), -6, W + 6), hy = -6, hvx = hvy = 0;
   hstate = 3, htx = x, hty = y;
 }
@@ -2134,7 +2153,12 @@ inline void step() {
   sky(day, dusk);
   int key = (int) (day * 20) * 32 + (int) (dusk * 20);
   if (key != sky_key) sky_key = key, build_bg(day, dusk), full = true;
-  bool roost = false;  // the flock flies all night (the user asked for no roosting)
+  if (day >= 0.15f) roosting = false, roost_timer = 0;  // daytime: no roost
+  else if (--roost_timer <= 0) {
+    if (roosting) stir();
+    else roosting = true, roost_timer = 3600 + rnd() % 6000;  // settle for 3-8 min
+  }
+  bool roost = roosting;
   float t = frame_no;
   float ax = 80 + 50 * sinf(t * 0.0023f), ay = 58 + 28 * sinf(t * 0.0037f + 1);
   (void) dusk;
@@ -2271,25 +2295,28 @@ inline void draw() {
 // Sheepdog: a collie gathers the flock and drives it into the pen; seen from above
 // =====================================================================================
 namespace sheep {
-static const int PX0 = 112, PY0 = 10, PX1 = 152, PY1 = 54, GY0 = 24, GY1 = 38;  // pen and gate
 static const int NS = 24, TG = 40;  // sheep, grass tiles per side (4 px each)
+static const float SPREAD = 46;     // furthest sheep this far from the flock centre: go and gather
+static const float TIGHT = 5 + 2.2f * 4.9f;  // a gathered flock fits inside this (5 + 2.2 * sqrt(NS))
 struct Sheep { float x, y, vx, vy, gx, gy; int16_t pause; uint8_t lying; int8_t face; };
 inline Sheep sh[NS];
-inline float dogx = 100, dogy = 46, dogvx = 0, dogvy = 0;
-inline int8_t dog_face = 2;
+inline float dogx = 80, dogy = 150, dogvx = 0, dogvy = 0;
+inline int8_t dog_face = 3;
 inline int whistle = 0, whistle_sheep = -1;
-inline float wx = 0, wy = 0, gate = 1;
+inline float wx = 0, wy = 0;
+inline float lie_x = 80, lie_y = 150;  // where the dog drops to watch (or sleep)
+inline float out_a = 0;                // bearing from the flock centre where the outrun ends
+inline float drive_x = 80, drive_y = 60;
+inline bool drive_due = false, spot_set = false;
+inline float fgx = 80, fgy = 80;  // flock centre, last step
 inline uint8_t *block = nullptr;
 inline uint8_t grass[TG * TG], grass_q[TG * TG];
 inline uint16_t *tex = nullptr, *bg = nullptr;
-enum { GRAZE, GATHER, PENNED };
-inline int phase = GRAZE, phase_t = 0;
-static const float GOUT_X = PX0 - 10, GIN_X = PX0 + 14, G_Y = (GY0 + GY1) / 2.0f;
+enum { WATCH, OUTRUN, GATHER, DRIVE, BED };
+inline int phase = WATCH, phase_t = 0, since_drive = 0;
 
-inline bool in_pen(float x, float y) { return x > PX0 && x < PX1 && y > PY0 && y < PY1; }
 inline bool blocked(int x, int y) {
   if (x < 6 || y < 6 || x > W - 7 || y > H - 7) return true;  // the dog can always get round a sheep
-  if (x == PX0 && y >= GY0 && y <= GY1) return gate < 0.5f;
   return block[y * W + x];
 }
 inline bool grassy(int t) { return grass_q[t] != 255; }
@@ -2315,28 +2342,8 @@ inline void build() {
       uint32_t r = rnd() % 9;
       uint16_t c = r == 0 ? rgb(70, 122, 48) : (r == 1 ? rgb(104, 152, 66) : rgb(86, 138, 58));
       if (r == 2 && rnd() % 40 == 0) c = rgb(240, 236, 200);  // daisies
-      if (in_pen(x, y)) c = (r < 3) ? rgb(150, 128, 86) : rgb(166, 142, 96);
-      if (x < PX0 && x > PX0 - 30 && fabsf(y - G_Y - (PX0 - x) * 0.25f) < 3 && r < 5) c = rgb(150, 132, 92);  // worn track
       tex[y * W + x] = c;
     }
-  auto fence = [](int x0, int y0, int x1, int y1) {
-    for (int y = y0; y <= y1; y++)
-      for (int x = x0; x <= x1; x++) {
-        block[y * W + x] = 1;
-        tex[y * W + x] = ((x + y) % 6 == 0) ? rgb(96, 66, 40) : rgb(156, 118, 72);
-      }
-  };
-  for (int y = 0; y <= PY1; y++)  // hedge behind the pen, so nothing gets trapped there
-    for (int x = PX0 - 2; x < W; x++)
-      if (y < PY0 || x > PX1) {
-        block[y * W + x] = 1;
-        tex[y * W + x] = ((x * 3 + y * 5) % 7 < 2) ? rgb(30, 72, 34) : rgb(44, 92, 44);
-      }
-  fence(PX0, PY0, PX1, PY0);
-  fence(PX0, PY1, PX1, PY1);
-  fence(PX1, PY0, PX1, PY1);
-  fence(PX0, PY0, PX0, GY0 - 1);
-  fence(PX0, GY1 + 1, PX0, PY1);
   for (int j = -9; j <= 9; j++)  // pond
     for (int i = -14; i <= 14; i++) {
       float e = i * i / 196.0f + j * j / 81.0f;
@@ -2357,7 +2364,7 @@ inline void build() {
   for (int t = 0; t < TG * TG; t++) {
     int cx = (t % TG) * 4 + 2, cy = (t / TG) * 4 + 2;
     grass[t] = 200 + rnd() % 56;
-    grass_q[t] = (in_pen(cx, cy) || block[cy * W + cx]) ? 255 : 0;
+    grass_q[t] = block[cy * W + cx] ? 255 : 0;
     if (grass_q[t] != 255) draw_tile(t);
     else
       for (int j = 0; j < 4; j++)
@@ -2366,29 +2373,52 @@ inline void build() {
 }
 
 inline void new_goal(Sheep &s) {
-  if (in_pen(s.x, s.y) && (gate < 0.5f || phase != GRAZE)) {
-    s.gx = frange(PX0 + 4, PX1 - 4), s.gy = frange(PY0 + 4, PY1 - 4);
+  s.gx = s.x, s.gy = s.y;
+  if (phase == BED) return;  // bedded down: stay put
+  if (phase != WATCH) {  // the dog is working: drift in toward the others
+    s.gx = fgx + frange(-4, 4), s.gy = fgy + frange(-4, 4);
     return;
   }
-  int best = -1, bl = -1;
-  for (int k = 0; k < 6; k++) {  // look about for the longest grass
-    int t = rnd() % (TG * TG);
-    if (grassy(t) && grass[t] > bl) bl = grass[t], best = t;
+  int bl = -1;
+  for (int k = 0; k < 6; k++) {  // look about close by for the longest grass, so the flock drifts apart slowly
+    int x = (int) s.x + (int) (rnd() % 17) - 8, y = (int) s.y + (int) (rnd() % 17) - 8;
+    if (x < 10 || y < 10 || x > W - 11 || y > H - 11) continue;
+    int t = (y / 4) * TG + x / 4;
+    if (grassy(t) && grass[t] > bl) bl = grass[t], s.gx = (t % TG) * 4 + 2, s.gy = (t / TG) * 4 + 2;
   }
-  if (best >= 0) s.gx = (best % TG) * 4 + 2, s.gy = (best / TG) * 4 + 2;
+}
+
+inline void pick_spot(float cx, float cy) {  // somewhere new to take the flock, clear of the pond
+  for (int k = 0; k < 30; k++) {
+    float x = frange(34, W - 34), y = frange(34, H - 34);
+    if (hypotf(x - 38, y - 124) < 34 || hypotf(x - cx, y - cy) < 40) continue;
+    drive_x = x, drive_y = y, spot_set = true;
+    return;
+  }
+  drive_x = W / 2, drive_y = H / 2 - 20, spot_set = true;
+}
+
+inline void lie_down(float gx, float gy, float fard, bool bed) {  // stop and watch, or curl up beside them
+  float dx = dogx - gx, dy = dogy - gy, d = hypotf(dx, dy) + 0.01f;
+  float r = bed ? TIGHT + 5 : std::max(d, fard + 8);  // drop on the spot unless right on top of them
+  lie_x = std::clamp(gx + dx / d * r, 6.0f, W - 7.0f), lie_y = std::clamp(gy + dy / d * r, 6.0f, H - 7.0f);
+  phase = bed ? BED : WATCH, phase_t = 0;
+  if (bed)
+    for (auto &s : sh) new_goal(s);
 }
 
 inline void init() {
   if (!tex) build();
+  phase = WATCH, phase_t = 500, since_drive = 0, drive_due = spot_set = false, whistle = 0;
   for (int i = 0; i < NS; i++) {
     Sheep &s = sh[i];
     s = {};
-    do s.x = frange(10, 100), s.y = frange(60, 150);
+    do s.x = frange(40, 120), s.y = frange(40, 110);
     while (blocked((int) s.x, (int) s.y));
     s.pause = rnd() % 100;
     new_goal(s);
   }
-  dogx = PX0 - 8, dogy = 46, phase = night() ? GATHER : GRAZE, phase_t = 0, gate = 1, whistle = 0;
+  dogx = lie_x = 80, dogy = lie_y = 150, dogvx = dogvy = 0, dog_face = 3;
 }
 
 inline void tap(int x, int y) {
@@ -2400,61 +2430,90 @@ inline void tap(int x, int y) {
 
 inline void step() {
   bool dark = night();
-  phase_t++;
-  // the flock outside the pen
-  int n = 0, far = -1;
+  phase_t++, since_drive++;
+  if (since_drive > 4200) drive_due = true;  // every three and a half minutes or so, move them on
+  // the flock: centre, furthest sheep, anyone near the edge
   float gx = 0, gy = 0, fard = 0;
-  for (auto &s : sh)
-    if (!in_pen(s.x, s.y)) gx += s.x, gy += s.y, n++;
-  if (n) gx /= n, gy /= n;
-  for (int i = 0; i < NS; i++)
-    if (!in_pen(sh[i].x, sh[i].y)) {
-      float d = hypotf(sh[i].x - gx, sh[i].y - gy);
-      if (d > fard) fard = d, far = i;
-    }
-  // the day's routine
-  if (phase == GRAZE && (phase_t > 4000 || dark)) phase = GATHER, phase_t = 0;
-  bool all_in = n == 0;
-  for (auto &s : sh) all_in = all_in && s.x > PX0 + 2;
-  if (phase == GATHER && (all_in || phase_t > 4800)) phase = PENNED, phase_t = 0;
-  if (phase == PENNED && dark && n && phase_t > 1200) phase = GATHER, phase_t = 0;  // strays left out: go again
-  if (phase == PENNED && !dark && phase_t > 900) {
-    phase = GRAZE, phase_t = 0;
-    for (auto &s : sh) s.lying = 0, new_goal(s);
+  int fi = 0;
+  bool edge = false;
+  for (auto &s : sh) {
+    gx += s.x, gy += s.y;
+    edge = edge || s.x < 12 || s.y < 12 || s.x > W - 13 || s.y > H - 13;
   }
-  float want_gate = phase == PENNED ? 0 : 1;
-  gate += (want_gate - gate) * 0.05f;
+  gx /= NS, gy /= NS;
+  fgx = gx, fgy = gy;
+  for (int i = 0; i < NS; i++) {
+    float d = hypotf(sh[i].x - gx, sh[i].y - gy);
+    if (d > fard) fard = d, fi = i;
+  }
+  float fa = atan2f(sh[fi].y - gy, sh[fi].x - gx);
+  // the routine: watch, outrun, gather (and sometimes drive), watch again; bed down at night
+  if (whistle == 0) {
+    if (phase == WATCH && ((dark && phase_t > 60) || (phase_t > 1800 && (fard > SPREAD || edge || drive_due)))) {
+      if (drive_due && !dark && fard < SPREAD && !edge) {  // already together: go round behind them for the drive
+        pick_spot(gx, gy);
+        fa = atan2f(gy - drive_y, gx - drive_x);
+      }
+      phase = OUTRUN, phase_t = 0, out_a = fa;
+    } else if (phase == OUTRUN && phase_t > 1500) {
+      phase = GATHER, phase_t = 0;
+    } else if (phase == GATHER && (fard < TIGHT || (phase_t > 600 && fard < TIGHT + 8) || phase_t > 3000)) {
+      bool at_edge = gx < 36 || gy < 36 || gx > W - 37 || gy > H - 37;
+      if (dark) lie_down(gx, gy, fard, true);
+      else if (drive_due || at_edge) {
+        if (!spot_set) pick_spot(gx, gy);
+        phase = DRIVE, phase_t = 0;
+      } else lie_down(gx, gy, fard, false);
+    } else if (phase == DRIVE && (hypotf(gx - drive_x, gy - drive_y) < 8 || phase_t > 3000)) {
+      drive_due = spot_set = false, since_drive = 0;
+      lie_down(gx, gy, fard, dark);
+    } else if (phase == BED && !dark) {
+      phase = WATCH, phase_t = 0;
+      for (auto &s : sh) new_goal(s);
+    } else if (phase == BED && phase_t > 200 && fard > TIGHT + 14) {
+      phase = OUTRUN, phase_t = 0, out_a = fa;  // scattered in the night: fetch them again
+    }
+  }
   // the dog
-  float tx = PX0 - 8, ty = phase == PENNED ? G_Y + 9 : 46, sp = 1.2f;
-  bool resting = phase != GATHER;
+  float tx = lie_x, ty = lie_y, sp = 0.8f;
+  bool resting = phase == WATCH || phase == BED;
   if (whistle > 0) {
     whistle--;
     resting = false, sp = 1.6f;
-    if (whistle_sheep >= 0) {
+    if (whistle_sheep >= 0) {  // round behind that sheep, to bring it back to the others
       Sheep &s = sh[whistle_sheep];
-      float dx = s.x - GIN_X, dy = s.y - G_Y, d = hypotf(dx, dy) + 0.01f;
+      float dx = s.x - gx, dy = s.y - gy, d = hypotf(dx, dy) + 0.01f;
       tx = s.x + dx / d * 7, ty = s.y + dy / d * 7;
     } else tx = wx, ty = wy;
-  } else if (phase == GATHER && n) {
-    float f = 5 + 2.2f * sqrtf(n);
-    sp = 1.4f;
-    if (fard > f) {  // collect the stray
-      Sheep &s = sh[far];
-      tx = s.x + (s.x - gx) / fard * 8, ty = s.y + (s.y - gy) / fard * 8;
-    } else {  // drive from behind, toward the gate then through it
-      float ox = hypotf(gx - GOUT_X, gy - G_Y) > 10 ? GOUT_X : GIN_X;
-      float dx = gx - ox, dy = gy - G_Y, d = hypotf(dx, dy) + 0.01f;
-      tx = gx + dx / d * (f + 9), ty = gy + dy / d * (f + 9);
+    if (whistle == 0) {  // drop where he is
+      lie_x = dogx, lie_y = dogy;
+      if (phase == WATCH) phase_t = std::max(phase_t, 400);
     }
-    float near = 1e9f;
-    for (auto &s : sh) near = std::min(near, hypotf(s.x - dogx, s.y - dogy));
-    if (near < 10) sp = 0.6f;
+  } else if (phase == OUTRUN) {  // wide round the flock to the far side
+    float r = std::max(fard + 22, TIGHT + 24);
+    float da = atan2f(dogy - gy, dogx - gx), diff = out_a - da;
+    diff = atan2f(sinf(diff), cosf(diff));
+    if (fabsf(diff) < 0.35f && (hypotf(dogx - gx, dogy - gy) > r - 12 || phase_t > 300)) phase = GATHER, phase_t = 0;
+    float a = da + std::clamp(diff, -0.7f, 0.7f);
+    tx = gx + cosf(a) * r, ty = gy + sinf(a) * r, sp = 1.7f;
+  }
+  if (whistle == 0 && (phase == GATHER || phase == DRIVE)) {
+    sp = 1.4f;
+    if (fard > (phase == DRIVE ? TIGHT + 6 : TIGHT)) {  // collect the stray
+      Sheep &s = sh[fi];
+      tx = s.x + (s.x - gx) / fard * 8, ty = s.y + (s.y - gy) / fard * 8;
+    } else if (phase == DRIVE) {  // walk on behind them
+      float dx = gx - drive_x, dy = gy - drive_y, d = hypotf(dx, dy) + 0.01f;
+      tx = gx + dx / d * (TIGHT + 9), ty = gy + dy / d * (TIGHT + 9), sp = 0.9f;
+    } else tx = dogx, ty = dogy;
+    float nearest = 1e9f;
+    for (auto &s : sh) nearest = std::min(nearest, hypotf(s.x - dogx, s.y - dogy));
+    if (nearest < 10) sp = 0.6f;
     float rl = hypotf(dogx - gx, dogy - gy) + 0.01f;  // go round the flock, not through it
-    if (rl < f + 10 && hypotf(tx - dogx, ty - dogy) > 6) {
-      float push = (f + 10 - rl) / (f + 10) * 1.4f;
+    if (rl < TIGHT + 10 && hypotf(tx - dogx, ty - dogy) > 6) {
+      float push = (TIGHT + 10 - rl) / (TIGHT + 10) * 1.4f;
       tx += (dogx - gx) / rl * push * 20, ty += (dogy - gy) / rl * push * 20;
     }
-    if (in_pen(tx, ty)) tx = PX0 - 4;
   }
   tx = std::clamp(tx, 2.0f, W - 3.0f), ty = std::clamp(ty, 2.0f, H - 3.0f);
   float dx = tx - dogx, dy = ty - dogy, dd = hypotf(dx, dy);
@@ -2463,16 +2522,20 @@ inline void step() {
   } else dogvx *= 0.5f, dogvy *= 0.5f;
   dogx += dogvx, dogy += dogvy;
   if (fabsf(dogvx) + fabsf(dogvy) > 0.1f) dog_face = fabsf(dogvx) > fabsf(dogvy) ? (dogvx > 0 ? 0 : 2) : (dogvy > 0 ? 1 : 3);
+  else if (phase == WATCH && whistle == 0) {  // lying down, eyes on the flock
+    float fx = gx - dogx, fy = gy - dogy;
+    dog_face = fabsf(fx) > fabsf(fy) ? (fx > 0 ? 0 : 2) : (fy > 0 ? 1 : 3);
+  }
   bool dog_still = resting && dd < 2;
   // sheep: keep off the dog, bunch up when pressed, graze when left alone
   for (int i = 0; i < NS; i++) {
     Sheep &s = sh[i];
-    if (s.lying) {
-      if (!(dark && phase == PENNED) && rnd() % 200 == 0) s.lying = 0;
-      continue;
-    }
     float fx = 0, fy = 0;
     float ddx = s.x - dogx, ddy = s.y - dogy, d = hypotf(ddx, ddy) + 0.01f;
+    if (s.lying) {
+      if (phase == BED ? (d < 10 && !dog_still) : rnd() % 200 == 0) s.lying = 0;
+      continue;
+    }
     bool scared = d < 26 && !dog_still;
     if (scared) fx += ddx / d * 0.12f * (26 - d) / 26, fy += ddy / d * 0.12f * (26 - d) / 26;
     float cx = 0, cy = 0;
@@ -2493,14 +2556,11 @@ inline void step() {
         s.vx *= 0.7f, s.vy *= 0.7f;
         int t = ((int) s.y / 4) * TG + (int) s.x / 4;
         if (s.pause % 10 == 0 && t >= 0 && t < TG * TG && grassy(t) && grass[t] > 20) grass[t] -= 3;
-        if (dark && phase == PENNED && in_pen(s.x, s.y) && rnd() % 300 == 0) s.lying = 1;
+        if (phase == BED && rnd() % 200 == 0) s.lying = 1;
       } else {
         float gdx = s.gx - s.x, gdy = s.gy - s.y, gd = hypotf(gdx, gdy) + 0.01f;
-        if (in_pen(s.x, s.y) != in_pen(s.gx, s.gy)) {  // in or out goes by the gate
-          float ex = (in_pen(s.x, s.y) ? PX0 - 4 : PX0 + 4) - s.x, ey = G_Y - s.y, ed = hypotf(ex, ey) + 0.01f;
-          fx += ex / ed * 0.025f, fy += ey / ed * 0.025f;
-        } else fx += gdx / gd * 0.025f, fy += gdy / gd * 0.025f;
-        if (gd < 2 || rnd() % 400 == 0) s.pause = 60 + rnd() % 200, new_goal(s);
+        fx += gdx / gd * 0.025f, fy += gdy / gd * 0.025f;
+        if (gd < 2 || rnd() % 400 == 0) s.pause = phase == WATCH ? 120 + rnd() % 300 : 20 + rnd() % 60, new_goal(s);
       }
     }
     s.vx = (s.vx + fx) * 0.9f, s.vy = (s.vy + fy) * 0.9f;
@@ -2522,12 +2582,7 @@ inline void draw() {
   for (int t = 0; t < TG * TG; t++)
     if (grassy(t) && grass_q[t] != (grass[t] >> 5)) draw_tile(t);
   memcpy(px, bg, W * H * 2);
-  {  // gate, hinged at the top post
-    float a = gate * 1.5708f;
-    for (int k = 0; k <= 14; k++) put(PX0 - (int) (sinf(a) * k + 0.5f), GY0 + (int) (cosf(a) * k + 0.5f), rgb(190, 150, 96));
-  }
   static const int fx_[4] = {1, 0, -1, 0}, fy_[4] = {0, 1, 0, -1};
-  bool dark = night();
   for (auto &s : sh) {
     int x = (int) s.x, y = (int) s.y, f = s.lying ? 0 : s.face;
     uint16_t wool = s.lying ? rgb(214, 210, 198) : rgb(238, 234, 222), shade = rgb(196, 192, 180);
@@ -2536,26 +2591,25 @@ inline void draw() {
     put(x + fx_[f] * 2, y + (fy_[f] ? fy_[f] * 2 : 0), rgb(44, 38, 36));
   }
   {
-    int x = (int) dogx, y = (int) dogy;
+    int x = (int) dogx, y = (int) dogy, f = dog_face;
     uint16_t blk = rgb(22, 22, 26), wht = rgb(236, 236, 230);
-    bool asleep = phase != GATHER && whistle == 0 && hypotf(dogvx, dogvy) < 0.1f;
-    if (asleep) {
+    bool still = whistle == 0 && hypotf(dogvx, dogvy) < 0.1f;
+    if (still && phase == BED) {  // curled up asleep
       rect(x, y, 2, 2, blk), put(x + 1, y + 1, wht);
+    } else if (still && phase == WATCH) {  // clapped down, head up, ears pricked
+      put(x - fx_[f], y - fy_[f], blk), put(x, y, blk);
+      put(x + fx_[f], y + fy_[f], wht);
+      int hx = x + fx_[f] * 2, hy = y + fy_[f] * 2;
+      put(hx, hy, blk);
+      if (fx_[f]) put(hx, hy - 1, blk);
+      else put(hx - 1, hy + fy_[f], blk), put(hx + 1, hy + fy_[f], blk);
     } else {
-      int f = dog_face;
       for (int k = -1; k <= 1; k++) put(x + fx_[f] * k, y + fy_[f] * k, blk);
       put(x + fx_[f] * 2, y + fy_[f] * 2, blk);
       put(x + fx_[f] + fy_[f], y + fy_[f] + fx_[f], wht);
       put(x - fx_[f] * 2, y - fy_[f] * 2, (frame_no / 3) & 1 ? wht : blk);
     }
   }
-  if (!dark) {  // the shepherd by the gate post
-    int x = PX0 - 4, y = GY0 - 5;
-    put(x, y - 1, rgb(80, 56, 36));
-    rect(x - 1, y, 2, 2, rgb(70, 92, 62));
-    for (int k = -2; k <= 1; k++) put(x + 2, y + k, rgb(150, 112, 62));
-  }
-  if (dark) dim_rows(0, H);
 }
 }  // namespace sheep
 
@@ -2735,7 +2789,6 @@ inline void step() {
 inline void draw() {
   memcpy(px, bg, W * H * 2);
   bool dark = night();
-  if (dark) dim_rows(0, H);
   float f = sub / (float) STEP;
   for (auto &ln : lane) {
     float sp = ln.P / ln.L;
@@ -2766,8 +2819,20 @@ inline void draw() {
 
 // =====================================================================================
 
-static const char *NAMES[] = {"AQUARIUM", "ANT FARM", "MEADOW", "TIDEPOOL", "BEEHIVE", "STARLINGS", "SHEEPDOG", "TRAFFIC"};
-static const int NSCENES = 8;
+}  // namespace diorama
+
+// Newer scenes, one header each (they reopen namespace diorama and use the helpers above).
+#include "dio_penguin.h"
+#include "dio_intersection.h"
+#include "dio_spider.h"
+#include "dio_leafcutter.h"
+#include "dio_sandpile.h"
+
+namespace diorama {
+
+static const char *NAMES[] = {"AQUARIUM", "ANT FARM", "MEADOW",       "TIDEPOOL", "BEEHIVE",     "STARLINGS", "SHEEPDOG",
+                              "TRAFFIC",  "PENGUINS", "INTERSECTION", "SPIDER",   "LEAFCUTTERS", "SANDPILE"};
+static const int NSCENES = 13;
 
 inline void draw_title() {
   const char *t = NAMES[mode];
@@ -2777,6 +2842,79 @@ inline void draw_title() {
       if (x >= 0 && x < W) px[y * W + x] = ((px[y * W + x] >> 2) & 0x39E7);  // darken behind the text
   text(x0, y0, t, rgb(255, 255, 255));
 }
+
+// Clock band: swipe up shows the time, date, sun and (on the tide pool) the next tide over the
+// bottom of the scene; swipe down hides it. The lettering is rebuilt only when its text changes.
+inline bool clock_on = false;
+static const int BAND_MAX = 60;
+inline uint16_t *band_ink = nullptr;  // lettering, 0 = clear (in PSRAM)
+inline uint16_t *band_under = nullptr;
+inline char band_key[96] = "";
+inline int band_h = 0;
+
+inline void ink_text(int x0, int y0, const char *t, uint16_t c, int s) {
+  for (int i = 0; t[i]; i++) {
+    const uint8_t *g = glyph(t[i]);
+    for (int r = 0; r < 7; r++)
+      for (int k = 0; k < 5; k++)
+        if (g[r] & (16 >> k))
+          for (int j = 0; j < s; j++)
+            for (int q = 0; q < s; q++) {
+              int x = x0 + (i * 6 + k) * s + q, y = y0 + r * s + j;
+              if (x >= 0 && x < W && y >= 0 && y < band_h) band_ink[y * W + x] = c;
+            }
+  }
+}
+inline int text_w(const char *t, int s) { return ((int) strlen(t) * 6 - 1) * s; }
+inline void clock_hm(int mins, char *out, int n) {  // 12-hour "6:48"
+  int m = (mins % 1440 + 1440) % 1440, hh = (m / 60) % 12;
+  snprintf(out, n, "%d:%02d", hh ? hh : 12, m % 60);
+}
+
+inline void draw_clock() {
+  char l1[12], l2[20], l3[24], l4[24] = "";
+  if (clock_ok()) {
+    double loc = utc_now() + tz_min * 60.0;
+    long days = (long) floor(loc / 86400.0);
+    clock_hm((int) ((loc - days * 86400.0) / 60.0), l1, sizeof l1);
+    long z = days + 719468, era = (z >= 0 ? z : z - 146096) / 146097;  // civil date from days
+    long doe = z - era * 146097, yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    long doy = doe - (365 * yoe + yoe / 4 - yoe / 100), mp = (5 * doy + 2) / 153;
+    int d = (int) (doy - (153 * mp + 2) / 5 + 1), mo = (int) (mp < 10 ? mp + 3 : mp - 9);
+    static const char *DOW[] = {"THU", "FRI", "SAT", "SUN", "MON", "TUE", "WED"};
+    static const char *MON[] = {"JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"};
+    snprintf(l2, sizeof l2, "%s %s %d", DOW[((days % 7) + 7) % 7], MON[mo - 1], d);
+  } else {
+    snprintf(l1, sizeof l1, "--:--");
+    snprintf(l2, sizeof l2, "NO CLOCK");
+  }
+  float rise, set;
+  sun_times(rise, set);
+  char a[8], b[8];
+  clock_hm((int) (rise * 60 + 0.5f), a, sizeof a), clock_hm((int) (set * 60 + 0.5f), b, sizeof b);
+  snprintf(l3, sizeof l3, "SUN %s / %s", a, b);
+  if (mode == 3 && tidepool::have_next && clock_ok()) {
+    char t[8];
+    clock_hm((int) (fmod((tidepool::next_t + tz_min * 60.0) / 60.0, 1440.0)), t, sizeof t);
+    snprintf(l4, sizeof l4, "%s TIDE %s", tidepool::next_high ? "HIGH" : "LOW", t);
+  }
+  char key[96];
+  snprintf(key, sizeof key, "%s|%s|%s|%s", l1, l2, l3, l4);
+  if (strcmp(key, band_key)) {
+    strcpy(band_key, key);
+    band_h = l4[0] ? 58 : 48;
+    memset(band_ink, 0, W * BAND_MAX * 2);
+    ink_text((W - text_w(l1, 3)) / 2, 3, l1, rgb(250, 250, 244), 3);
+    ink_text((W - text_w(l2, 1)) / 2, 28, l2, rgb(200, 206, 214), 1);
+    ink_text((W - text_w(l3, 1)) / 2, 38, l3, rgb(244, 214, 150), 1);
+    if (l4[0]) ink_text((W - text_w(l4, 1)) / 2, 48, l4, rgb(150, 206, 230), 1);
+  }
+  uint16_t *row = px + (H - band_h) * W;
+  memcpy(band_under, row, W * band_h * 2);
+  for (int i = 0; i < W * band_h; i++)  // three-eighths brightness, then the lettering
+    row[i] = band_ink[i] ? band_ink[i] : (uint16_t) (((row[i] >> 2) & 0x39E7) + ((row[i] >> 3) & 0x18E3));
+}
+inline void restore_clock() { memcpy(px + (H - band_h) * W, band_under, W * band_h * 2); }
 
 inline void start(int m) {
   mode = ((m % NSCENES) + NSCENES) % NSCENES;
@@ -2788,10 +2926,17 @@ inline void start(int m) {
   if (mode == 5) flock::init();
   if (mode == 6) sheep::init();
   if (mode == 7) traffic::init();
+  if (mode == 8) penguin::init();
+  if (mode == 9) cross::init();
+  if (mode == 10) spider::init();
+  if (mode == 11) leafcut::init();
+  if (mode == 12) sand::init();
+  band_key[0] = 0;
   title_until = esphome::millis() + 2500;
 }
 
-// Touch: a short touch is a tap, a sideways drag of 90+ pixels changes the scene.
+// Touch: a short touch is a tap, a sideways drag of 90+ pixels changes the scene,
+// an upward drag shows the clock band and a downward one hides it.
 inline int down_x = -1, down_y = -1, last_x = 0, last_y = 0;
 inline void touch_down(int x, int y) { down_x = last_x = x, down_y = last_y = y; }
 inline void touch_move(int x, int y) { last_x = x, last_y = y; }
@@ -2800,7 +2945,9 @@ inline void touch_up() {
   int dx = last_x - down_x, dy = last_y - down_y;
   if (abs(dx) > 90 && abs(dx) > abs(dy)) {
     start(dx < 0 ? mode + 1 : mode - 1);
-  } else {
+  } else if (abs(dy) > 90 && abs(dy) > abs(dx)) {
+    clock_on = dy < 0;
+  } else if (abs(dx) < 45 && abs(dy) < 45) {
     int x = down_x / SCALE, y = down_y / SCALE;
     if (mode == 0) aqua::tap(x, y);
     if (mode == 1) ants::tap(x, y);
@@ -2810,6 +2957,11 @@ inline void touch_up() {
     if (mode == 5) flock::tap(x, y);
     if (mode == 6) sheep::tap(x, y);
     if (mode == 7) traffic::tap(x, y);
+    if (mode == 8) penguin::tap(x, y);
+    if (mode == 9) cross::tap(x, y);
+    if (mode == 10) spider::tap(x, y);
+    if (mode == 11) leafcut::tap(x, y);
+    if (mode == 12) sand::tap(x, y);
   }
   down_x = -1;
 }
@@ -2819,6 +2971,8 @@ inline void build(esphome::display::Display *display, int first) {
   px = (uint16_t *) heap_caps_malloc(W * H * 2, MALLOC_CAP_SPIRAM);
   prev = (uint16_t *) heap_caps_malloc(W * H * 2, MALLOC_CAP_SPIRAM);
   memset(prev, 0xA5, W * H * 2);  // forces a full first frame
+  band_ink = (uint16_t *) heap_caps_malloc(W * BAND_MAX * 2, MALLOC_CAP_SPIRAM);
+  band_under = (uint16_t *) heap_caps_malloc(W * BAND_MAX * 2, MALLOC_CAP_SPIRAM);
   rng_state ^= esphome::millis() * 2654435761u;
   start(first >= 0 && first < NSCENES ? first : 0);
 }
@@ -2856,11 +3010,19 @@ inline int frame() {
   if (mode == 5) flock::step(), flock::draw();
   if (mode == 6) sheep::step(), sheep::draw();
   if (mode == 7) traffic::step(), traffic::draw();
+  if (mode == 8) penguin::step(), penguin::draw();
+  if (mode == 9) cross::step(), cross::draw();
+  if (mode == 10) spider::step(), spider::draw();
+  if (mode == 11) leafcut::step(), leafcut::draw();
+  if (mode == 12) sand::step(), sand::draw();
   if (title_until) {
     if (esphome::millis() < title_until) draw_title();
     else title_until = 0;
   }
+  bool band = clock_on;  // laid over the finished frame and lifted off after sending, so scenes
+  if (band) draw_clock();  // that keep their own pixels between frames never see it
   present();
+  if (band) restore_clock();
   return mode;
 }
 

@@ -28,7 +28,7 @@
     {
       "id": "diorama",
       "name": "Diorama",
-      "about": "Eight self-running worlds: aquarium, ant farm, fireflies, tide pool on the real Portland tide, beehive, starlings, sheepdog and ring-road traffic. Swipe to change, tap to poke. Needs nothing from the PC.",
+      "about": "Thirteen self-running worlds: aquarium, ant farm, fireflies, tide pool, beehive, starlings, sheepdog, traffic, penguins, intersection, spider, leafcutters, sandpile. Swipe sideways to change, swipe up for a clock. Needs nothing from the PC.",
       "yaml": "firmware/diorama.yaml",
       "host": "sensecap-diorama",
       "companion": null

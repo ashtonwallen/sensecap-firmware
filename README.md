@@ -9,7 +9,7 @@ Firmwares and a flasher for the Seeed SenseCAP Indicator D1 (4" 480x480 touch sc
 | **Perch** | Claude Code and Codex sessions as birds on a wire. Lives in `D:\Projects\Simulations\Perch`. |
 | **Desk** | Read-only pages, swipe to change: Main (clock, weather, next event, tasks, upkeep due today, Focus timer, door camera), Services, Week, Agents, Markets. |
 | **Ticker** | Headlines one at a time, crawl along the bottom. Situation Room when running, dashboard feeds otherwise. Tap for next. |
-| **Diorama** | Eight self-running scenes: aquarium, ant farm, fireflies, tide pool (real tide), beehive, starlings, sheepdog, traffic. Swipe to change. |
+| **Diorama** | Thirteen self-running scenes (ants, tide pool, beehive, starlings, sheepdog, traffic, penguins, intersection, spider, leafcutters, sandpile...). Swipe up for a clock. |
 | **Aquarium** | Guppies with real genes. Court, breed, die; lineages run for generations. |
 | **Ecosystem** | Sealed jar of shrimp, snails, algae and plants, balanced by daylight. |
 | **Hatchling** | Pixel pet. Hatches, grows over real days, runs away if ignored. |
