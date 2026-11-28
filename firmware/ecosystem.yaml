@@ -1,0 +1,37 @@
+# Ecosystem: sealed jar with shrimp, snails, algae and plants, balanced by daylight from the real clock.
+# Tap flashes extra light, hold shakes the jar and stirs detritus, swipe up/down shows/hides stats.
+# No LVGL: ecosystem.h draws through pixels.h straight to the panel. The jar is saved to flash.
+substitutions:
+  name: sensecap-ecosystem
+  friendly: Ecosystem
+
+esphome:
+  includes:
+    - pixels.h
+    - ecosystem.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          ecosystem::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+
+interval:
+  - interval: 50ms
+    then:
+      - lambda: ecosystem::frame();
+  - interval: 10s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          if (t.is_valid()) ecosystem::set_time(t.hour, t.minute, t.day_of_year);

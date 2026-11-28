@@ -32,6 +32,54 @@
       "yaml": "firmware/diorama.yaml",
       "host": "sensecap-diorama",
       "companion": null
+    },
+    {
+      "id": "aquarium",
+      "name": "Aquarium",
+      "about": "Guppies with real genes court, breed and die; lineages run for generations. Tap to feed, hold a fish for its name and traits.",
+      "yaml": "firmware/aquarium.yaml",
+      "host": "sensecap-aquarium",
+      "companion": null
+    },
+    {
+      "id": "ecosystem",
+      "name": "Ecosystem",
+      "about": "Sealed jar of shrimp, snails, algae and plants, balanced by daylight. Tap for light, hold to shake.",
+      "yaml": "firmware/ecosystem.yaml",
+      "host": "sensecap-ecosystem",
+      "companion": null
+    },
+    {
+      "id": "hatchling",
+      "name": "Hatchling",
+      "about": "Pixel pet that hatches, grows over real days and runs away if ignored. Tap to play, icons to feed, clean, light and play.",
+      "yaml": "firmware/hatchling.yaml",
+      "host": "sensecap-hatchling",
+      "companion": null
+    },
+    {
+      "id": "village",
+      "name": "Village",
+      "about": "Tiny harbour village with real Portland weather, real hours and neighbourly drama. Tap a villager or house, swipe up for the log.",
+      "yaml": "firmware/village.yaml",
+      "host": "sensecap-village",
+      "companion": "village"
+    },
+    {
+      "id": "lighthouse",
+      "name": "Lighthouse",
+      "about": "Keeper on a rocky Maine point. Lights the lamp at sunset, runs the fog horn, logs the weather. Real Portland sky and real ships in Casco Bay.",
+      "yaml": "firmware/lighthouse.yaml",
+      "host": "sensecap-lighthouse",
+      "companion": "lighthouse"
+    },
+    {
+      "id": "feeder",
+      "name": "Feeder",
+      "about": "Window onto a Maine backyard feeder. Birds really seen near Portland this month, squabbles, a raiding squirrel, a passing hawk. Tap to refill.",
+      "yaml": "firmware/feeder.yaml",
+      "host": "sensecap-feeder",
+      "companion": "feeder"
     }
   ]
 }

@@ -1,0 +1,42 @@
+# Feeder Window: a bird feeder in a Maine backyard, seen through a window. Visitors are birds really
+# being seen around Portland this month (companion/sensecap/feeder.py), under the real sky.
+substitutions:
+  name: sensecap-feeder
+  friendly: Feeder
+
+esphome:
+  includes:
+    - pixels.h
+    - feeder.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          feeder::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_birds
+      variables:
+        data: string
+      then:
+        - lambda: feeder::update(data);
+
+interval:
+  - interval: 50ms
+    then:
+      - lambda: feeder::frame();
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          feeder::set_time(t.is_valid(), t.hour, t.minute, t.second, t.month, t.day_of_year, t.year, (uint32_t) t.timestamp);

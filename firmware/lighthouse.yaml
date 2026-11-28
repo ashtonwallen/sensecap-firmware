@@ -1,0 +1,42 @@
+# Lighthouse: a keeper on a rocky point on the Maine coast, living by the real clock under Portland's
+# real weather, with the ships really in Casco Bay going by. Fed by companion/sensecap/lighthouse.py.
+substitutions:
+  name: sensecap-lighthouse
+  friendly: Lighthouse
+
+esphome:
+  includes:
+    - pixels.h
+    - lighthouse.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          lighthouse::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_sea
+      variables:
+        data: string
+      then:
+        - lambda: lighthouse::update(data);
+
+interval:
+  - interval: 50ms
+    then:
+      - lambda: lighthouse::frame();
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          lighthouse::set_time(t.is_valid(), t.hour, t.minute, t.second, t.month, t.day_of_year, (uint32_t) t.timestamp);

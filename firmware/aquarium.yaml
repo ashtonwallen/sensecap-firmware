@@ -1,0 +1,37 @@
+# Aquarium: guppies with heritable genes court, breed, grow up, age and die; lineages run for generations.
+# Tap drops food, hold on a fish shows its name, generation and traits, swipe up/down shows/hides tank stats.
+# No LVGL: aquarium.h draws through pixels.h straight to the panel. The tank is saved to flash.
+substitutions:
+  name: sensecap-aquarium
+  friendly: Aquarium
+
+esphome:
+  includes:
+    - pixels.h
+    - aquarium.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          aquarium::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+
+interval:
+  - interval: 50ms
+    then:
+      - lambda: aquarium::frame();
+  - interval: 10s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          if (t.is_valid()) aquarium::set_time(t.hour, t.minute, t.day_of_year);

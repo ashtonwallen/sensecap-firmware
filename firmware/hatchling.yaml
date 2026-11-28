@@ -1,0 +1,37 @@
+# Hatchling: a pixel pet that hatches from an egg and grows over real days.
+# Tap the pet to play, hold it for details; bottom row = feed / clean / light / play.
+# No LVGL: hatchling.h draws with pixels.h straight to the panel.
+substitutions:
+  name: sensecap-hatchling
+  friendly: Hatchling
+
+esphome:
+  includes:
+    - pixels.h
+    - hatchling.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          hatch::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+
+interval:
+  - interval: 50ms
+    then:
+      - lambda: hatch::frame();
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          if (t.is_valid()) hatch::set_time(t.timestamp, t.hour, t.minute, t.second);

@@ -1,0 +1,45 @@
+# Village: a tiny harbour village of named neighbours living on real time, with real weather.
+# Tap a villager or a house; swipe up for the village log.
+# Weather comes from the PC: python -m sensecap.village (sends set_weather every 10 minutes).
+# No LVGL: village.h draws with pixels.h straight to the panel.
+substitutions:
+  name: sensecap-village
+  friendly: Village
+
+esphome:
+  includes:
+    - pixels.h
+    - village.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          village::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_weather
+      variables:
+        data: string
+      then:
+        - lambda: village::set_weather(data);
+
+interval:
+  - interval: 50ms
+    then:
+      - lambda: village::frame();
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          if (t.is_valid())
+            village::set_time(t.timestamp, t.hour, t.minute, t.second, t.day_of_week, t.day_of_year);
