@@ -80,6 +80,22 @@
       "yaml": "firmware/feeder.yaml",
       "host": "sensecap-feeder",
       "companion": "feeder"
+    },
+    {
+      "id": "chess",
+      "name": "Chess",
+      "about": "Lichess TV live on the desk. Big board, clocks, material, results; classic games when offline. Tap board to change channel.",
+      "yaml": "firmware/chess.yaml",
+      "host": "sensecap-chess",
+      "companion": "chess"
+    },
+    {
+      "id": "nowplaying",
+      "name": "Now Playing",
+      "about": "Spotify current track on a spinning record. Art, progress, next up, device. Tap art to save the track.",
+      "yaml": "firmware/nowplaying.yaml",
+      "host": "sensecap-nowplaying",
+      "companion": "nowplaying"
     }
   ]
 }

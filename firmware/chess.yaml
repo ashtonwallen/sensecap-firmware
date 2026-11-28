@@ -1,0 +1,122 @@
+# Chess: Lichess TV live games, historical games between them or offline. Tap the board for the next channel.
+substitutions:
+  name: sensecap-chess
+  friendly: Chess
+
+esphome:
+  includes:
+    - chess.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          chess::build({id(f_name)->get_lv_font(), id(f_sub)->get_lv_font(), id(f_clock)->get_lv_font(),
+                        id(f_move)->get_lv_font(), id(f_big)->get_lv_font(), id(f_coord)->get_lv_font()},
+                       {{id(img_wp)->get_lv_image_dsc(), id(img_wn)->get_lv_image_dsc(), id(img_wb)->get_lv_image_dsc(), id(img_wr)->get_lv_image_dsc(), id(img_wq)->get_lv_image_dsc(), id(img_wk)->get_lv_image_dsc(), id(img_bp)->get_lv_image_dsc(), id(img_bn)->get_lv_image_dsc(), id(img_bb)->get_lv_image_dsc(), id(img_br)->get_lv_image_dsc(), id(img_bq)->get_lv_image_dsc(), id(img_bk)->get_lv_image_dsc()},
+                        {id(img_wp_s)->get_lv_image_dsc(), id(img_wn_s)->get_lv_image_dsc(), id(img_wb_s)->get_lv_image_dsc(), id(img_wr_s)->get_lv_image_dsc(), id(img_wq_s)->get_lv_image_dsc(), nullptr, id(img_bp_s)->get_lv_image_dsc(), id(img_bn_s)->get_lv_image_dsc(), id(img_bb_s)->get_lv_image_dsc(), id(img_br_s)->get_lv_image_dsc(), id(img_bq_s)->get_lv_image_dsc(), nullptr}});
+          chess::render();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_chess
+      variables:
+        data: string
+      then:
+        - lambda: chess::update(data);
+
+text_sensor:
+  - platform: template
+    id: chan_req
+    name: Channel
+    update_interval: never
+
+image:
+  - platform: file
+    defaults:
+      type: RGB565
+      transparency: alpha_channel
+    files:
+      - {file: chess/wp.png, id: img_wp}
+      - {file: chess/wp_s.png, id: img_wp_s}
+      - {file: chess/wn.png, id: img_wn}
+      - {file: chess/wn_s.png, id: img_wn_s}
+      - {file: chess/wb.png, id: img_wb}
+      - {file: chess/wb_s.png, id: img_wb_s}
+      - {file: chess/wr.png, id: img_wr}
+      - {file: chess/wr_s.png, id: img_wr_s}
+      - {file: chess/wq.png, id: img_wq}
+      - {file: chess/wq_s.png, id: img_wq_s}
+      - {file: chess/wk.png, id: img_wk}
+      - {file: chess/bp.png, id: img_bp}
+      - {file: chess/bp_s.png, id: img_bp_s}
+      - {file: chess/bn.png, id: img_bn}
+      - {file: chess/bn_s.png, id: img_bn_s}
+      - {file: chess/bb.png, id: img_bb}
+      - {file: chess/bb_s.png, id: img_bb_s}
+      - {file: chess/br.png, id: img_br}
+      - {file: chess/br_s.png, id: img_br_s}
+      - {file: chess/bq.png, id: img_bq}
+      - {file: chess/bq_s.png, id: img_bq_s}
+      - {file: chess/bk.png, id: img_bk}
+
+font:
+  - file: {type: gfonts, family: Inter, weight: 600}
+    id: f_name
+    size: 22
+    glyphs: ' !"#$%&''()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~°·'
+  - file: {type: gfonts, family: Inter, weight: 500}
+    id: f_sub
+    size: 16
+    glyphs: ' !"#$%&''()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~°·'
+  - file: {type: gfonts, family: Roboto Mono, weight: 600}
+    id: f_clock
+    size: 30
+    glyphs: "0123456789:.-"
+  - file: {type: gfonts, family: Inter, weight: 700}
+    id: f_move
+    size: 24
+    glyphs: ' !#+-./0123456789=?BKNOQRabcdefghx'
+  - file: {type: gfonts, family: Inter, weight: 800}
+    id: f_big
+    size: 52
+    glyphs: " 012/-*"
+  - file: {type: gfonts, family: Inter, weight: 700}
+    id: f_coord
+    size: 12
+    glyphs: "abcdefgh12345678"
+
+lvgl:
+  touchscreens: touch
+  buffer_size: 25%
+  pages:
+    - id: main_page
+      # chess.h draws everything in C++. These hidden widgets only make ESPHome compile in
+      # the LVGL widgets and fonts it uses.
+      widgets:
+        - label: {hidden: true, text: "", text_font: f_name}
+        - label: {hidden: true, text: "", text_font: f_sub}
+        - label: {hidden: true, text: "", text_font: f_clock}
+        - label: {hidden: true, text: "", text_font: f_move}
+        - label: {hidden: true, text: "", text_font: f_big}
+        - label: {hidden: true, text: "", text_font: f_coord}
+        - image: {hidden: true, src: img_wp}
+
+interval:
+  - interval: 100ms
+    then:
+      - lambda: |-
+          chess::tick();
+          if (chess::chan_dirty) {
+            chess::chan_dirty = false;
+            id(chan_req).publish_state(chess::CHANNELS[chess::chan].key);
+          }
+  - interval: 1s
+    then:
+      - lambda: chess::second();

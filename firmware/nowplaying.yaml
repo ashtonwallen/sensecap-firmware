@@ -1,0 +1,106 @@
+# Now Playing: Spotify's current track, album art on a slowly spinning record. Tap the art to save the track.
+substitutions:
+  name: sensecap-nowplaying
+  friendly: Now Playing
+
+esphome:
+  includes:
+    - nowplaying.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          nowplaying::build({id(f_title)->get_lv_font(), id(f_mid)->get_lv_font(), id(f_small)->get_lv_font(),
+                             id(f_icon)->get_lv_font(), id(f_note)->get_lv_font()});
+          nowplaying::render();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_playing
+      variables:
+        data: string
+      then:
+        - lambda: nowplaying::update(data);
+
+text_sensor:
+  - platform: template
+    id: save_req
+    name: Save
+    update_interval: never
+
+http_request:
+  verify_ssl: false
+  timeout: 15s
+
+image:
+  - platform: online_image
+    url: http://${pc_host}:47620/art.jpg
+    id: art_img
+    format: JPEG
+    type: RGB565
+    resize: 264x264
+    double_buffer: true
+    update_interval: never
+    on_download_finished:
+      - lambda: nowplaying::art_ready(id(art_img));
+    on_error:
+      - lambda: nowplaying::art_failed();
+
+font:
+  - file: {type: gfonts, family: Inter, weight: 700}
+    id: f_title
+    size: 28
+    glyphs: ' !"#$%&''()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~°·'
+  - file: {type: gfonts, family: Inter, weight: 500}
+    id: f_mid
+    size: 21
+    glyphs: ' !"#$%&''()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~°·'
+  - file: {type: gfonts, family: Inter, weight: 500}
+    id: f_small
+    size: 16
+    glyphs: ' !"#$%&''()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~°·'
+  - file: https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/v7.4.47/fonts/materialdesignicons-webfont.ttf
+    id: f_icon
+    size: 24
+    glyphs: ["\U000F02D1", "\U000F02D5", "\U000F04AD", "\U000F011C", "\U000F0322", "\U000F04C3", "\U000F0502", "\U000F04F6", "\U000F010B", "\U000F02CB"]
+  - file: https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/v7.4.47/fonts/materialdesignicons-webfont.ttf
+    id: f_note
+    size: 48
+    glyphs: ["\U000F0387"]
+
+lvgl:
+  touchscreens: touch
+  buffer_size: 25%
+  pages:
+    - id: main_page
+      # nowplaying.h draws everything in C++. These hidden widgets only make ESPHome compile in
+      # the LVGL widgets and fonts it uses.
+      widgets:
+        - label: {hidden: true, text: "", text_font: f_title}
+        - label: {hidden: true, text: "", text_font: f_mid}
+        - label: {hidden: true, text: "", text_font: f_small}
+        - label: {hidden: true, text: "", text_font: f_icon}
+        - label: {hidden: true, text: "", text_font: f_note}
+        - image: {hidden: true, src: art_img}
+        - arc: {hidden: true}
+
+interval:
+  - interval: 100ms
+    then:
+      - lambda: |-
+          nowplaying::tick();
+          if (nowplaying::art_request) { nowplaying::art_request = false; id(art_img).update(); }
+          if (nowplaying::save_dirty) {
+            nowplaying::save_dirty = false;
+            id(save_req).publish_state(nowplaying::save_state());
+          }
+  - interval: 1s
+    then:
+      - lambda: nowplaying::second();
