@@ -144,7 +144,21 @@ inline void init() {
   S->spx = WEB_X - 8, S->spy = WEB_Y + 7, S->sp_target = -1, S->bat_t = 600 + rnd() % 900;
 }
 
-inline void tap(int, int) { S->off_t = 90; }
+inline int scare_t = 0;
+inline float scare_x = 0, scare_y = 0;
+
+// A touch on the lamp switches it off for a moment; a touch anywhere else scatters the insects near the finger.
+inline void tap(int x, int y) {
+  if (hypotf(x - LX, y - LY) < 9) { S->off_t = 90; return; }
+  scare_t = 50, scare_x = x, scare_y = y;
+  for (auto &b : S->bug) {
+    if (b.state != FLY && b.state != LAND && b.state != REST) continue;
+    float dx = b.x - x, dy = b.y - y, d = hypotf(dx, dy) + 0.01f;
+    if (d > 55) continue;
+    float a = atan2f(dy, dx) + frange(-0.5f, 0.5f);
+    b.state = FLY, b.t = 0, b.vx = cosf(a) * 0.9f, b.vy = sinf(a) * 0.9f;
+  }
+}
 
 inline void rest_spot(Bug &b) {  // somewhere on the wall or the door near the light
   for (int k = 0; k < 10; k++) {
@@ -170,6 +184,8 @@ inline void bug_step(Bug &b, int idx) {
         want = atan2f(dy, dx) + (b.sign ? off : -off);
       } else want = atan2f(b.vy, b.vx) + frange(-0.3f, 0.3f);  // lost: blunder off
       if (b.kind == MOSQ || b.kind == LACE) want += frange(-1.2f, 1.2f);
+      if (scare_t > 0 && hypotf(b.x - scare_x, b.y - scare_y) < 55)  // startled: away from the finger, fast
+        want = atan2f(b.y - scare_y, b.x - scare_x) + frange(-0.4f, 0.4f), sp *= 1.8f;
       float cur = atan2f(b.vy, b.vx), da = atan2f(sinf(want - cur), cosf(want - cur));
       cur += std::clamp(da, -0.35f, 0.35f) + frange(-0.15f, 0.15f);
       b.vx = cosf(cur) * sp, b.vy = sinf(cur) * sp;
@@ -217,6 +233,7 @@ inline void bug_step(Bug &b, int idx) {
 
 inline void step() {
   if (S->off_t > 0) S->off_t--;
+  if (scare_t > 0) scare_t--;
   bool on = lamp_on();
   if (S->off_t == 89)  // the light goes: everything flying scatters
     for (auto &b : S->bug)

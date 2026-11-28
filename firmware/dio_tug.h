@@ -546,13 +546,18 @@ inline void draw() {
   for (int i = 0; i < NTUG; i++) {
     Tug &t = S->tg[i];
     float c = cosf(t.h), sn = sinf(t.h);
-    for (int u = -3; u <= 3; u++)
-      for (int v = -1; v <= 1; v++) {
-        uint16_t col = (u == 3 || abs(v) == 1 && u == -3) ? rgb(30, 30, 30) : rgb(200, 50, 40);
+    // filled pixel by pixel from the hull's own shape, so it stays solid at every heading
+    int tcx = (int) floorf(t.x + 0.5f), tcy = (int) floorf(t.y + 0.5f);
+    for (int yy = tcy - 5; yy <= tcy + 5; yy++)
+      for (int xx = tcx - 5; xx <= tcx + 5; xx++) {
+        float ddx = xx - t.x, ddy = yy - t.y;
+        int u = (int) floorf(ddx * c + ddy * sn + 0.5f), v = (int) floorf(-ddx * sn + ddy * c + 0.5f);
+        if (u < -3 || u > 3 || v < -1 || v > 1) continue;
+        uint16_t col = (u == 3 || (abs(v) == 1 && u == -3)) ? rgb(30, 30, 30) : rgb(200, 50, 40);
         if (u >= -1 && u <= 0 && v == 0) col = rgb(240, 240, 240);
         if (u == 3 && v != 0) continue;
         if (dark) col = mix(col, rgb(20, 24, 40), 0.4f);
-        put((int) (t.x + u * c - v * sn + 0.5f), (int) (t.y + u * sn + v * c + 0.5f), col);
+        put(xx, yy, col);
       }
     if (t.ship >= 0) {  // a line to the ship when pulling
       const Ship &s = S->sh[t.ship];

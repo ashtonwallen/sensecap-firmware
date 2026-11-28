@@ -412,13 +412,17 @@ inline void step() {
 inline void draw_vehicle(int i, bool night) {
   Veh &v = veh[i];
   const KindInfo &k = KINDS[v.kind];
-  bool turning = v.m && v.s > L1 - 1 && v.s < L1 + ARC_L + k.len;
-  float stepl = turning ? 0.5f : 1.0f;
-  for (float l = 0; l < k.len; l += stepl) {
-    Pt p = path_pos(v.d, v.m, v.s - l, v.vo);
-    int li = (int) l;
-    for (int w = 0; w < k.wid; w++) {
-      float o = w - (k.wid - 1) * 0.5f;
+  // One rigid body, posed at the middle of the vehicle and filled pixel by pixel, so it keeps its
+  // shape through a turn instead of bending along the curve.
+  float half = (k.len - 1) * 0.5f, wh = (k.wid - 1) * 0.5f;
+  Pt p = path_pos(v.d, v.m, v.s - half, v.vo);
+  int reach_px = (int) (half + wh) + 2, cx = (int) floorf(p.x + 0.5f), cy = (int) floorf(p.y + 0.5f);
+  for (int yy = cy - reach_px; yy <= cy + reach_px; yy++) {
+    for (int xx = cx - reach_px; xx <= cx + reach_px; xx++) {
+      float ddx = xx - p.x, ddy = yy - p.y;
+      int li = (int) floorf(half - (ddx * p.hx + ddy * p.hy) + 0.5f);
+      int w = (int) floorf(wh + (-ddx * p.hy + ddy * p.hx) + 0.5f);
+      if (li < 0 || li >= k.len || w < 0 || w >= k.wid) continue;
       uint16_t c = v.col;
       bool edge = w == 0 || w == k.wid - 1, inner = !edge && li > 2 && li < k.len - 2;
       switch (v.kind) {
@@ -454,7 +458,7 @@ inline void draw_vehicle(int i, bool night) {
         if (li == k.len - 1 && (v.brake || night)) c = v.brake ? rgb(255, 40, 30) : rgb(170, 30, 30);
         if (li == 0 && night) c = rgb(255, 250, 210);
       }
-      put((int) floorf(p.x - p.hy * o + 0.5f), (int) floorf(p.y + p.hx * o + 0.5f), c);
+      put(xx, yy, c);
     }
   }
   if (night) {  // headlights on the road ahead
