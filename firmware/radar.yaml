@@ -1,0 +1,40 @@
+# Radar: the last hour of NEXRAD reflectivity around Portland, Maine, looping over a dark map, with precip type.
+# Tap to switch between the 60 mi and 250 mi views; swipe left/right to pause and step frames, up/down to play.
+# No LVGL: radar.h draws at full 480x480 through pixels.h, map from wxmap.h. Data comes from
+# companion/sensecap/radar.py.
+substitutions:
+  name: sensecap-radar
+  friendly: Radar
+
+esphome:
+  includes:
+    - radar.h  # first: it sets the 480x480 canvas before pixels.h
+    - pixels.h
+    - wxmap.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          radar::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_radar
+      variables:
+        data: string
+      then:
+        - lambda: radar::update(data);
+
+interval:
+  - interval: 100ms
+    then:
+      - lambda: radar::frame();

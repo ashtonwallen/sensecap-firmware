@@ -143,6 +143,24 @@
       "companion": "planes"
     },
     {
+      "id": "radar",
+      "category": "Live",
+      "name": "Radar",
+      "about": "Hour of NEXRAD radar around Portland looping on dark map, rain and snow in their own colours. Tap to zoom, swipe to scrub.",
+      "yaml": "firmware/radar.yaml",
+      "host": "sensecap-radar",
+      "companion": "radar"
+    },
+    {
+      "id": "lightning",
+      "category": "Live",
+      "name": "Lightning",
+      "about": "Live GOES lightning across Northeast, strikes fading by age, thunder countdown when close. Tap for range.",
+      "yaml": "firmware/lightning.yaml",
+      "host": "sensecap-lightning",
+      "companion": "lightning"
+    },
+    {
       "id": "adventure",
       "category": "Stories",
       "name": "Adventure",
