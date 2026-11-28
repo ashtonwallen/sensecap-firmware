@@ -76,6 +76,18 @@ def when_text(epoch: float) -> str:
     return hm if d.date() == today else f"{d.strftime('%a').upper()} {hm}"
 
 
+def pass_when(epoch: float) -> str:
+    """The pass line always names the day; at most 13 characters so it clears the countdown."""
+    d = datetime.fromtimestamp(epoch, TZ)
+    now = datetime.now(TZ)
+    hm = d.strftime("%I:%M%p").lstrip("0")
+    if d.date() == now.date():
+        return f"TODAY {hm}"
+    if (d - now).total_seconds() < 86400:
+        return f"{d.strftime('%a').upper()} {d.strftime('%I:%M %p').lstrip('0')}"
+    return f"{d.strftime('%a').upper()} {d.day} {hm}"
+
+
 # ---- the Sun (Astronomical Almanac low-precision formula, ~0.01 deg) -------------------------------
 def sun_unit(t) -> np.ndarray:
     """Unit vector to the Sun in the equatorial frame of date (close enough to GCRS for shadows)."""
@@ -373,7 +385,7 @@ class Feeder:
         p = self.next_pass
         if p:
             lines.append(f"pass\t{p['kind']}\t{p['start']:.0f}\t{p['end']:.0f}\t{p['max_el']:.0f}\t{p['start_dir']}"
-                         f"\t{p['end_dir']}\t{p['mag']:.1f}\t{when_text(p['start'])}")
+                         f"\t{p['end_dir']}\t{p['mag']:.1f}\t{pass_when(p['start'])}")
             t0, st, pts = path_points(p, 10)
             lines.append(f"path\tnext\t{t0}\t{st}\t{pts}")
         else:

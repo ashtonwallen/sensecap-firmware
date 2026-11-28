@@ -9,6 +9,7 @@ can't be found), records it as active, and makes sure the login service runs its
 import argparse
 import ctypes
 import json
+import re
 import os
 import queue
 import shutil
@@ -241,6 +242,7 @@ def install(fw: dict, say) -> None:
             break
         time.sleep(2)
     save_state(active=fw["id"], last_ip=ip or load_state().get("last_ip"))
+    save_state(installed={**installed_dates(), fw["id"]: time.strftime("%Y-%m-%d")})
     if ip:
         try:  # a new firmware starts at 100%; put back the level picked in the flasher
             set_brightness(load_state().get("brightness", 100), ip)
@@ -251,70 +253,138 @@ def install(fw: dict, say) -> None:
     say(f"{fw['name']} is on the screen." + ("" if ip else " It hasn't shown up on Wi-Fi yet; give it a minute."))
 
 
+def installed_dates() -> dict:
+    """When each firmware was last installed. First run fills it from the flash log."""
+    st = load_state()
+    if "installed" in st:
+        return st["installed"]
+    seen: dict = {}
+    names = {f["name"]: f["id"] for f in firmwares()}
+    try:
+        for line in LOG.read_text(encoding="utf-8").splitlines():
+            m = re.match(r"- (\d{4}-\d\d-\d\d) \d\d:\d\d installed (.+?)(?: \(|$)", line)
+            if m and m.group(2) in names:
+                seen[names[m.group(2)]] = m.group(1)
+    except OSError:
+        pass
+    if st.get("active"):
+        seen.setdefault(st["active"], time.strftime("%Y-%m-%d"))
+    save_state(installed=seen)
+    return seen
+
+
 # ---- window -------------------------------------------------------------------------
 
 def app():
     import tkinter as tk
     from tkinter import ttk
 
+    BG, PANEL, FG, DIM, ACC, NEW = "#16161a", "#202026", "#e8e6e3", "#9a978f", "#e0a458", "#8fd18f"
     root = tk.Tk()
     root.title("SenseCAP Flasher")
     try:
         root.iconbitmap(default=str(ROOT / "flasher" / "icon.ico"))
     except Exception:
         pass
-    root.geometry("800x600")
-    root.minsize(640, 420)
+    root.geometry("920x640")
+    root.minsize(760, 520)
+    root.configure(bg=BG)
+    style = ttk.Style(root)
+    style.theme_use("clam")
+    style.configure(".", background=BG, foreground=FG, fieldbackground=PANEL, font=("Segoe UI", 10))
+    style.configure("TButton", background=PANEL, foreground=FG, padding=(12, 6), borderwidth=0)
+    style.map("TButton", background=[("active", "#2c2c34"), ("disabled", BG)], foreground=[("disabled", "#55534f")])
+    style.configure("Accent.TButton", background=ACC, foreground="#16161a", font=("Segoe UI Semibold", 10))
+    style.map("Accent.TButton", background=[("active", "#f0b46a"), ("disabled", "#3a3328")])
+    style.configure("TCheckbutton", background=BG, foreground=FG)
+    style.map("TCheckbutton", background=[("active", BG)], indicatorcolor=[("selected", ACC), ("!selected", PANEL)])
+    style.configure("TEntry", fieldbackground=PANEL, foreground=FG, insertcolor=FG, bordercolor=PANEL,
+                    lightcolor=PANEL, darkcolor=PANEL, padding=5)
+    style.configure("Horizontal.TScale", background=BG, troughcolor=PANEL, bordercolor=BG, lightcolor=ACC, darkcolor=ACC)
+    style.configure("Vertical.TScrollbar", background="#34343c", troughcolor=PANEL, arrowcolor=DIM, borderwidth=0,
+                    bordercolor=PANEL, lightcolor="#34343c", darkcolor="#34343c", gripcount=0, arrowsize=12)
+    style.map("Vertical.TScrollbar", background=[("active", "#44444e")])
+    style.configure("Treeview", background=PANEL, fieldbackground=PANEL, foreground=FG, borderwidth=0,
+                    rowheight=26, font=("Segoe UI", 11))
+    style.map("Treeview", background=[("selected", ACC)], foreground=[("selected", "#16161a")])
+    style.layout("Treeview", [("Treeview.treearea", {"sticky": "nswe"})])
+
     msgs: queue.Queue = queue.Queue()
     busy = {"on": False}
-
-    left = ttk.Frame(root, padding=10)
-    left.pack(side="left", fill="y")
-    right = ttk.Frame(root, padding=10)
-    right.pack(side="left", fill="both", expand=True)
-
-    ttk.Label(left, text="Firmware").pack(anchor="w")
-    lst = ttk.Treeview(left, show="tree", selectmode="browse", height=18)
-    lst.column("#0", width=210)
-    lst.pack(fill="y", expand=True)
     fws = firmwares()
     by_id = {fw["id"]: fw for fw in fws}
-    for cat in CATEGORIES + sorted({fw.get("category", "Other") for fw in fws} - set(CATEGORIES)):
-        members = [fw for fw in fws if fw.get("category", "Other") == cat]
-        if not members:
-            continue
-        lst.insert("", "end", "cat:" + cat, text=cat, open=True)
-        for fw in members:
-            lst.insert("cat:" + cat, "end", fw["id"], text=fw["name"])
+    done = installed_dates()
 
-    def chosen():
-        sel = lst.selection()
-        return by_id.get(sel[0]) if sel else None
+    top = tk.Frame(root, bg=BG)
+    top.pack(fill="x", padx=16, pady=(14, 8))
+    tk.Label(top, text="SenseCAP Flasher", bg=BG, fg=FG, font=("Segoe UI Semibold", 16)).pack(side="left")
+    status = tk.Label(top, text="", bg=BG, fg=DIM)
+    status.pack(side="right")
 
-    title = ttk.Label(right, text="", font=("Segoe UI", 14, "bold"))
-    title.pack(anchor="w")
-    about = ttk.Label(right, text="", wraplength=480, justify="left")
-    about.pack(anchor="w", pady=(4, 10))
-    row = ttk.Frame(right)
-    row.pack(anchor="w", fill="x")
-    btn = ttk.Button(row, text="Install on screen")
-    btn.pack(side="left")
-    status = ttk.Label(row, text="")
-    status.pack(side="left", padx=10)
-    auto = tk.BooleanVar(value=SHORTCUT.exists())
-    ttk.Checkbutton(right, text="Run the screen's PC side at login (no window)", variable=auto,
-                    command=lambda: set_autostart(auto.get())).pack(anchor="w", pady=8)
-    bright_row = ttk.Frame(right)
-    bright_row.pack(anchor="w", fill="x", pady=(0, 8))
-    ttk.Label(bright_row, text="Brightness").pack(side="left")
+    body = tk.Frame(root, bg=BG)
+    body.pack(fill="both", expand=True, padx=16)
+    left = tk.Frame(body, bg=BG)
+    left.pack(side="left", fill="y")
+    find_row = tk.Frame(left, bg=BG)
+    find_row.pack(fill="x")
+    tk.Label(find_row, text="Search", bg=BG, fg=DIM).pack(side="left", padx=(0, 8))
+    find = tk.StringVar()
+    ttk.Entry(find_row, textvariable=find).pack(side="left", fill="x", expand=True)
+    only_new = tk.BooleanVar(value=False)
+    new_row = tk.Frame(left, bg=BG)
+    new_row.pack(fill="x", pady=(6, 6))
+    new_check = ttk.Checkbutton(new_row, text="New only", variable=only_new)
+    new_check.pack(side="left")
+    new_count = tk.Label(new_row, text="", bg=BG, fg=NEW, font=("Segoe UI", 9))
+    new_count.pack(side="right")
+    box = tk.Frame(left, bg=PANEL)
+    box.pack(fill="y", expand=True, pady=(0, 14))
+    lst = ttk.Treeview(box, show="tree", selectmode="browse")
+    lst.column("#0", width=250)
+    bar = ttk.Scrollbar(box, orient="vertical", command=lst.yview)
+    lst.configure(yscrollcommand=bar.set)
+    lst.pack(side="left", fill="y", expand=True)
+    bar.pack(side="left", fill="y")
+    lst.tag_configure("cat", foreground=DIM, font=("Segoe UI Semibold", 9))
+    lst.tag_configure("new", foreground=NEW)
+    lst.tag_configure("on", font=("Segoe UI Semibold", 11))
+
+    right = tk.Frame(body, bg=BG)
+    right.pack(side="left", fill="both", expand=True, padx=(18, 0))
+    title = tk.Label(right, text="", bg=BG, fg=FG, font=("Segoe UI Semibold", 18), anchor="w")
+    title.pack(fill="x")
+    sub = tk.Frame(right, bg=BG)
+    sub.pack(fill="x", pady=(2, 0))
+    badge = tk.Label(sub, text="", bg=BG, fg=NEW, font=("Segoe UI Semibold", 10))
+    badge.pack(side="left")
+    facts = tk.Label(sub, text="", bg=BG, fg=DIM, anchor="w")
+    facts.pack(side="left")
+    about = tk.Label(right, text="", bg=BG, fg=FG, wraplength=560, justify="left", anchor="w", font=("Segoe UI", 11))
+    about.pack(fill="x", pady=(10, 12))
+    btn = ttk.Button(right, text="Install on screen", style="Accent.TButton")
+    btn.pack(anchor="w")
+
+    tk.Frame(right, bg=PANEL, height=1).pack(fill="x", pady=(16, 10))
+    bright_row = tk.Frame(right, bg=BG)
+    bright_row.pack(fill="x")
+    tk.Label(bright_row, text="Brightness", bg=BG, fg=DIM).pack(side="left")
     level = tk.IntVar(value=load_state().get("brightness", 100))
-    level_text = ttk.Label(bright_row, text=f"{level.get()}%", width=5)
+    level_text = tk.Label(bright_row, text=f"{level.get()}%", width=5, bg=BG, fg=FG)
     ttk.Scale(bright_row, from_=5, to=100, orient="horizontal", length=240,
               command=lambda v: (level.set(round(float(v))), level_text.config(text=f"{level.get()}%")),
-              variable=level).pack(side="left", padx=8)
+              variable=level).pack(side="left", padx=10)
     level_text.pack(side="left")
     bright_btn = ttk.Button(bright_row, text="Set")
     bright_btn.pack(side="left", padx=8)
+    auto = tk.BooleanVar(value=SHORTCUT.exists())
+    ttk.Checkbutton(right, text="Run the screen's PC side at login", variable=auto,
+                    command=lambda: set_autostart(auto.get())).pack(anchor="w", pady=(10, 10))
+    out = tk.Text(right, height=10, font=("Consolas", 9), state="disabled", wrap="word", bg=PANEL, fg=DIM,
+                  borderwidth=0, highlightthickness=0, padx=8, pady=6)
+    out.pack(fill="both", expand=True, pady=(0, 14))
+
+    def say(text):
+        msgs.put(text)
 
     def apply_brightness():
         pct = level.get()
@@ -332,24 +402,57 @@ def app():
         threading.Thread(target=work, daemon=True).start()
 
     bright_btn.config(command=apply_brightness)
-    out = tk.Text(right, height=14, font=("Consolas", 9), state="disabled", wrap="word")
-    out.pack(fill="both", expand=True)
 
-    def say(text):
-        msgs.put(text)
+    def chosen():
+        sel = lst.selection()
+        return by_id.get(sel[0]) if sel else None
+
+    def fill(keep=None):
+        """Rebuild the list: sections, the firmware on the screen marked, never-installed ones marked NEW."""
+        keep = keep or (lst.selection()[0] if lst.selection() else None)
+        active = load_state().get("active")
+        word = find.get().strip().lower()
+        lst.delete(*lst.get_children())
+        shown = []
+        for cat in CATEGORIES + sorted({fw.get("category", "Other") for fw in fws} - set(CATEGORIES)):
+            members = [fw for fw in fws if fw.get("category", "Other") == cat
+                       and (not word or word in (fw["name"] + " " + fw["about"]).lower())
+                       and (not only_new.get() or fw["id"] not in done)]
+            if not members:
+                continue
+            lst.insert("", "end", "cat:" + cat, text=f"{cat.upper()}  {len(members)}", open=True, tags=("cat",))
+            for fw in members:
+                fresh = fw["id"] not in done
+                text = ("\u25cf  " if fw["id"] == active else "     ") + fw["name"] + ("   NEW" if fresh else "")
+                tags = (("new",) if fresh else ()) + (("on",) if fw["id"] == active else ())
+                lst.insert("cat:" + cat, "end", fw["id"], text=text, tags=tags)
+                shown.append(fw["id"])
+        n = sum(1 for fw in fws if fw["id"] not in done)
+        new_count.config(text=f"{n} new" if n else "")
+        pickme = keep if keep in shown else (active if active in shown else (shown[0] if shown else None))
+        if pickme:
+            lst.selection_set(pickme)
+            lst.see(pickme)
 
     def refresh_status():
         st = load_state()
-        name = next((f["name"] for f in fws if f["id"] == st.get("active")), None)
+        name = by_id.get(st.get("active"), {}).get("name")
         svc = "running" if service_running() else "not running"
-        status.config(text=f"On screen: {name or 'unknown'}   PC side: {svc}")
+        status.config(text=f"On screen: {name or 'unknown'}   \u00b7   PC side {svc}")
 
     def pick(_=None):
         fw = chosen()
         if not fw:
             return
         title.config(text=fw["name"])
+        fresh = fw["id"] not in done
+        badge.config(text="NEW   " if fresh else "")
+        on = fw["id"] == load_state().get("active")
+        bits = [fw.get("category", "Other"), "Needs the PC" if fw.get("companion") else "Runs by itself",
+                "Never installed" if fresh else ("On the screen now" if on else f"Last installed {done[fw['id']]}")]
+        facts.config(text="   \u00b7   ".join(bits))
         about.config(text=fw["about"])
+        btn.config(text="Reinstall" if on else "Install on screen")
 
     def go():
         fw = chosen()
@@ -375,6 +478,10 @@ def app():
             m = msgs.get()
             if m is None:
                 btn.state(["!disabled"])
+                done.clear()
+                done.update(installed_dates())
+                fill()
+                pick()
                 refresh_status()
                 continue
             out.config(state="normal")
@@ -384,11 +491,10 @@ def app():
         root.after(150, pump)
 
     lst.bind("<<TreeviewSelect>>", pick)
+    find.trace_add("write", lambda *_: fill())
+    new_check.config(command=fill)
     btn.config(command=go)
-    active_id = load_state().get("active")
-    first = active_id if active_id in by_id else fws[0]["id"]
-    lst.selection_set(first)
-    lst.see(first)
+    fill(load_state().get("active"))
     pick()
     refresh_status()
     pump()
