@@ -57,7 +57,7 @@ struct View {
   float z;
   const char *name;
 };
-static const View VIEWS[3] = {{76, 84, 150.0f, "DOCK"}, {68, 108, 160.0f, "LAWN"}, {72, 46, 112.0f, "FLOAT PLANE"}};
+static constexpr View VIEWS[3] = {{76, 84, 150.0f, "DOCK"}, {68, 108, 160.0f, "LAWN"}, {72, 46, 112.0f, "FLOAT PLANE"}};
 inline int view_i = 0;
 inline bool map_open = false;
 inline int page = 0;
@@ -148,10 +148,11 @@ inline void thick(int x0, int y0, int x1, int y1, uint16_t c) {
   else px::line(x0 + 1, y0, x1 + 1, y1, c);
 }
 
-inline void make_tile() {
+inline bool make_tile() {
   static const int per[4] = {32, 16, 8, 4}, wt[4] = {8, 4, 2, 1};
   int lo = 1 << 30, hi = 0;
   int *acc = (int *) heap_caps_malloc(128 * 128 * sizeof(int), MALLOC_CAP_SPIRAM);
+  if (!acc) return false;
   for (int y = 0; y < 128; y++)
     for (int x = 0; x < 128; x++) {
       float v = 0;
@@ -179,6 +180,7 @@ inline void make_tile() {
     while (k <= 100 && run * 100 >= k * 128 * 128) cover_q[k++] = (uint8_t) v;
   }
   while (k <= 100) cover_q[k++] = 255;
+  return true;
 }
 
 // ---- the look, from the readings ------------------------------------------------------------------
@@ -426,10 +428,12 @@ inline void draw_far(const View &v) {
   int ix0 = v.cx + (int) (0.012f * z), ix1 = v.cx + (int) (0.288f * z);
   uint16_t rock = lit(lerp(126, 226, L.sd), lerp(120, 232, L.sd), lerp(112, 240, L.sd), L.haze_i), rock2 = lit(78, 74, 70, L.haze_i);
   for (int x = ix0; x <= ix1; x++) {
-    float f = (x - ix0) / (float) (ix1 - ix0), e = sinf(f * PI);
+    float f = (x - ix0) / (float) (ix1 - ix0);
+    // At the last column sinf(float(PI)) rounds slightly below zero.
+    float e = clampf(sinf(f * PI), 0.0f, 1.0f);
     float bh = (0.016f + 0.034f * powf(e, 0.6f) + 0.014f * hashf(x / 2, 7)) * z;
     if (f < 0.3f) bh *= 0.9f + 0.6f * f;
-    int ih = (int) (bh + 0.5f);
+    int ih = (int) clampf(bh + 0.5f, 0.0f, (float) v.hz);
     for (int r = 0; r < ih; r++) {
       int y = v.hz - 1 - ih + r;
       uint32_t hp_ = hash2(x * 3, y * 5 + 1);
@@ -811,11 +815,12 @@ inline void bg_work(bool all) {
 }
 
 // ---- water ----------------------------------------------------------------------------------------
-inline int16_t w_sx[64], w_fr[64];
-inline int32_t w_ty[64];
+static constexpr int WATER_ROWS = WY1 - std::min({VIEWS[0].hz, VIEWS[1].hz, VIEWS[2].hz}) + 1;
+inline int16_t w_sx[WATER_ROWS], w_fr[WATER_ROWS];
+inline int32_t w_ty[WATER_ROWS];
 inline void water_tables() {
   float ty = 0;
-  for (int dy = 0; dy < 64; dy++) {
+  for (int dy = 0; dy < WATER_ROWS; dy++) {
     float k = dy / 62.0f;
     w_sx[dy] = (int16_t) (256 * lerp(2.2f, 0.45f, powf(k, 0.6f)));
     ty += lerp(6.5f, 3.4f, powf(k, 0.5f));
@@ -1616,12 +1621,24 @@ inline void handle_touch() {
 
 // ---- entry points ---------------------------------------------------------------------------------
 inline void init() {
+  if (!px::buf || !px::prev) return;
   auto ps = [](size_t n) { return heap_caps_malloc(n, MALLOC_CAP_SPIRAM); };
   tile = (uint8_t *) ps(128 * 128);
   bg = (uint16_t *) ps(W * H * 2), bg_back = (uint16_t *) ps(W * H * 2), fg = (uint16_t *) ps(W * H * 2);
   mapbg = (uint16_t *) ps(W * H * 2), mapdist = (uint8_t *) ps(W * H);
+  if (!tile || !bg || !bg_back || !fg || !mapbg || !mapdist || !make_tile()) {
+    free(tile); free(bg); free(bg_back); free(fg); free(mapbg); free(mapdist);
+    tile = mapdist = nullptr;
+    bg = bg_back = fg = mapbg = nullptr;
+#ifdef MOOSE_LOG
+    ESP_LOGE("moosehead", "Insufficient PSRAM for the lake scene");
+#endif
+    px::fill(0);
+    px::text_center(W / 2, H / 2, "SCENE MEMORY UNAVAILABLE", px::hex(0xeeeee0));
+    px::present();
+    return;
+  }
   memset(bg, 0, W * H * 2), memset(bg_back, 0, W * H * 2), memset(fg, 0, W * H * 2);
-  make_tile();
   water_tables();
   update_look();
   bg_work(true);

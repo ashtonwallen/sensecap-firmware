@@ -7,7 +7,9 @@ It builds the firmware if its source changed, uploads it over Wi-Fi (USB if the 
 can't be found), records it as active, and makes sure the login service runs its PC side.
 """
 import argparse
+import asyncio
 import ctypes
+import errno
 import json
 import re
 import os
@@ -21,12 +23,14 @@ import time
 from pathlib import Path
 
 from . import ROOT, STATE
+from .service import LOCK_PORT
 
 CATALOG = ROOT / "flasher" / "catalog.json"
 LOG = ROOT / "docs" / "flash-log.md"
 STARTUP = Path(os.environ.get("APPDATA", "")) / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup"
 SHORTCUT = STARTUP / "SenseCAP service.lnk"
 NO_WINDOW = 0x08000000 if os.name == "nt" else 0
+STATE_LOCK = threading.Lock()
 
 
 CATEGORIES = ["Dashboards", "Live", "Media", "Pets", "Scenes", "Stories"]
@@ -49,9 +53,17 @@ def load_state() -> dict:
 
 
 def save_state(**changes):
-    s = load_state()
-    s.update(changes)
-    STATE.write_text(json.dumps(s, indent=2), encoding="utf-8")
+    # Install and brightness/favorite changes can come from different UI threads.
+    # Publish complete JSON so a service poll cannot mistake a partial write for active=None.
+    with STATE_LOCK:
+        s = load_state()
+        s.update(changes)
+        tmp = STATE.with_name(f".{STATE.name}.{os.getpid()}.tmp")
+        try:
+            tmp.write_text(json.dumps(s, indent=2), encoding="utf-8")
+            tmp.replace(STATE)
+        finally:
+            tmp.unlink(missing_ok=True)
 
 
 def pc_address() -> str:
@@ -61,29 +73,108 @@ def pc_address() -> str:
         return s.getsockname()[0]
 
 
-def resolve(host: str) -> str | None:
+async def _identify(ip, names, key):
+    from aioesphomeapi import APIClient, APIConnectionError
+
+    client = APIClient(ip, 6053, None, noise_psk=key, client_info="sensecap-flasher")
     try:
-        return socket.gethostbyname(host)
-    except OSError:
+        async with asyncio.timeout(3):
+            await client.connect(login=True, log_errors=False)
+            info = await client.device_info()
+            fw_id = names.get(info.name.lower())
+            if fw_id:
+                return fw_id, info.mac_address.replace(":", "").lower()
+    except (APIConnectionError, OSError, TimeoutError):
+        return None
+    finally:
+        client.force_disconnect()
+
+
+async def _find_screen(last_ip, names, key, active, expected, timeout):
+    from zeroconf import IPVersion, ServiceStateChange
+    from zeroconf.asyncio import AsyncServiceBrowser, AsyncZeroconf
+
+    service = "_esphomelib._tcp.local."
+    addresses = {last_ip} if last_ip else set()
+    pending = {f"{host}.{service}" for host, fw_id in names.items() if fw_id in (expected, active)}
+    last_seen = (None, None, None)
+    verified_at = float("-inf")
+
+    async def check():
+        nonlocal last_seen, verified_at
+        ips = tuple(addresses)
+        for ip, device in zip(ips, await asyncio.gather(*(_identify(ip, names, key) for ip in ips))):
+            if device:
+                fw_id, mac = device
+                last_seen, verified_at = (ip, fw_id, mac), time.monotonic()
+                if expected is None or fw_id == expected:
+                    return last_seen
         return None
 
+    def advertised(zeroconf, service_type, name, state_change):
+        if state_change != ServiceStateChange.Removed and name.partition(".")[0].lower() in names:
+            pending.add(name)
 
-def find_screen() -> tuple[str | None, str | None]:
-    """(address, firmware id) of the screen on the network, trying the active firmware first."""
+    try:
+        async with asyncio.timeout(timeout):
+            if found := await check():
+                return found
+            # A single service browse finds a renamed or readdressed screen, even on a
+            # fresh installation. Only authenticate addresses advertised for catalog names.
+            async with AsyncZeroconf(ip_version=IPVersion.V4Only) as zc:
+                async with AsyncServiceBrowser(zc.zeroconf, service, handlers=[advertised]):
+                    while True:
+                        queries = list(pending)
+                        pending.clear()
+                        infos = await asyncio.gather(*(zc.async_get_service_info(service, n, 1100) for n in queries))
+                        for info in infos:
+                            if info:
+                                addresses.update(info.parsed_addresses(IPVersion.V4Only))
+                        if found := await check():
+                            return found
+                        await asyncio.sleep(1)
+    except (TimeoutError, OSError):
+        pass
+    # An old firmware seen just before its reboot is insufficient evidence of rollback.
+    return last_seen if time.monotonic() - verified_at < 5 else (None, None, None)
+
+
+def find_screen(*, expected=None, last_ip=None, timeout=8) -> tuple[str | None, str | None]:
+    """Discover a catalog firmware through its encrypted API, within one time budget."""
+    from .common import secret
+
     st = load_state()
-    order = sorted(firmwares(), key=lambda f: f["id"] != st.get("active"))
-    for fw in order:
-        ip = resolve(fw["host"] + ".local")
-        if ip:
-            return ip, fw["id"]
-    ip = st.get("last_ip")
-    if ip:
+    names = {fw["host"].lower(): fw["id"] for fw in firmwares()}
+    ip, fw_id, mac = asyncio.run(_find_screen(last_ip or st.get("last_ip"), names, secret("api_key"),
+                                               st.get("active"), expected, timeout))
+    if ip and (ip, mac) != (st.get("last_ip"), st.get("last_mac")):
+        save_state(last_ip=ip, last_mac=mac)
+    return ip, fw_id
+
+
+def local_mac(ip):
+    """Windows IP Helper returns the six-byte Ethernet address for a local IPv4 neighbor."""
+    if os.name == "nt":
         try:
-            with socket.create_connection((ip, 6053), timeout=2):
-                return ip, None
+            addr = ctypes.c_uint32.from_buffer_copy(socket.inet_pton(socket.AF_INET, ip))
+            buf = (ctypes.c_uint32 * 2)()
+            size = ctypes.c_uint32(ctypes.sizeof(buf))
+            result = ctypes.windll.iphlpapi.SendARP(addr, 0, buf, ctypes.byref(size))
+            if result == 0 and size.value == 6:
+                return bytes(buf)[:6].hex()
         except OSError:
             pass
-    return None, None
+    return None
+
+
+def recovery_ip():
+    """Safe mode can accept OTA with its native API offline. Only reuse a verified board's address."""
+    state = load_state()
+    ip, mac = state.get("last_ip"), state.get("last_mac")
+    if isinstance(ip, str) and isinstance(mac, str) and re.fullmatch(r"[0-9a-f]{12}", mac):
+        if mac != "000000000000" and local_mac(ip) == mac:
+            return ip
+    return None
 
 
 def usb_port() -> str | None:
@@ -195,11 +286,13 @@ def run(cmd: list[str], cwd: Path, say, timeout=1800) -> None:
 
 
 def service_running() -> bool:
-    try:
-        with socket.create_connection(("127.0.0.1", 47618), timeout=1):
-            return True
-    except OSError:
-        return False
+    # The service binds its lock port but never accepts clients. Probe the same lock.
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        try:
+            probe.bind(("127.0.0.1", LOCK_PORT))
+        except OSError as exc:
+            return exc.errno == errno.EADDRINUSE or getattr(exc, "winerror", None) == 10048
+    return False
 
 
 def pythonw() -> str:
@@ -282,27 +375,41 @@ def install(fw: dict, say) -> None:
         target = ip
     else:
         target = usb_port()
-        if not target:
-            raise RuntimeError("Can't find the screen on Wi-Fi or USB. Is it powered and on the network?")
-        say(f"Screen not on Wi-Fi; using USB {target}")
-    save_state(active=None)  # stop the old PC side so it doesn't talk to the new firmware
-    run([esphome(), "upload", y.name, "--device", target], y.parent, say, timeout=600)
-    say("Waiting for it to come back...")
-    for _ in range(45):
-        ip = resolve(fw["host"] + ".local")
-        if ip:
-            break
-        time.sleep(2)
-    save_state(active=fw["id"], last_ip=ip or load_state().get("last_ip"))
-    save_state(installed={**installed_dates(), fw["id"]: time.strftime("%Y-%m-%d %H:%M")})
-    if ip:
-        try:  # a new firmware starts at 100%; put back the level picked in the flasher
-            set_brightness(load_state().get("brightness", 100), ip)
-        except Exception as exc:
-            say(f"Couldn't set brightness: {exc}")
+        if target:
+            say(f"Screen not on Wi-Fi; using USB {target}")
+        else:
+            target = recovery_ip()
+            if not target:
+                raise RuntimeError("Can't identify the screen on Wi-Fi or USB. Is it powered and on the network?")
+            say(f"Native API unavailable. Using password-protected OTA at the screen's verified hardware address ({target}).")
+    known_ip = ip or load_state().get("last_ip")
+    save_state(active=None, last_ip=known_ip)  # stop the old companion during the upload
+    upload_error = None
+    try:
+        run([esphome(), "upload", y.name, "--device", target], y.parent, say, timeout=600)
+    except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
+        upload_error = exc
+    say("Checking which firmware is running...")
+    ip, running = find_screen(last_ip=known_ip, expected=fw["id"], timeout=12 if upload_error else 90)
+    if upload_error or running != fw["id"]:
+        if running:
+            save_state(active=running, last_ip=ip)
+            start_service()
+            status = f"Screen reports {running}."
+        else:
+            status = "Screen has not identified itself on Wi-Fi; active firmware is unknown."
+        if upload_error:
+            raise RuntimeError(f"{upload_error}. {status}") from upload_error
+        raise RuntimeError(f"Upload completed. {status}")
+    done = {**installed_dates(), fw["id"]: time.strftime("%Y-%m-%d %H:%M")}
+    save_state(active=running, last_ip=ip, installed=done)
+    try:
+        set_brightness(load_state().get("brightness", 100), ip)
+    except Exception as exc:
+        say(f"Couldn't set brightness: {exc}")
     start_service()
-    log_line(f"installed {fw['name']}" + (f" ({ip})" if ip else " (not seen on Wi-Fi yet)"))
-    say(f"{fw['name']} is on the screen." + ("" if ip else " It hasn't shown up on Wi-Fi yet; give it a minute."))
+    log_line(f"installed {fw['name']} ({ip})")
+    say(f"{fw['name']} is on the screen.")
 
 
 def load_guides() -> dict:

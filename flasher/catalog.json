@@ -453,7 +453,8 @@
       "yaml": "firmware/moosehead.yaml",
       "host": "sensecap-moosehead",
       "companion": "moosehead",
-      "maker": "Claude"
+      "maker": "Claude",
+      "updated": "2026-11-28 14:20"
     },
     {
       "id": "tides",

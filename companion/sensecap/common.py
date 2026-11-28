@@ -1,5 +1,6 @@
 """Pieces every feeder shares: logging, the API key, a screen connection, text cleanup."""
 import asyncio
+import ipaddress
 import json
 import logging
 import logging.handlers
@@ -49,8 +50,25 @@ class Screen:
 
     def __init__(self, host: str, action: str, client_name: str):
         from aioesphomeapi import APIClient, ReconnectLogic
+        from .flasher import firmwares, load_state
+
+        address = None
+        if host.endswith(".local"):
+            state = load_state()
+            if state.get("last_ip") and state.get("active"):
+                try:
+                    configured = next((fw for fw in firmwares() if fw["id"] == state["active"]), None)
+                    if configured and host == configured["host"] + ".local":
+                        address = str(ipaddress.ip_address(state["last_ip"]))
+                except (OSError, ValueError):
+                    pass
+        # Use the last working address without waiting for mDNS. Verify the node name
+        # during the encrypted handshake in case DHCP has reassigned the address.
+        self._fallback_host = host if address else None
         self.action = action
-        self.client = APIClient(host, 6053, None, noise_psk=secret("api_key"), client_info=client_name)
+        self.client = APIClient(host, 6053, None, noise_psk=secret("api_key"), client_info=client_name,
+                                addresses=[address] if address else None,
+                                expected_name=host.removesuffix(".local") if address else None)
         self.service = None
         self.connected = asyncio.Event()
         self.logic = ReconnectLogic(client=self.client, on_connect=self._connected,
@@ -72,6 +90,9 @@ class Screen:
         log.info("screen disconnected")
 
     async def _error(self, err: Exception):
+        if self._fallback_host:
+            self.client.add_addresses([self._fallback_host])
+            self._fallback_host = None
         log.info("screen not reachable: %s", err)
 
     async def send(self, text: str) -> bool:
