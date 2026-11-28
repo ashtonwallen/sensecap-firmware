@@ -109,10 +109,3 @@ interval:
           char date[32] = "";
           if (t.is_valid()) t.strftime(date, sizeof date, "%A, %B %e");
           desk::second(t.is_valid(), t.hour, t.minute, (long) t.timestamp, date);
-          float want = desk::brightness();
-          auto &v = id(backlight).remote_values;
-          if (!v.is_on() || std::fabs(v.get_brightness() - want) > 0.02f) {
-            auto call = id(backlight).turn_on();
-            call.set_brightness(want);
-            call.perform();
-          }

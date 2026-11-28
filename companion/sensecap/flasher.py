@@ -175,6 +175,38 @@ def log_line(text: str):
         f.write(f"- {time.strftime('%Y-%m-%d %H:%M')} {text}\n")
 
 
+def set_brightness(pct: int, ip: str | None = None) -> None:
+    """Sets the screen's backlight (the firmware's 'Backlight' light) and remembers the level."""
+    import asyncio
+    import inspect
+    from aioesphomeapi import APIClient
+    from .common import secret
+
+    pct = max(5, min(100, int(pct)))
+    save_state(brightness=pct)
+    ip = ip or find_screen()[0]
+    if not ip:
+        raise RuntimeError("Can't find the screen on Wi-Fi.")
+
+    async def go():
+        client = APIClient(ip, 6053, None, noise_psk=secret("api_key"), client_info="sensecap-flasher")
+        await client.connect(login=True)
+        try:
+            entities, _ = await client.list_entities_services()
+            light = next((e for e in entities if getattr(e, "object_id", "") == "backlight"
+                          or getattr(e, "name", "") == "Backlight"), None)
+            if light is None:
+                raise RuntimeError("this firmware has no Backlight control")
+            r = client.light_command(light.key, state=True, brightness=pct / 100)
+            if inspect.isawaitable(r):
+                await r
+            await asyncio.sleep(0.5)
+        finally:
+            await client.disconnect()
+
+    asyncio.run(go())
+
+
 def install(fw: dict, say) -> None:
     pc = pc_address()
     y = yaml_path(fw)
@@ -205,6 +237,11 @@ def install(fw: dict, say) -> None:
             break
         time.sleep(2)
     save_state(active=fw["id"], last_ip=ip or load_state().get("last_ip"))
+    if ip:
+        try:  # a new firmware starts at 100%; put back the level picked in the flasher
+            set_brightness(load_state().get("brightness", 100), ip)
+        except Exception as exc:
+            say(f"Couldn't set brightness: {exc}")
     start_service()
     log_line(f"installed {fw['name']}" + (f" ({ip})" if ip else " (not seen on Wi-Fi yet)"))
     say(f"{fw['name']} is on the screen." + ("" if ip else " It hasn't shown up on Wi-Fi yet; give it a minute."))
@@ -248,6 +285,34 @@ def app():
     auto = tk.BooleanVar(value=SHORTCUT.exists())
     ttk.Checkbutton(right, text="Run the screen's PC side at login (no window)", variable=auto,
                     command=lambda: set_autostart(auto.get())).pack(anchor="w", pady=8)
+    bright_row = ttk.Frame(right)
+    bright_row.pack(anchor="w", fill="x", pady=(0, 8))
+    ttk.Label(bright_row, text="Brightness").pack(side="left")
+    level = tk.IntVar(value=load_state().get("brightness", 100))
+    level_text = ttk.Label(bright_row, text=f"{level.get()}%", width=5)
+    ttk.Scale(bright_row, from_=5, to=100, orient="horizontal", length=240,
+              command=lambda v: (level.set(round(float(v))), level_text.config(text=f"{level.get()}%")),
+              variable=level).pack(side="left", padx=8)
+    level_text.pack(side="left")
+    bright_btn = ttk.Button(bright_row, text="Set")
+    bright_btn.pack(side="left", padx=8)
+
+    def apply_brightness():
+        pct = level.get()
+        bright_btn.state(["disabled"])
+
+        def work():
+            try:
+                set_brightness(pct)
+                say(f"Brightness {pct}%")
+            except Exception as exc:
+                say(f"Brightness not set: {exc}")
+            finally:
+                root.after(0, lambda: bright_btn.state(["!disabled"]))
+
+        threading.Thread(target=work, daemon=True).start()
+
+    bright_btn.config(command=apply_brightness)
     out = tk.Text(right, height=14, font=("Consolas", 9), state="disabled", wrap="word")
     out.pack(fill="both", expand=True)
 
@@ -316,8 +381,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--list", action="store_true", help="print where the screen is and what's on it")
     ap.add_argument("--install", metavar="ID", help="install a firmware without the window")
+    ap.add_argument("--brightness", type=int, metavar="PCT", help="set the screen's backlight (5-100)")
     args = ap.parse_args()
-    if args.list:
+    if args.brightness is not None:
+        set_brightness(args.brightness)
+        print(f"Brightness {max(5, min(100, args.brightness))}%")
+    elif args.list:
         ip, fw = find_screen()
         print(json.dumps({"screen": ip, "running": fw, "state": load_state(), "service": service_running(),
                           "autostart": SHORTCUT.exists(), "pc": pc_address()}, indent=2))

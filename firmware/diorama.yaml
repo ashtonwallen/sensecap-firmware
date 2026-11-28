@@ -43,19 +43,11 @@ interval:
       - lambda: |-
           int m = diorama::frame();
           if (m != id(last_mode)) id(last_mode) = m;
-  - interval: 10s
+  - interval: 2s
     then:
       - lambda: |-
           auto t = id(sntp_time).now();
           if (t.is_valid()) {
             diorama::hour = t.hour;
             diorama::set_clock((double) t.timestamp, t.hour * 60 + t.minute, t.month);
-          }
-          bool night = t.is_valid() && (t.hour >= 23 || t.hour < 6);
-          float want = night ? 0.15f : 0.75f;
-          auto &v = id(backlight).remote_values;
-          if (!v.is_on() || std::fabs(v.get_brightness() - want) > 0.02f) {
-            auto call = id(backlight).turn_on();
-            call.set_brightness(want);
-            call.perform();
           }

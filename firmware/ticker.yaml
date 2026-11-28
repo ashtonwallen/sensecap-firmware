@@ -61,11 +61,3 @@ interval:
       - lambda: |-
           auto t = id(sntp_time).now();
           ticker::second(t.is_valid(), t.hour, t.minute);
-          bool night = t.is_valid() && (t.hour >= 22 || t.hour < 7);
-          float want = night ? 0.12f : 0.65f;
-          auto &v = id(backlight).remote_values;
-          if (!v.is_on() || std::fabs(v.get_brightness() - want) > 0.02f) {
-            auto call = id(backlight).turn_on();
-            call.set_brightness(want);
-            call.perform();
-          }
