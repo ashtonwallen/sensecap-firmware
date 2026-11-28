@@ -27,6 +27,9 @@ SHORTCUT = STARTUP / "SenseCAP service.lnk"
 NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 
 
+CATEGORIES = ["Dashboards", "Live", "Media", "Pets", "Scenes", "Stories"]
+
+
 def firmwares() -> list[dict]:
     return json.loads(CATALOG.read_text(encoding="utf-8"))["firmwares"]
 
@@ -255,7 +258,7 @@ def app():
 
     root = tk.Tk()
     root.title("SenseCAP Flasher")
-    root.geometry("760x520")
+    root.geometry("800x600")
     root.minsize(640, 420)
     msgs: queue.Queue = queue.Queue()
     busy = {"on": False}
@@ -266,11 +269,22 @@ def app():
     right.pack(side="left", fill="both", expand=True)
 
     ttk.Label(left, text="Firmware").pack(anchor="w")
-    lst = tk.Listbox(left, width=22, height=10, exportselection=False, font=("Segoe UI", 11))
+    lst = ttk.Treeview(left, show="tree", selectmode="browse", height=18)
+    lst.column("#0", width=210)
     lst.pack(fill="y", expand=True)
     fws = firmwares()
-    for fw in fws:
-        lst.insert("end", fw["name"])
+    by_id = {fw["id"]: fw for fw in fws}
+    for cat in CATEGORIES + sorted({fw.get("category", "Other") for fw in fws} - set(CATEGORIES)):
+        members = [fw for fw in fws if fw.get("category", "Other") == cat]
+        if not members:
+            continue
+        lst.insert("", "end", "cat:" + cat, text=cat, open=True)
+        for fw in members:
+            lst.insert("cat:" + cat, "end", fw["id"], text=fw["name"])
+
+    def chosen():
+        sel = lst.selection()
+        return by_id.get(sel[0]) if sel else None
 
     title = ttk.Label(right, text="", font=("Segoe UI", 14, "bold"))
     title.pack(anchor="w")
@@ -326,18 +340,16 @@ def app():
         status.config(text=f"On screen: {name or 'unknown'}   PC side: {svc}")
 
     def pick(_=None):
-        sel = lst.curselection()
-        if not sel:
+        fw = chosen()
+        if not fw:
             return
-        fw = fws[sel[0]]
         title.config(text=fw["name"])
         about.config(text=fw["about"])
 
     def go():
-        sel = lst.curselection()
-        if not sel or busy["on"]:
+        fw = chosen()
+        if not fw or busy["on"]:
             return
-        fw = fws[sel[0]]
         busy["on"] = True
         btn.state(["disabled"])
 
@@ -366,11 +378,12 @@ def app():
             out.config(state="disabled")
         root.after(150, pump)
 
-    lst.bind("<<ListboxSelect>>", pick)
+    lst.bind("<<TreeviewSelect>>", pick)
     btn.config(command=go)
     active_id = load_state().get("active")
-    idx = next((i for i, f in enumerate(fws) if f["id"] == active_id), 0)
-    lst.selection_set(idx)
+    first = active_id if active_id in by_id else fws[0]["id"]
+    lst.selection_set(first)
+    lst.see(first)
     pick()
     refresh_status()
     pump()

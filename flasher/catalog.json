@@ -3,6 +3,7 @@
   "firmwares": [
     {
       "id": "perch",
+      "category": "Dashboards",
       "name": "Perch",
       "about": "Claude Code and Codex sessions as birds on a wire. A bird turns orange and the screen brightens when a session needs you.",
       "yaml": "D:/Projects/Simulations/Perch/firmware/perch.yaml",
@@ -11,6 +12,7 @@
     },
     {
       "id": "desk",
+      "category": "Dashboards",
       "name": "Desk",
       "about": "Read-only pages, swipe to change: Main (clock, weather, next event, tasks and upkeep, agent summary, Focus timer, door camera), Services, Week, Agents, Markets.",
       "yaml": "firmware/desk.yaml",
@@ -19,6 +21,7 @@
     },
     {
       "id": "ticker",
+      "category": "Dashboards",
       "name": "Ticker",
       "about": "Headlines one at a time with a crawl along the bottom. Situation Room when it's running, otherwise the dashboard's news feeds. Tap for the next one.",
       "yaml": "firmware/ticker.yaml",
@@ -27,6 +30,7 @@
     },
     {
       "id": "diorama",
+      "category": "Scenes",
       "name": "Diorama",
       "about": "Twenty-eight self-running worlds: ant farm, tide pool, beehive, starlings, sheepdog, intersection, spider, beaver dam, ski slope, porch light, salt marsh, bakery, airport apron, diner and more. Swipe sideways to change, swipe up for a clock. Needs nothing from the PC.",
       "yaml": "firmware/diorama.yaml",
@@ -35,6 +39,7 @@
     },
     {
       "id": "aquarium",
+      "category": "Pets",
       "name": "Aquarium",
       "about": "Guppies with real genes court, breed and die; lineages run for generations. Tap to feed, hold a fish for its name and traits.",
       "yaml": "firmware/aquarium.yaml",
@@ -43,6 +48,7 @@
     },
     {
       "id": "ecosystem",
+      "category": "Pets",
       "name": "Ecosystem",
       "about": "Sealed jar of shrimp, snails, algae and plants, balanced by daylight. Tap for light, hold to shake.",
       "yaml": "firmware/ecosystem.yaml",
@@ -51,6 +57,7 @@
     },
     {
       "id": "hatchling",
+      "category": "Pets",
       "name": "Hatchling",
       "about": "Pixel pet that hatches, grows over real days and runs away if ignored. Tap to play, icons to feed, clean, light and play.",
       "yaml": "firmware/hatchling.yaml",
@@ -59,6 +66,7 @@
     },
     {
       "id": "village",
+      "category": "Pets",
       "name": "Village",
       "about": "Tiny harbour village with real Portland weather, real hours and neighbourly drama. Tap a villager or house, swipe up for the log.",
       "yaml": "firmware/village.yaml",
@@ -67,6 +75,7 @@
     },
     {
       "id": "lighthouse",
+      "category": "Pets",
       "name": "Lighthouse",
       "about": "Keeper on a rocky Maine point. Lights the lamp at sunset, runs the fog horn, logs the weather. Real Portland sky and real ships in Casco Bay.",
       "yaml": "firmware/lighthouse.yaml",
@@ -75,6 +84,7 @@
     },
     {
       "id": "feeder",
+      "category": "Pets",
       "name": "Feeder",
       "about": "Window onto a Maine backyard feeder. Birds really seen near Portland this month, squabbles, a raiding squirrel, a passing hawk. Tap to refill.",
       "yaml": "firmware/feeder.yaml",
@@ -83,6 +93,7 @@
     },
     {
       "id": "crab",
+      "category": "Pets",
       "name": "Hermit Crab",
       "about": "Hermit crab in a tank. Grows, molts, shops for shells.",
       "yaml": "firmware/crab.yaml",
@@ -90,6 +101,7 @@
     },
     {
       "id": "dragon",
+      "category": "Pets",
       "name": "Dragon",
       "about": "Pocket dragon. Hatches, grows for weeks, hoards your trinkets.",
       "yaml": "firmware/dragon.yaml",
@@ -97,6 +109,7 @@
     },
     {
       "id": "roommate",
+      "category": "Pets",
       "name": "Roommate",
       "about": "Tiny roommate in a cutaway studio. Real-time days, notes on the fridge.",
       "yaml": "firmware/roommate.yaml",
@@ -104,6 +117,7 @@
     },
     {
       "id": "chess",
+      "category": "Media",
       "name": "Chess",
       "about": "Lichess TV live on the desk. Big board, clocks, material, results; classic games when offline. Tap board to change channel.",
       "yaml": "firmware/chess.yaml",
@@ -112,6 +126,7 @@
     },
     {
       "id": "nowplaying",
+      "category": "Media",
       "name": "Now Playing",
       "about": "Spotify current track on a spinning record. Art, progress, next up, device. Tap art to save the track.",
       "yaml": "firmware/nowplaying.yaml",
@@ -120,6 +135,7 @@
     },
     {
       "id": "planes",
+      "category": "Live",
       "name": "Plane Spotter",
       "about": "Live aircraft around Portland Jetport on a radar map of Casco Bay. Own SDR via the plane service, adsb.fi otherwise. Tap a plane for type, route, altitude.",
       "yaml": "firmware/planes.yaml",
@@ -128,6 +144,7 @@
     },
     {
       "id": "adventure",
+      "category": "Stories",
       "name": "Adventure",
       "about": "Four adventurers delve a dungeon in real time over days. Fights, loot, camps at night, rivalries, a coward, a thief, permadeath and a journal.",
       "yaml": "firmware/adventure.yaml",
@@ -136,6 +153,7 @@
     },
     {
       "id": "painter",
+      "category": "Scenes",
       "name": "Painter",
       "about": "Painting that paints itself each hour in a new style, the hour hidden in the picture and the minutes in how far along it is.",
       "yaml": "firmware/painter.yaml",
