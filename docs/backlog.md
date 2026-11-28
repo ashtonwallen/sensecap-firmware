@@ -25,6 +25,7 @@ Still scene driven by real numbers, several stations to flip through, map view. 
 - Airfield: airport from the fence, driven by its weather report. Windsock, cloud layers at real heights, fog, de-icing trucks. Portland, Bangor, Boston, any airport code.
 - Extremes: live weather at the harshest stations, each with its own scene (South Pole, Death Valley, Utqiagvik, Sahara, Southern Ocean buoy). Hottest, coldest, windiest, wettest right now on the top line.
 - Fire Lookout: fire tower view across ridgelines from live wildfire and air-quality data. Smoke from real fires hazes the ridges out, a plume rises in the true direction of a nearby fire. Maine North Woods, Sierra, Rockies, Quebec.
+- Ice Out: frozen lake from real ice and temperature data. Ice thickens with shacks and snowmobile tracks, then greys, pulls back and breaks up in spring. Sebago, Rangeley, Champlain, Lake Superior, plus Moosehead as a stop (reuse the Moosehead firmware's ice model).
 - Volcano: volcanoes from real status, tremor and gas readings. Kilauea, St. Helens, Etna, Reykjanes, most active today.
 
 ## Next
