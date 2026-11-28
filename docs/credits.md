@@ -56,6 +56,10 @@
 - Ice Out: Open-Meteo; NOAA GLERL ice cover; USGS Open-File Report 2010-1214 ice-out records; NWS Burlington Lake Champlain closing dates.
 - Volcano: USGS Volcano Hazards Program and earthquake catalog; Smithsonian Global Volcanism Program weekly report; INGV (CC BY 4.0); Open-Meteo; Natural Earth.
 
+- Cupola: CelesTrak; NOAA NESDIS GMGSI cloud mosaic; GOES GLM; NOAA SWPC; Natural Earth.
+- Beach Day: NOAA CO-OPS; NDBC; National Weather Service Gray surf zone forecast; Open-Meteo (CC BY 4.0).
+- Race Tracker: YB Tracking and the race organisers (Golden Globe Race, World Cruising Club); iditarod.com; Open-Meteo; Natural Earth.
+
 ## Software
 
 ESPHome, LVGL, aioesphomeapi, python-chess. Fonts: Space Grotesk, Inter, Material Design Icons.

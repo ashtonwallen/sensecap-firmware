@@ -1,0 +1,45 @@
+# Beach Day: Old Orchard Beach right now, seen from up the beach toward the Pier, and four other beaches.
+# Still camera on the sand: the Pier and its shops, the Ferris wheel (turning and lit on summer evenings), dunes and
+# beach grass, and a waterline that stands where the tide is. The crowd follows the readings: umbrellas and towels
+# with the beach day score, swimmers when the water is warm enough, sandcastles the tide washes away, surfers in
+# swell, kites in wind, a gull after the fries, the lifeguard chair flying the rip current flag. Fog, thunderstorms,
+# fireworks on summer Thursday nights and July 4, snow and a dog walker in January, sea smoke on arctic mornings.
+# Strip at the bottom: score, rip risk, air, water, UV, wind, surf, tide and next high / low.
+# Tap or swipe sideways for the next beach (Higgins, Ogunquit, Hampton NH, Waikiki); swipe up for today's hours
+# (score bars and tide curve), down to go back.
+# No LVGL: beachday.h draws at 240x240 (2x) through pixels.h. Data comes from companion/sensecap/beachday.py.
+substitutions:
+  name: sensecap-beachday
+  friendly: Beach Day
+
+esphome:
+  includes:
+    - beachday.h  # first: it sets the 240x240 canvas before pixels.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          beachday::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_beachday
+      variables:
+        data: string
+      then:
+        - lambda: beachday::update(data);
+
+interval:
+  - interval: 80ms
+    then:
+      - lambda: beachday::frame();

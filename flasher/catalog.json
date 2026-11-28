@@ -591,6 +591,36 @@
       "host": "sensecap-volcano",
       "companion": "volcano",
       "maker": "Claude"
+    },
+    {
+      "id": "cupola",
+      "category": "Live",
+      "name": "Cupola",
+      "about": "View down from the space station right now: real ground track, day and night, city lights, cloud, lightning, aurora.",
+      "yaml": "firmware/cupola.yaml",
+      "host": "sensecap-cupola",
+      "companion": "cupola",
+      "maker": "Claude"
+    },
+    {
+      "id": "beachday",
+      "category": "Live",
+      "name": "Beach Day",
+      "about": "Old Orchard Beach right now: Pier, Ferris wheel, crowd, tide and rip flag from live readings. Four more beaches and an hourly score.",
+      "yaml": "firmware/beachday.yaml",
+      "host": "sensecap-beachday",
+      "companion": "beachday",
+      "maker": "Claude"
+    },
+    {
+      "id": "racetracker",
+      "category": "Live",
+      "name": "Race Tracker",
+      "about": "Long races live: course map with every competitor, leader's boat or dog team in real weather, standings, countdown to next start.",
+      "yaml": "firmware/racetracker.yaml",
+      "host": "sensecap-racetracker",
+      "companion": "racetracker",
+      "maker": "Claude"
     }
   ]
 }

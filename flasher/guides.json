@@ -3448,5 +3448,172 @@
         ]
       ]
     }
+  ],
+  "cupola": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Swipe left / right",
+          "Next view: straight down, toward the horizon ahead, world map with the track."
+        ],
+        [
+          "Tap",
+          "Names of cities, regions and seas on or off."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Ground",
+          "What is under the space station right now, north up, drifting in the true direction."
+        ],
+        [
+          "Night side",
+          "City lights sized by population; stars show only when the station is in Earth's shadow."
+        ],
+        [
+          "Cloud",
+          "Real cloud from a satellite mosaic, updated hourly; low warm cloud and fog are under-shown."
+        ],
+        [
+          "Flashes",
+          "Real lightning, while over the Americas."
+        ],
+        [
+          "Green band",
+          "The auroral oval for the current Kp."
+        ],
+        [
+          "Strip",
+          "What is below, what is coming and when, height, speed, sunrise or sunset countdown, next pass over Portland."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Orbit from CelesTrak, cloud and lightning from NOAA satellites."
+        ]
+      ]
+    }
+  ],
+  "beachday": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap, or swipe left / right",
+          "Next beach: Old Orchard, Higgins, Ogunquit, Hampton, Waikiki."
+        ],
+        [
+          "Swipe up",
+          "Hour-by-hour beach score with the tide curve."
+        ],
+        [
+          "Swipe down",
+          "Back to the beach."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Crowd",
+          "Umbrellas, towels and kids follow the weather, hour, weekday and season; swimmers go in only when the water is above about 58°F."
+        ],
+        [
+          "Waterline",
+          "Follows the real tide; it washes out the sandcastles."
+        ],
+        [
+          "Lifeguard flag",
+          "Rip-current risk. EST means it is estimated from the waves because no surf forecast is issued off-season."
+        ],
+        [
+          "Surfers and kites",
+          "Appear with real swell and with wind from 12 mph."
+        ],
+        [
+          "Score",
+          "BEACH DAY SCORE out of 10, from temperature, sun, wind, water and UV."
+        ],
+        [
+          "Ferris wheel and fireworks",
+          "Follow a summer calendar, not a live feed."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "NOAA tides and buoys, the NWS surf forecast, Open-Meteo."
+        ]
+      ]
+    }
+  ],
+  "racetracker": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Swipe left / right",
+          "Next view: course map, leader scene, standings."
+        ],
+        [
+          "Tap the map",
+          "Whole course or zoom on the fleet."
+        ],
+        [
+          "Tap a marker or a standings row",
+          "That competitor's card."
+        ],
+        [
+          "Tap the strip",
+          "Next race."
+        ],
+        [
+          "Swipe up / down in standings",
+          "Next / previous page."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Map",
+          "Every competitor on the course, the top three named."
+        ],
+        [
+          "Leader scene",
+          "The leader's boat or dog team in the real weather at their position."
+        ],
+        [
+          "Strip",
+          "Race and day number, leader and distance to go, gap to second, speed, conditions at the leader."
+        ],
+        [
+          "Between races",
+          "Countdown to the next start, its course, and the last podium."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Public race trackers (YB Tracking, iditarod.com) checked every 15 minutes, Open-Meteo."
+        ]
+      ]
+    }
   ]
 }
