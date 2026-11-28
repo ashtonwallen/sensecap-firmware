@@ -272,11 +272,11 @@
       "id": "seismograph",
       "category": "Live",
       "name": "Seismograph",
-      "about": "A drum recorder for a New England seismic station. Six ten-minute rows show the most recent hour, with gaps where samples are missing.",
+      "about": "Three live seismometers on a paper drum. Watch distant earthquakes arrive, wave by wave.",
       "yaml": "firmware/seismograph.yaml",
       "host": "sensecap-seismograph",
       "companion": "seismograph",
-      "maker": "Codex"
+      "maker": "Codex, reworked by Claude"
     },
     {
       "id": "rankings",
@@ -292,11 +292,11 @@
       "id": "newwebsites",
       "category": "Live",
       "name": "New Websites",
-      "about": "Domain names first seen by the companion in a sample of public certificate logs, with 24-hour counts by suffix.",
+      "about": "Every new HTTPS certificate, live from the public logs. Names stream past, countries light up, endings race.",
       "yaml": "firmware/newwebsites.yaml",
       "host": "sensecap-newwebsites",
       "companion": "newwebsites",
-      "maker": "Codex"
+      "maker": "Codex, reworked by Claude"
     },
     {
       "id": "rivers",

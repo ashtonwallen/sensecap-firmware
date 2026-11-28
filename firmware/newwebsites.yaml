@@ -1,3 +1,7 @@
+# New Websites: HTTPS certificates as they land in the public Certificate Transparency logs.
+# Names fall down the screen, a world map rings each country, and the busiest endings and issuers race.
+# Swipe left/right for stream / map / charts; tap a name, country or ending for its card.
+# No LVGL: newwebsites.h draws at 480x480 through pixels.h. Data comes from companion/sensecap/newwebsites.py.
 substitutions:
   name: sensecap-newwebsites
   friendly: New Websites
@@ -9,13 +13,15 @@ packages:
 
 esphome:
   includes:
-    - feed_view.h
+    - newwebsites.h  # first: it sets the 480x480 canvas before pixels.h
+    - newwebsites_map.h
     - pixels.h
-    - newwebsites.h
   on_boot:
     priority: -100
     then:
-      - lambda: px::begin(id(screen));
+      - lambda: |-
+          px::begin(id(screen));
+          newwebsites::init();
 
 api:
   encryption:
@@ -29,8 +35,6 @@ api:
         - lambda: newwebsites::update(data);
 
 interval:
-  - interval: 150ms
+  - interval: 100ms
     then:
-      - lambda: |-
-          auto t = id(sntp_time).now();
-          newwebsites::frame(t.is_valid() ? t.timestamp : 0);
+      - lambda: newwebsites::frame();

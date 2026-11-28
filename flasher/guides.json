@@ -1840,16 +1840,24 @@
       "title": "Touch",
       "items": [
         [
-          "Tap a row",
-          "Zooms that ten-minute row to full size."
+          "Swipe left / right, or tap DRUM / PEN / NOISE",
+          "Changes view."
         ],
         [
-          "Tap while zoomed",
-          "Back to six rows."
+          "Swipe up / down, or tap the station name",
+          "Changes station: Harvard MA, Otisfield ME, South Pole."
         ],
         [
-          "Swipe left / right while zoomed",
-          "Next / previous ten-minute row."
+          "Tap ROW 15 MIN",
+          "Switches between 15-minute rows (4 hours) and 30-minute rows (8 hours)."
+        ],
+        [
+          "Tap a flag or a predicted tick",
+          "Opens its card; tap again to close."
+        ],
+        [
+          "Tap the bottom line of the strip",
+          "Card for the most recent detection."
         ]
       ]
     },
@@ -1857,20 +1865,24 @@
       "title": "On screen",
       "items": [
         [
-          "Six rows",
-          "The most recent hour, ten minutes per row, with UTC times at the left; gaps mean missing samples."
+          "Drum",
+          "Paper record, newest row at the bottom. Pale shading is all ground motion; the ink line is the slow waves distant quakes send."
         ],
         [
-          "+/- counts",
-          "The vertical scale of the zoomed trace."
+          "Dashed ticks",
+          "Predicted arrival times of P, S and surface waves from listed earthquakes."
         ],
         [
-          "LAST SAMPLE",
-          "Time of the newest data; the age turns amber after ten minutes."
+          "Flags",
+          "Something was detected; labelled when it matches a real quake, like P M6.7 RUSSIA."
         ],
         [
-          "WAITING FOR STATION",
-          "No data yet."
+          "Pen",
+          "The last 100 seconds on a strip chart; it runs a few seconds behind the ground."
+        ],
+        [
+          "Noise",
+          "A day of the noise spectrum: traffic and machines, ocean waves, swell, far quakes."
         ]
       ]
     },
@@ -1878,8 +1890,8 @@
       "title": "Needs",
       "items": [
         [
-          "PC companion",
-          "Backfills once from FDSN, then listens to EarthScope SeedLink for the Harvard, MA station (IU.HRV)."
+          "PC side",
+          "Live seismometer streams from EarthScope and the USGS earthquake list."
         ]
       ]
     }
@@ -1939,8 +1951,20 @@
       "title": "Touch",
       "items": [
         [
-          "None",
-          "This screen has no touch controls."
+          "Swipe left / right, or tap STREAM / MAP / CHARTS",
+          "Changes view."
+        ],
+        [
+          "Tap a name in the stream",
+          "Card with domain, issuer, time logged and names on the certificate."
+        ],
+        [
+          "Tap a country dot or an ending bubble",
+          "Its last-hour count and share."
+        ],
+        [
+          "Tap again",
+          "Closes the card."
         ]
       ]
     },
@@ -1948,29 +1972,28 @@
       "title": "On screen",
       "items": [
         [
-          "FIRST SEEN IN SAMPLE",
-          "The newest domain names with the UTC time the companion first saw them."
+          "Stream",
+          "Each new name pops in at the top of fixed lanes and steps down. A site's own domain is large, a subdomain small."
         ],
         [
-          "DOMAINS / LAST 24H",
-          "Total names seen in the last day, with counts by suffix below."
+          "Ending colour",
+          "Gold is .com / .net / .org, cyan a country, pink a new ending, green a hosted page."
         ],
         [
-          "LOG SAMPLE",
-          "How long ago the companion last sampled the certificate logs."
-        ]
-      ]
-    },
-    {
-      "title": "Over time",
-      "items": [
-        [
-          "Not registration dates",
-          "A name counts as new when this companion first sees it in the sample, not when it was registered."
+          "Map",
+          "Each certificate rings its country; dots grow with the last hour's count."
         ],
         [
-          "Counts build up",
-          "The companion remembers names in a local database, so the 24 hour counts fill in as it keeps running."
+          "Charts",
+          "Bar race of the busiest endings and issuers, and the day's rate."
+        ],
+        [
+          "Rate",
+          "Log entries per second across the logs read. The same certificate appears in several logs."
+        ],
+        [
+          "Filtering",
+          "Only ordinary names are shown; a block list hides adult, gambling and abusive ones."
         ]
       ]
     },
@@ -1978,8 +2001,8 @@
       "title": "Needs",
       "items": [
         [
-          "PC companion",
-          "Samples public certificate transparency logs."
+          "PC side",
+          "Reads the public Certificate Transparency logs; about 300 MB of download a day while it is on screen."
         ]
       ]
     }

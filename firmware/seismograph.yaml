@@ -1,16 +1,21 @@
+# Seismograph: three live seismometers (Harvard MA, Otisfield ME, South Pole) as a paper drum recorder,
+# a strip-chart pen and a day of the noise spectrum. Predicted and detected earthquake waves are marked.
+# Swipe left/right for the view, up/down for the station; tap a flag for its card.
+# No LVGL: seismograph.h draws at 480x480 through pixels.h. Data comes from companion/sensecap/seismograph.py.
 substitutions:
   name: sensecap-seismograph
   friendly: Seismograph
 
 esphome:
   includes:
-    - seismograph.h
-    - observations.h
+    - seismograph.h  # first: it sets the 480x480 canvas before pixels.h
     - pixels.h
   on_boot:
     priority: -100
     then:
-      - lambda: px::begin(id(screen));
+      - lambda: |-
+          px::begin(id(screen));
+          seismograph::init();
 
 packages:
   common: !include common.yaml
@@ -29,6 +34,6 @@ api:
         - lambda: seismograph::update(data);
 
 interval:
-  - interval: 150ms
+  - interval: 100ms
     then:
       - lambda: seismograph::frame();
