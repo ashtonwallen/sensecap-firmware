@@ -208,7 +208,9 @@ def desk_lines(state: dict | None, roster_rows, note: str, cam_note: str, health
                 tm = fmt_time(t.get("due")) if t.get("due_has_time") else ""
                 items.append((False, clean(t.get("title"), 40), tm, bool(t.get("overdue"))))
         items.sort(key=lambda x: x[0])  # unfinished first, otherwise the dashboard's order
-        upkeep = (state.get("upkeep") or {}).get("attention") or []
+        # only upkeep due today or overdue; anything later belongs on the dashboard, not the desk
+        upkeep = [u for u in (state.get("upkeep") or {}).get("attention") or []
+                  if short_date(u.get("next_due") or "") in ("today", "overdue")]
         room = 5 - min(len(upkeep), 2)  # keep at least two rows for upkeep when there is some
         for done, title, tm, overdue in items[:room]:
             lines.append("\t".join(["item", "1" if done else "0", title, tm, "1" if overdue else "0"]))

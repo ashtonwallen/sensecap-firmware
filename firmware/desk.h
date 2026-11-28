@@ -176,7 +176,8 @@ inline lv_obj_t *text(lv_obj_t *parent, const lv_font_t *font, uint32_t color, i
   lv_obj_set_style_text_color(l, lv_color_hex(color), 0);
   lv_obj_set_style_text_align(l, align, 0);
   if (w) {
-    lv_obj_set_width(l, w);
+    // one line, cut with "..." (dots only apply when the height is fixed)
+    lv_obj_set_size(l, w, lv_font_get_line_height(font));
     lv_label_set_long_mode(l, LV_LABEL_LONG_MODE_DOTS);
   }
   lv_obj_set_pos(l, x, y);
@@ -411,6 +412,7 @@ inline void build_services(lv_obj_t *pg) {
   }
   svc_note_l = text(pg, F.small, FAINT, 20, 424, 440);
   lv_label_set_long_mode(svc_note_l, LV_LABEL_LONG_MODE_WRAP);
+  lv_obj_set_height(svc_note_l, LV_SIZE_CONTENT);
 }
 
 inline void build_week(lv_obj_t *pg) {
@@ -502,6 +504,7 @@ inline void build(Fonts fonts) {
   lv_label_set_text(cam_title, "Door camera");
   cam_msg = text(cam_overlay, F.small, DIM, 20, 228, 440, LV_TEXT_ALIGN_CENTER);
   lv_label_set_long_mode(cam_msg, LV_LABEL_LONG_MODE_WRAP);
+  lv_obj_set_height(cam_msg, LV_SIZE_CONTENT);
   lv_obj_t *hint = text(cam_overlay, F.small, FAINT, 0, 440, 480, LV_TEXT_ALIGN_CENTER);
   lv_label_set_text(hint, "tap to close");
   show(cam_overlay, false);
@@ -624,7 +627,7 @@ inline void layout_main() {
   }
   std::string s = "AGENTS  ";
   if (agent_rows.empty()) s += "\xC2\xB7  none";
-  if (waiting) s += "\xC2\xB7  " + std::to_string(waiting) + " needs you (" + first_waiting + ")  ";
+  if (waiting) s += "\xC2\xB7  " + std::to_string(waiting) + " needs you  ";
   if (working) s += "\xC2\xB7  " + std::to_string(working) + " working  ";
   if (unread) s += "\xC2\xB7  " + std::to_string(unread) + " unread";
   set_text(agent_sum, s);
