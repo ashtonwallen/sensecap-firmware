@@ -24,7 +24,7 @@ cd D:\Projects\SenseCAP\companion
 uv run python -m sensecap.flasher
 ```
 
-Pick a firmware, click Install. It builds if the source changed, uploads over Wi-Fi (USB if the screen isn't on the network), and records what's on the screen. First build of a firmware takes about 10 minutes; later ones about a minute.
+Pick a firmware, click Install. Builds if the source changed, uploads over Wi-Fi (USB as fallback). First build takes about 10 minutes.
 
 `--list` prints where the screen is and what's running. `--install desk` installs without the window.
 
@@ -41,10 +41,3 @@ Agent events come from Halo's Claude hooks (`claude_forward_extra_ports: [47616]
 - Door camera: homebase needs Blink connected and a client key in `homebase_token`. Until then the button says what's missing.
 - Lighthouse reads the AIS key from Situation Room's config at run time.
 - The camera relay listens on port 47617. Windows asks once whether to allow it on private networks.
-
-## Layout
-
-- `firmware/` ESPHome configs and C++ screens. Pixel-art firmwares share `pixels.h` and `pet_common.yaml`. `build.ps1` compiles one firmware at a time at low priority.
-- `companion/sensecap/` flasher, service, feeders.
-- `flasher/catalog.json` the firmware list. `flasher/state.json` what's on the screen (not in git).
-- `logs/` feeder logs. `docs/flash-log.md` install history.
