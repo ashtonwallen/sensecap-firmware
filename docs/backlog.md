@@ -2,6 +2,10 @@
 
 Approved work, in build order. Updated 2026-11-28.
 
+## Design rule for every firmware
+
+Give each firmware several built-in views or options, reached by simple gestures (swipe for the next view, tap to cycle a range or mode). They don't need to be interactive controls; alternate views of the same thing are enough. Apply this in every polish pass and new build.
+
 ## Building now
 
 - Wind, Migration, Mountains
