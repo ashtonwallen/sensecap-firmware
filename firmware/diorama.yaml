@@ -26,6 +26,10 @@ esphome:
     - dio_dandelion.h
     - dio_fireworks.h
     - dio_marsh.h
+    - dio_bakery.h
+    - dio_airport.h
+    - dio_construction.h
+    - dio_diner.h
   on_boot:
     priority: -100
     then:

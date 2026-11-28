@@ -3046,13 +3046,17 @@ inline void draw() {
 #include "dio_dandelion.h"
 #include "dio_fireworks.h"
 #include "dio_marsh.h"
+#include "dio_bakery.h"
+#include "dio_airport.h"
+#include "dio_construction.h"
+#include "dio_diner.h"
 
 namespace diorama {
 
 static const char *NAMES[] = {"AQUARIUM", "ANT FARM", "MEADOW",       "TIDEPOOL", "BEEHIVE",     "STARLINGS", "SHEEPDOG",
                               "TRAFFIC",  "PENGUINS", "INTERSECTION", "SPIDER",   "LEAFCUTTERS", "SANDPILE",
-                              "BEAVER DAM", "BACTERIA", "SKI SLOPE", "TUGBOATS", "PORCH LIGHT", "CLOUD CHAMBER", "SNAIL WALL", "BALLOONS", "DANDELIONS", "FIREWORKS", "SALT MARSH"};
-static const int NSCENES = 24;
+                              "BEAVER DAM", "BACTERIA", "SKI SLOPE", "TUGBOATS", "PORCH LIGHT", "CLOUD CHAMBER", "SNAIL WALL", "BALLOONS", "DANDELIONS", "FIREWORKS", "SALT MARSH", "BAKERY", "AIRPORT", "CONSTRUCTION", "DINER"};
+static const int NSCENES = 28;
 
 inline void draw_title() {
   const char *t = NAMES[mode];
@@ -3162,6 +3166,10 @@ inline void start(int m) {
   if (mode == 21) dandy::init();
   if (mode == 22) fw::init();
   if (mode == 23) marsh::init();
+  if (mode == 24) bakery::init();
+  if (mode == 25) apron::init();
+  if (mode == 26) site::init();
+  if (mode == 27) diner::init();
   band_key[0] = 0;
   title_until = esphome::millis() + 2500;
 }
@@ -3204,6 +3212,10 @@ inline void touch_up() {
     if (mode == 21) dandy::tap(x, y);
     if (mode == 22) fw::tap(x, y);
     if (mode == 23) marsh::tap(x, y);
+    if (mode == 24) bakery::tap(x, y);
+    if (mode == 25) apron::tap(x, y);
+    if (mode == 26) site::tap(x, y);
+    if (mode == 27) diner::tap(x, y);
   }
   down_x = -1;
 }
@@ -3268,6 +3280,10 @@ inline int frame() {
   if (mode == 21) dandy::step(), dandy::draw();
   if (mode == 22) fw::step(), fw::draw();
   if (mode == 23) marsh::step(), marsh::draw();
+  if (mode == 24) bakery::step(), bakery::draw();
+  if (mode == 25) apron::step(), apron::draw();
+  if (mode == 26) site::step(), site::draw();
+  if (mode == 27) diner::step(), diner::draw();
   if (title_until) {
     if (esphome::millis() < title_until) draw_title();
     else title_until = 0;
