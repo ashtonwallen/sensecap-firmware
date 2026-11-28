@@ -40,7 +40,7 @@
       "host": "sensecap-diorama",
       "companion": null,
       "maker": "Claude",
-      "updated": "2026-11-28 12:44"
+      "updated": "2026-11-28 17:29"
     },
     {
       "id": "aquarium",
@@ -202,7 +202,8 @@
       "yaml": "firmware/chess.yaml",
       "host": "sensecap-chess",
       "companion": "chess",
-      "maker": "Claude"
+      "maker": "Claude",
+      "updated": "2026-11-28 17:29"
     },
     {
       "id": "nowplaying",
@@ -312,7 +313,8 @@
       "yaml": "firmware/adventure.yaml",
       "host": "sensecap-adventure",
       "companion": null,
-      "maker": "Claude"
+      "maker": "Claude",
+      "updated": "2026-11-28 17:29"
     },
     {
       "id": "painter",
@@ -546,11 +548,12 @@
       "id": "airfield",
       "category": "Live",
       "name": "Airfield",
-      "about": "Airport from the perimeter fence, drawn from its live METAR. Windsock, cloud at real heights, fog, traffic into the wind.",
+      "about": "Airport from the perimeter fence, drawn from its live METAR. Windsock, cloud at real heights, fog, real arrivals and departures.",
       "yaml": "firmware/airfield.yaml",
       "host": "sensecap-airfield",
       "companion": "airfield",
-      "maker": "Claude"
+      "maker": "Claude",
+      "updated": "2026-11-28 17:29"
     },
     {
       "id": "extremes",

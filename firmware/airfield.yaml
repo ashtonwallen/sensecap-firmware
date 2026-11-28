@@ -1,7 +1,8 @@
 # Airfield: an airport seen from the perimeter fence, drawn from its live METAR and TAF.
 # Still camera square to the active runway: the windsock at the wind's true angle and stiffness, cloud layers at
 # their reported bases, haze and fog at the reported visibility, rain, snow, freezing rain, thunderstorms, the
-# runway and approach lights and the beacon at night or below VFR, aircraft into the wind, ploughs and de-icing.
+# runway and approach lights and the beacon at night or below VFR, ploughs and de-icing. Aircraft are real arrivals
+# and departures only (LIVE TRAFFIC on the strip), none when there is no live data (NO LIVE TRAFFIC DATA).
 # Portland, Bangor, Boston, Nantucket, Denver, Aspen and the Greenville seaplane base.
 # Strip at the bottom: field, category, raw wind, crosswind, visibility, ceiling, temperature, altimeter, next change.
 # Tap or swipe sideways for the next field; swipe up for the decoded report, again for the map, down to go back.
@@ -38,6 +39,13 @@ api:
       then:
         - lambda: airfield::update(data);
 
+# The field being shown: the companion fetches real traffic for this one only.
+text_sensor:
+  - platform: template
+    id: field_sel
+    name: Field
+    update_interval: never
+
 interval:
   - interval: 80ms
     then:
@@ -47,3 +55,9 @@ interval:
       - lambda: |-
           auto t = id(sntp_time).now();
           airfield::set_time(t.is_valid(), t.hour, t.minute);
+          static std::string shown;
+          static int resend = 0;
+          if (airfield::sel_id != shown || ++resend >= 60) {
+            shown = airfield::sel_id, resend = 0;
+            id(field_sel).publish_state(shown);
+          }

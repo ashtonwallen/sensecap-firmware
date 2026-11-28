@@ -471,7 +471,7 @@
         ],
         [
           "SHEEPDOG",
-          "A collie keeps the flock gathered and beds down with it at night. Tap whistles; a tap right on a sheep whistles longer."
+          "A collie works the flock in an endless round: strays walk off, something startles the sheep, he runs out wide, gathers them and drives them to fresh grass, lies down a few seconds, then again. Beds down with them at night. Tap startles the sheep away from your finger."
         ],
         [
           "TRAFFIC",
@@ -1164,6 +1164,14 @@
         [
           "Result banner",
           "Shows the score and reason when the game ends."
+        ],
+        [
+          "Green arrow",
+          "The last move, from the square the piece left to where it landed."
+        ],
+        [
+          "LIVE / REPLAY tag",
+          "Classics is replays of historical games; every other channel is a live Lichess TV game. A live channel drops to replays briefly if Lichess can't be reached."
         ]
       ]
     },
@@ -1878,7 +1886,7 @@
         ],
         [
           "Camps",
-          "They camp at night, 22:00 to 07:00 by the real clock."
+          "They camp once a night after 22:00 by the real clock: a 45 second montage of watches and campfire talk, then a new day, and on they go."
         ],
         [
           "Temperaments",
@@ -3199,7 +3207,7 @@
         ],
         [
           "Aircraft",
-          "Invented traffic landing into the wind; none fly below minimums. At Portland a real arrival seen by the plane service plays with its callsign."
+          "Real arrivals and departures only: Portland from the plane service, other fields from adsb.fi for the field on screen. Callsign, type and runway show on the strip."
         ],
         [
           "Ploughs and de-icing truck",
@@ -3208,6 +3216,10 @@
         [
           "Greenville",
           "Wind and temperature are from Greenville; sky and visibility are borrowed from Millinocket, the forecast from Bangor."
+        ],
+        [
+          "LIVE TRAFFIC tab",
+          "Green when real traffic data is arriving; NO LIVE TRAFFIC DATA in orange means no aircraft are shown rather than invented ones."
         ]
       ]
     },

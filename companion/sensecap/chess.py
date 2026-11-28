@@ -309,7 +309,13 @@ class Feeder:
         label = ""
         if lm:
             try:
-                label = move_label(board, chess.Move.from_uci(lm))
+                mv = chess.Move.from_uci(lm)
+                label = move_label(board, mv)
+                if board.is_castling(mv):
+                    # Lichess may give castling as king-takes-rook; the screen draws the king's own move.
+                    file = 6 if board.is_kingside_castling(mv) else 2
+                    lm = chess.square_name(mv.from_square) + chess.square_name(
+                        chess.square(file, chess.square_rank(mv.from_square)))
             except ValueError:
                 label = lm
         s.pos = (after.board_fen(), lm[:4] or "-", label, check_square(after))

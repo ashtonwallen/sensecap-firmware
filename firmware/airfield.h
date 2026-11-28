@@ -6,10 +6,12 @@
 // and thunderclouds built up tall. Visibility is real haze: everything fades at its own distance, so a quarter
 // mile of fog takes the hangars, then the runway lights. Rain, snow, freezing rain that glazes the fence, and
 // lightning. Runway edge and approach lights and the green and white beacon come on at night or below VFR.
-// Aircraft land and take off into the wind on the active runway at each field's own pace, crabbed in a crosswind,
-// going around in gusts; none below minimums. They are invented, except that at Portland a real arrival or
-// departure heard by the PC's plane service plays as it happens, with its callsign on the strip. Ploughs and a de-icing truck work when it is freezing with
-// precipitation; a fuel truck does its rounds. Portland, Bangor, Boston (harbour and skyline), Nantucket, Denver
+// Aircraft are real and only real: each arrival or departure the PC companion sees at the field being shown (the
+// local plane service at Portland, adsb.fi open data everywhere else) plays as it happens on the runway it is
+// using, crabbed in a crosswind, with its callsign, type and runway on the strip. The tab on the strip says
+// LIVE TRAFFIC while that data is coming in and NO LIVE TRAFFIC DATA when it is not; then no aircraft are shown.
+// Nothing is invented. Ploughs and a de-icing truck work when it is freezing with precipitation; a fuel truck
+// does its rounds (those are simulated from the weather). Portland, Bangor, Boston (harbour and skyline), Nantucket, Denver
 // (the Front Range), Aspen (one way in, the other way out) and the Greenville seaplane base on Moosehead Lake.
 // Strip: field and flight category, raw wind and the crosswind on the active runway, visibility and ceiling,
 // temperature and dew point, altimeter, the TAF's next change in plain words.
@@ -26,7 +28,7 @@
 //   cl   id cover:base_ft:type,...
 //   tl   id observed24 forecast24
 //   dl   id kind text
-//   ev   id kind callsign
+//   ev   id kind(A|D) callsign type shape(J|R|B|P or empty) runway
 #pragma once
 
 #define PX_W 240
@@ -80,7 +82,7 @@ struct Field {
 inline std::vector<Field> fields;
 inline std::string sel_id = "pwm";
 inline float moon_phase = 0.5f;
-inline uint32_t rx_ms = 0;
+inline uint32_t rx_ms = 0, sel_ms = 0;   // last message; when the shown field last changed
 inline bool clock_ok = false;
 inline int clock_h = 0, clock_m = 0;
 inline int view = 0;  // 0 airfield, 1 report, 2 map
@@ -563,9 +565,13 @@ struct Craft {
   char call[10] = "";
 };
 inline Craft craft;
-inline float next_in = 6, call_t = 0;
-inline char call_text[24] = "";
-inline char pend_kind = 0, pend_call[10] = "";
+inline float call_t = 0;
+inline char call_text[48] = "";
+struct Pending {
+  char kind, shape, call[10], type[6], rwy[10];
+};
+inline Pending pend[4];   // real movements waiting for the runway
+inline int npend = 0;
 inline bool act_fog = true;   // false while drawing parked aircraft into the scene
 
 inline void aput(int x, int y, uint32_t hex, float d, bool lampc = false) {
@@ -878,7 +884,8 @@ inline void puff(float x, float y, float vx, float vy, float life, uint16_t c) {
 }
 inline int surface_y() { return look.kind == 'G' ? 141 : RWC; }
 
-inline void new_movement(bool arrival, const char *call) {
+inline void new_movement(const Pending &m) {
+  bool arrival = m.kind == 'A';
   Look &L = look;
   Craft &c = craft;
   c = Craft();
@@ -894,7 +901,8 @@ inline void new_movement(bool arrival, const char *call) {
     case 'B': c.type = r < 40 ? JET : r < 80 ? RJ : PROP; break;
     default: c.type = r < 25 ? JET : r < 75 ? RJ : r < 90 ? PROP : BIZ;
   }
-  if (call && *call) snprintf(c.call, sizeof c.call, "%s", call), c.real = true;
+  if (L.kind != 'G' && m.shape) c.type = m.shape == 'J' ? JET : m.shape == 'R' ? RJ : m.shape == 'B' ? BIZ : m.shape == 'P' ? PROP : c.type;
+  snprintf(c.call, sizeof c.call, "%s", m.call), c.real = true;
   bool water = L.kind == 'G';
   if (arrival) {
     c.dir = L.dir, c.phase = 1;
@@ -906,7 +914,9 @@ inline void new_movement(bool arrival, const char *call) {
     c.x = L.oneway || water ? 120 - c.dir * 150 : thr_x() + c.dir * 16;
     if (L.oneway || water) c.phase = 5;
   }
-  if (c.real) snprintf(call_text, sizeof call_text, "%s %s", c.call, arrival ? "LANDING" : "DEPARTING"), call_t = 40;
+  snprintf(call_text, sizeof call_text, "%s%s%s%s%s%s%s", m.call, *m.call ? " " : "", m.type, *m.type ? " " : "",
+           arrival ? "LANDING" : "DEPARTING", *m.rwy ? " " : "", m.rwy);
+  call_t = 40;
 }
 
 inline void step_traffic(float dt) {
@@ -914,20 +924,12 @@ inline void step_traffic(float dt) {
   Craft &c = craft;
   Field *p = selected();
   bool water = L.kind == 'G';
-  if (c.phase == 0 && pend_kind) {            // a real aircraft was reported while the runway was busy
-    new_movement(pend_kind == 'A', pend_call);
-    pend_kind = 0;
-    return;
-  }
-  if (c.phase == 0) {
-    if (L.below || !p || (water && L.cat != 'V' && L.cat != 'M')) return;
-    next_in -= dt;
-    if (next_in > 0) return;
-    float pace = L.kind == 'S' ? 24 : L.kind == 'D' ? 20 : L.kind == 'N' ? 46 : L.kind == 'A' ? 44 : L.kind == 'G' ? 70 : L.kind == 'B' ? 75 : 50;
-    if (L.cat == 'I' || L.cat == 'L') pace *= 1.6f;
-    if (L.night) pace *= 1.5f;
-    next_in = pace * px::frange(0.6f, 1.5f);
-    new_movement(px::frand() < 0.52f, nullptr);
+  if (c.phase == 0) {                         // only real aircraft: the next one the companion reported, if any
+    if (!npend || !p) return;
+    Pending m = pend[0];
+    for (int k = 1; k < npend; k++) pend[k - 1] = pend[k];
+    npend--;
+    new_movement(m);
     return;
   }
   float td = water ? 120 - c.dir * 30 : thr_x() + c.dir * 44;
@@ -1149,7 +1151,7 @@ inline void draw_vehicles(float dt) {
   px::put(px0 + 6, GY - 12, col(0xE8782A, D_APRON)), px::put(px0 + 5, GY - 12, col(0xE8782A, D_APRON));
   if (px::frand() < 0.8f) puff(px0 + 5, GY - 10, px::frange(-5, 5) + L.fx * 4, px::frange(2, 9), 0.9f, col(0xF0A070, D_APRON));
   // ploughs work the runway between movements
-  if (craft.phase != 0 || (!L.below && next_in < 9 && plow_x < -50)) {
+  if (craft.phase != 0 || (npend > 0 && plow_x < -50)) {
     if (plow_x > -50) plow_x += plow_dir * 30 * dt;          // clear off for the traffic
     if (plow_x < -30 || plow_x > W + 30) plow_x = -99;
     else vehicle((int) plow_x, RWC + 1, 0xE8B020, 0xD8A020, D_RWY, plow_dir, true);
@@ -1364,6 +1366,16 @@ inline void draw_strip(Field *p) {
     px::text(right, y, b, faint);
     right -= 6;
   }
+  // whether the aircraft are real: a tab on the strip's top edge
+  bool live = p->live && esphome::millis() - p->rx < 150000;
+  if (live || esphome::millis() - sel_ms > 15000) {
+    const char *tag = live ? "LIVE TRAFFIC" : "NO LIVE TRAFFIC DATA";
+    int tw = px::text_width(tag);
+    px::rect(0, SH - 10, tw + 6, 10, px::hex(0x0A141E));
+    px::hline(0, SH - 10, tw + 6, px::hex(0x22364A));
+    px::vline(tw + 6, SH - 10, 10, px::hex(0x22364A));
+    px::text(3, SH - 8, tag, live ? px::hex(0x7FD88F) : px::hex(0xFF8A6A));
+  }
   if (call_t > 0) fit(3, y, call_text, px::hex(0x8FD8FF), right);
   else if (p->below) fit(3, y, "BELOW MINIMUMS", px::hex(0xE55AE0), right);
   else fit(3, y, p->change.c_str(), amber, right);
@@ -1521,8 +1533,8 @@ inline void select_changed() {
   update_look();
   for (auto &f : drops) f.sp = 0;
   for (auto &c : puffs) c.life = 0;
-  craft.phase = 0, plow_x = -99, call_t = 0, pend_kind = 0;
-  next_in = px::frange(3, 9);
+  craft.phase = 0, plow_x = -99, call_t = 0, npend = 0;
+  sel_ms = esphome::millis();
   build_now();
 }
 inline void update(const std::string &data) {
@@ -1568,7 +1580,13 @@ inline void update(const std::string &data) {
       Field *p = find(f[1]);
       if (p && p->ndl < 16) p->dk[p->ndl] = f[2].empty() ? 'o' : f[2][0], p->dl[p->ndl++] = f[3];
     } else if (n >= 3 && f[0] == "ev") {
-      if (f[1] == sel_id && !f[2].empty()) pend_kind = f[2][0], snprintf(pend_call, sizeof pend_call, "%s", n > 3 ? f[3].c_str() : "");
+      if (f[1] == sel_id && !f[2].empty() && npend < 4) {
+        Pending &m = pend[npend++];
+        m.kind = f[2][0], m.shape = n > 5 && !f[5].empty() ? f[5][0] : 0;
+        snprintf(m.call, sizeof m.call, "%s", n > 3 ? f[3].c_str() : "");
+        snprintf(m.type, sizeof m.type, "%s", n > 4 ? f[4].c_str() : "");
+        snprintf(m.rwy, sizeof m.rwy, "%s", n > 6 ? f[6].c_str() : "");
+      }
     }
   }
   if (!got) return;

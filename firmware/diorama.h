@@ -9,7 +9,10 @@
 //   Starlings  a murmuration, each bird following its seven nearest; a hawk hunts it; at night they roost
 //              and something stirs them up every few minutes;
 //              tap sends the hawk diving.
-//   Sheepdog   a collie keeps the flock gathered on open pasture, moves it on now and then, beds down with it at night; tap whistles.
+//   Sheepdog   a collie works a flock on open pasture in an endless round: the sheep graze apart and strays walk off,
+//              something startles them, he runs out wide round the far side, gathers them, drives them to fresh
+//              grass, lies down for a few seconds, and it starts again; beds down with them at night; tap startles
+//              the sheep away from your finger.
 //   Traffic    a ring road where phantom jams form by themselves; busier at rush hour; tap brakes a car.
 //   Penguins   an emperor huddle in a blizzard, churning as the cold edge pushes in; tap sends a gust.
 //   Intersection  signals, mixed traffic, left turns yielding, crowds on the crosswalks; tap: crossing button.
@@ -2303,16 +2306,19 @@ inline void draw() {
 }  // namespace flock
 
 // =====================================================================================
-// Sheepdog: a collie gathers the flock and drives it into the pen; seen from above
+// Sheepdog: a collie gathers the flock and drives it on to fresh grass, over and over; seen from above
 // =====================================================================================
 namespace sheep {
 static const int NS = 24, TG = 40;  // sheep, grass tiles per side (4 px each)
-static const float SPREAD = 46;     // furthest sheep this far from the flock centre: go and gather
+static const float SPREAD = 46;     // furthest sheep closer than this: together enough to go straight behind them for the drive
+static const float GO_SPREAD = 36;  // furthest sheep this far from the flock centre: the dog gets up
+static const int WATCH_MIN = 80, WATCH_MAX = 200;  // frames the dog lies watching (4 to 10 seconds)
 static const float TIGHT = 5 + 2.2f * 4.9f;  // a gathered flock fits inside this (5 + 2.2 * sqrt(NS))
 // Left alone the flock comes apart: a lead ewe walks off with a loose line behind her, a few bold
 // ones wander away on their own, lambs bounce and chase, the rest graze outward to fresh grass.
-// Every couple of minutes something breaks them up: a hare, a crow, a falling branch, a gust,
-// or a few going off to the pond or into the shade. Then the dog has work to do.
+// A few strays set off across the field the moment the dog lies down, and most times something
+// startles the rest: a hare, a crow, a falling branch, a gust, or a few going off to the pond or
+// into the shade. Within seconds the dog has work to do again.
 enum { EWE, BOLD, LEAD, LAMB };
 struct Sheep {
   float x, y, vx, vy, gx, gy;
@@ -2328,8 +2334,6 @@ inline float gust_x = 0, gust_y = 0, branch_x = 0, branch_y = 0, crow_tx = 0, cr
 static const int TREES[][3] = {{20, 30, 9}, {66, 148, 8}, {148, 128, 10}};
 inline float dogx = 80, dogy = 150, dogvx = 0, dogvy = 0;
 inline int8_t dog_face = 3;
-inline int whistle = 0, whistle_sheep = -1;
-inline float wx = 0, wy = 0;
 inline float lie_x = 80, lie_y = 150;  // where the dog drops to watch (or sleep)
 inline float out_a = 0;                // bearing from the flock centre where the outrun ends
 inline float drive_x = 80, drive_y = 60;
@@ -2339,7 +2343,8 @@ inline uint8_t *block = nullptr;
 inline uint8_t grass[TG * TG], grass_q[TG * TG];
 inline uint16_t *tex = nullptr, *bg = nullptr;
 enum { WATCH, OUTRUN, GATHER, DRIVE, BED };
-inline int phase = WATCH, phase_t = 0, since_drive = 0;
+inline int phase = WATCH, phase_t = 0;
+inline int stray = -1, stray_t = 0;  // the sheep the dog is fetching, and for how long
 
 inline bool blocked(int x, int y) {
   if (x < 6 || y < 6 || x > W - 7 || y > H - 7) return true;  // the dog can always get round a sheep
@@ -2419,7 +2424,7 @@ inline void new_goal(Sheep &s) {
       return;
     }
   }
-  float rmin = 3, rmax = 18, out = 3;
+  float rmin = 5, rmax = 26, out = 3;
   if (s.kind == LEAD) rmin = 16, rmax = 36, out = 1;
   if (s.kind == BOLD && rnd() % 3 == 0) rmin = 25, rmax = 55, out = 0;  // off on its own
   int bl = -1;
@@ -2535,12 +2540,23 @@ inline void lie_down(float gx, float gy, float fard, bool bed) {  // stop and wa
   float r = bed ? TIGHT + 5 : std::max(d, fard + 8);  // drop on the spot unless right on top of them
   lie_x = std::clamp(gx + dx / d * r, 6.0f, W - 7.0f), lie_y = std::clamp(gy + dy / d * r, 6.0f, H - 7.0f);
   phase = bed ? BED : WATCH, phase_t = 0;
-  for (auto &s : sh) s.pause = bed ? s.pause : rnd() % 200, new_goal(s);  // left alone: off they go
+  for (auto &s : sh) s.pause = bed ? s.pause : rnd() % 40, new_goal(s);  // left alone: off they go
+  if (bed) return;
+  int n = 3 + rnd() % 3;  // strays: a few walk straight off across the field
+  for (int k = 0; k < n; k++) {
+    Sheep &s = sh[rnd() % NS];
+    if (s.kind == LAMB) continue;
+    float a = frand() * 6.2832f, r = frange(45, 75);
+    int x = (int) std::clamp(gx + cosf(a) * r, 10.0f, W - 11.0f), y = (int) std::clamp(gy + sinf(a) * r, 10.0f, H - 11.0f);
+    if (!grassy((y / 4) * TG + x / 4)) continue;
+    s.gx = x, s.gy = y, s.trip = 1, s.pause = 0, s.lying = 0;
+  }
+  event_t = rnd() % 5 ? 30 + rnd() % 60 : 100000;  // most times something startles them soon after
 }
 
 inline void init() {
   if (!tex) build();
-  phase = WATCH, phase_t = 500, since_drive = 0, drive_due = spot_set = false, whistle = 0;
+  phase = WATCH, phase_t = 500, drive_due = spot_set = false, stray = -1;
   for (int i = 0; i < NS; i++) {
     Sheep &s = sh[i];
     s = {};
@@ -2559,16 +2575,13 @@ inline void init() {
 }
 
 inline void tap(int x, int y) {
-  whistle_sheep = -1;
-  for (int i = 0; i < NS; i++)
-    if (fabsf(sh[i].x - x) < 6 && fabsf(sh[i].y - y) < 6) whistle_sheep = i;
-  wx = x, wy = y, whistle = whistle_sheep >= 0 ? 140 : 100;
+  spook(x, y, 40, 25);  // they bolt away from the finger; the dog is up as soon as they have spread
+  if (phase == WATCH) phase_t = std::max(phase_t, WATCH_MIN);
 }
 
 inline void step() {
   bool dark = night();
-  phase_t++, since_drive++;
-  if (since_drive > 4200) drive_due = true;  // every three and a half minutes or so, move them on
+  phase_t++;
   // the flock: centre, furthest sheep, anyone near the edge
   float gx = 0, gy = 0, fard = 0;
   int fi = 0;
@@ -2585,24 +2598,25 @@ inline void step() {
   }
   float fa = atan2f(sh[fi].y - gy, sh[fi].x - gx);
   // the routine: watch, outrun, gather (and sometimes drive), watch again; bed down at night
-  if (whistle == 0) {
-    if (phase == WATCH && ((dark && phase_t > 60) || (phase_t > 1800 && (fard > SPREAD || edge || drive_due)))) {
-      if (drive_due && !dark && fard < SPREAD && !edge) {  // already together: go round behind them for the drive
+  {
+    if (phase == WATCH && ((dark && phase_t > 60) || (phase_t > WATCH_MIN && (fard > GO_SPREAD || edge)) || phase_t > WATCH_MAX)) {
+      drive_due = !dark;  // every round ends with a move to fresh grass
+      if (drive_due && fard < SPREAD && !edge) {  // already together: go round behind them for the drive
         pick_spot(gx, gy);
         fa = atan2f(gy - drive_y, gx - drive_x);
       }
       phase = OUTRUN, phase_t = 0, out_a = fa;
-    } else if (phase == OUTRUN && phase_t > 1500) {
+    } else if (phase == OUTRUN && phase_t > 400) {
       phase = GATHER, phase_t = 0;
-    } else if (phase == GATHER && (fard < TIGHT || (phase_t > 600 && fard < TIGHT + 8) || phase_t > 3000)) {
+    } else if (phase == GATHER && (fard < TIGHT || (phase_t > 200 && fard < TIGHT + 8) || phase_t > 500)) {
       bool at_edge = gx < 36 || gy < 36 || gx > W - 37 || gy > H - 37;
       if (dark) lie_down(gx, gy, fard, true);
       else if (drive_due || at_edge) {
         if (!spot_set) pick_spot(gx, gy);
         phase = DRIVE, phase_t = 0;
       } else lie_down(gx, gy, fard, false);
-    } else if (phase == DRIVE && (hypotf(gx - drive_x, gy - drive_y) < 8 || phase_t > 3000)) {
-      drive_due = spot_set = false, since_drive = 0;
+    } else if (phase == DRIVE && (hypotf(gx - drive_x, gy - drive_y) < 8 || phase_t > 600)) {
+      drive_due = spot_set = false;
       lie_down(gx, gy, fard, dark);
     } else if (phase == BED && !dark) {
       phase = WATCH, phase_t = 0;
@@ -2611,26 +2625,13 @@ inline void step() {
       phase = OUTRUN, phase_t = 0, out_a = fa;  // scattered in the night: fetch them again
     }
   }
-  // now and then something breaks the flock up while the dog is lying watching
-  if (phase == WATCH && !dark && whistle == 0 && !hare.on && !crow.on && --event_t <= 0)
-    start_event(), event_t = 1800 + rnd() % 2400;
+  // something breaks the flock up while the dog is lying watching (once a watch)
+  if (phase == WATCH && !dark && --event_t <= 0 && !hare.on && !crow.on) start_event(), event_t = 100000;
   critters();
   // the dog
   float tx = lie_x, ty = lie_y, sp = 0.8f;
   bool resting = phase == WATCH || phase == BED;
-  if (whistle > 0) {
-    whistle--;
-    resting = false, sp = 1.6f;
-    if (whistle_sheep >= 0) {  // round behind that sheep, to bring it back to the others
-      Sheep &s = sh[whistle_sheep];
-      float dx = s.x - gx, dy = s.y - gy, d = hypotf(dx, dy) + 0.01f;
-      tx = s.x + dx / d * 7, ty = s.y + dy / d * 7;
-    } else tx = wx, ty = wy;
-    if (whistle == 0) {  // drop where he is
-      lie_x = dogx, lie_y = dogy;
-      if (phase == WATCH) phase_t = std::max(phase_t, 400);
-    }
-  } else if (phase == OUTRUN) {  // wide round the flock to the far side
+  if (phase == OUTRUN) {  // wide round the flock to the far side
     float r = std::max(fard + 22, TIGHT + 24);
     float da = atan2f(dogy - gy, dogx - gx), diff = out_a - da;
     diff = atan2f(sinf(diff), cosf(diff));
@@ -2638,15 +2639,28 @@ inline void step() {
     float a = da + std::clamp(diff, -0.7f, 0.7f);
     tx = gx + cosf(a) * r, ty = gy + sinf(a) * r, sp = 1.7f;
   }
-  if (whistle == 0 && (phase == GATHER || phase == DRIVE)) {
+  if (phase == GATHER || phase == DRIVE) {
     sp = 1.4f;
-    if (fard > (phase == DRIVE ? TIGHT + 6 : TIGHT)) {  // collect the stray
-      Sheep &s = sh[fi];
-      tx = s.x + (s.x - gx) / fard * 8, ty = s.y + (s.y - gy) / fard * 8;
-    } else if (phase == DRIVE) {  // walk on behind them
+    float lim = phase == DRIVE ? TIGHT + 6 : TIGHT;
+    if (fard > lim) {  // collect the strays: the one nearest him first, and stay with it until it is in
+      if (stray < 0 || ++stray_t > 160 || hypotf(sh[stray].x - gx, sh[stray].y - gy) < lim) {
+        float best = 1e9f;
+        stray = fi, stray_t = 0;
+        for (int i = 0; i < NS; i++) {
+          float d = hypotf(sh[i].x - dogx, sh[i].y - dogy);
+          if (hypotf(sh[i].x - gx, sh[i].y - gy) > lim && d < best) best = d, stray = i;
+        }
+      }
+      Sheep &s = sh[stray];
+      // behind it, working from side to side: that also walks it round the pond or a tree
+      float a = atan2f(s.y - gy, s.x - gx) + sinf(stray_t * 0.12f) * 0.5f;
+      tx = s.x + cosf(a) * 8, ty = s.y + sinf(a) * 8;
+    } else if (phase == DRIVE) {  // walk on behind them, flanking from side to side
       float dx = gx - drive_x, dy = gy - drive_y, d = hypotf(dx, dy) + 0.01f;
-      tx = gx + dx / d * (TIGHT + 9), ty = gy + dy / d * (TIGHT + 9), sp = 0.9f;
-    } else tx = dogx, ty = dogy;
+      float w = sinf(phase_t * 0.11f) * 13;
+      tx = gx + dx / d * (TIGHT + 6) - dy / d * w, ty = gy + dy / d * (TIGHT + 6) + dx / d * w, sp = 1.1f;
+      stray = -1;
+    } else tx = dogx, ty = dogy, stray = -1;
     float nearest = 1e9f;
     for (auto &s : sh) nearest = std::min(nearest, hypotf(s.x - dogx, s.y - dogy));
     if (nearest < 10) sp = 0.6f;
@@ -2663,13 +2677,13 @@ inline void step() {
   } else dogvx *= 0.5f, dogvy *= 0.5f;
   dogx += dogvx, dogy += dogvy;
   if (fabsf(dogvx) + fabsf(dogvy) > 0.1f) dog_face = fabsf(dogvx) > fabsf(dogvy) ? (dogvx > 0 ? 0 : 2) : (dogvy > 0 ? 1 : 3);
-  else if (phase == WATCH && whistle == 0) {  // lying down, eyes on the flock
+  else if (phase == WATCH) {  // lying down, eyes on the flock
     float fx = gx - dogx, fy = gy - dogy;
     dog_face = fabsf(fx) > fabsf(fy) ? (fx > 0 ? 0 : 2) : (fy > 0 ? 1 : 3);
   }
   bool dog_still = resting && dd < 2;
   // sheep: keep off the dog, bunch up when pressed, graze and drift apart when left alone
-  bool calm = phase == WATCH && whistle == 0;
+  bool calm = phase == WATCH;
   for (int i = 0; i < NS; i++) {
     Sheep &s = sh[i];
     float fx = 0, fy = 0;
@@ -2727,7 +2741,7 @@ inline void step() {
         fx += gdx / gd * pull, fy += gdy / gd * pull;
         if (s.kind == LAMB) vmax = 0.4f;
         if (gd < 2 || (!s.trip && rnd() % 400 == 0)) {
-          int stay = s.trip ? 700 + rnd() % 900 : (calm ? 120 + rnd() % 300 : 20 + rnd() % 60);
+          int stay = s.trip ? 700 + rnd() % 900 : (calm ? 50 + rnd() % 120 : 20 + rnd() % 60);
           if (s.kind == LAMB) stay = 30 + rnd() % 90;
           s.trip = 0, s.pause = stay, new_goal(s);
         }
@@ -2801,7 +2815,7 @@ inline void draw() {
   {
     int x = (int) dogx, y = (int) dogy, f = dog_face;
     uint16_t blk = rgb(22, 22, 26), wht = rgb(236, 236, 230);
-    bool still = whistle == 0 && hypotf(dogvx, dogvy) < 0.1f;
+    bool still = hypotf(dogvx, dogvy) < 0.1f;
     if (still && phase == BED) {  // curled up asleep
       rect(x, y, 2, 2, blk), put(x + 1, y + 1, wht);
     } else if (still && phase == WATCH) {  // clapped down, head up, ears pricked

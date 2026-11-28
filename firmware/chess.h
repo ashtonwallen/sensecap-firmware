@@ -1,9 +1,12 @@
 // Chess: Lichess TV on the desk. The board is big pixel-art pieces, with the last move, check,
 // clocks, material and a result banner. Between live games or offline it replays historical games.
+// An arrow over the board shows the last move (origin centre to destination centre, knights as an L).
+// A LIVE / REPLAY tag above the channel name says whether the game is being played right now.
 //
 // The PC companion (companion/sensecap/chess.py) sends the whole state through the API action
 // set_chess, one tab-separated line per item:
 //   label    channel_key  heading  sub              ("blitz", "BLITZ", "Lichess TV")
+//            channel_key "classics" = a replayed historical game, anything else = a live game
 //   players  wname  wtitle  wsub  bname  btitle  bsub   (sub = rating or year, may be empty)
 //   flip     0|1                                    (1 = black at the bottom)
 //   pos      fen_board  last_move_uci|-  move_text  check_square|-
@@ -27,7 +30,8 @@ namespace chess {
 static const uint32_t BG = 0x16151A, BAR = 0x1E1D24, INK = 0xF2EFE8, DIM = 0xA3A1AB, FAINT = 0x66646E,
                       LIGHT = 0xEAD9B8, DARK = 0xB08763, LM_LIGHT = 0xD6D27A, LM_DARK = 0xB4A845,
                       CHECK = 0xE0574A, TITLE = 0xE8A33D, CLOCK_ON = 0xEDEBE4, CLOCK_OFF = 0x2A2932,
-                      LOW = 0xD9493C;
+                      LOW = 0xD9493C, ARROW = 0x1F7A2E, LIVE_C = 0x6FCF7F;
+static const int ARROW_W = 12, ARROW_HEAD_L = 22, ARROW_HEAD_W = 15, ARROW_OPA = 150;
 static const int SQ = 48, BX = 0, BY = 48, SIDE_X = 384;
 
 struct Channel {
@@ -55,6 +59,7 @@ inline bool chan_dirty = true;  // publish the channel (boot and taps)
 inline char board[64];  // index 0 = a8, 63 = h1 (FEN order); '.' = empty
 inline bool flipped = false;
 inline int lm_from = -1, lm_to = -1, check_sq = -1;
+inline int game_kind = 0;  // 0 unknown, 1 live, 2 replay
 inline std::string move_text, label_head, label_sub, note, score, reason;
 inline std::string names[2], titles[2], subs[2];  // 0 white, 1 black
 inline float clock_s[2] = {-1, -1};
@@ -72,7 +77,7 @@ struct Bar {
   lv_obj_t *mat[9];
 };
 inline Bar bars[2];  // 0 top, 1 bottom
-inline lv_obj_t *head_l, *move_l, *sub_l, *note_l;
+inline lv_obj_t *head_l, *move_l, *sub_l, *note_l, *kind_l, *arrow_obj;
 
 inline lv_obj_t *box(lv_obj_t *parent, int x, int y, int w, int h, uint32_t color) {
   lv_obj_t *o = lv_obj_create(parent);
@@ -143,11 +148,62 @@ inline void next_channel(lv_event_t *e) {
   label_head = CHANNELS[chan].name;
   label_sub = "";
   note = "Switching...";
+  game_kind = 0;
   dirty = true;
 }
 
 // Display position of a FEN index.
 inline int display_pos(int fen_i) { return flipped ? 63 - fen_i : fen_i; }
+
+// Last-move arrow, drawn over the pieces and blended so they stay readable. The parts never
+// overlap, so the blend is even along the whole arrow.
+inline void arrow_line(lv_layer_t *layer, float x1, float y1, float x2, float y2) {
+  lv_draw_line_dsc_t d;
+  lv_draw_line_dsc_init(&d);
+  d.color = lv_color_hex(ARROW);
+  d.opa = ARROW_OPA;
+  d.width = ARROW_W;
+  d.p1.x = x1, d.p1.y = y1, d.p2.x = x2, d.p2.y = y2;
+  lv_draw_line(layer, &d);
+}
+
+inline void draw_arrow(lv_event_t *e) {
+  if (lm_from < 0 || lm_to < 0 || lm_from == lm_to) return;
+  int from = lm_from, to = lm_to;
+  // Castling sent as "king takes rook" leaves the target square empty: point at where the king went.
+  if (board[to] == '.' && from / 8 == to / 8) to = (to / 8) * 8 + (to % 8 > from % 8 ? 6 : 2);
+  if (from == to) return;
+  lv_layer_t *layer = lv_event_get_layer(e);
+  lv_area_t a;
+  lv_obj_get_coords((lv_obj_t *) lv_event_get_target(e), &a);
+  int pf = display_pos(from), pt = display_pos(to);
+  float ax = a.x1 + (pf % 8) * SQ + SQ / 2, ay = a.y1 + (pf / 8) * SQ + SQ / 2;
+  float bx = a.x1 + (pt % 8) * SQ + SQ / 2, by = a.y1 + (pt / 8) * SQ + SQ / 2;
+  int dc = abs(pt % 8 - pf % 8), dr = abs(pt / 8 - pf / 8);
+  float ux, uy;  // direction of the last leg
+  if ((dc == 1 && dr == 2) || (dc == 2 && dr == 1)) {
+    // knight: the long leg first, then turn
+    float cx = dr == 2 ? ax : bx, cy = dr == 2 ? by : ay;
+    float lx = cx > ax ? 1 : cx < ax ? -1 : 0, ly = cy > ay ? 1 : cy < ay ? -1 : 0;
+    ux = bx > cx ? 1 : bx < cx ? -1 : 0, uy = by > cy ? 1 : by < cy ? -1 : 0;
+    float h = ARROW_W / 2.0f;
+    arrow_line(layer, ax, ay, cx + lx * h, cy + ly * h);
+    arrow_line(layer, cx + ux * h, cy + uy * h, bx - ux * ARROW_HEAD_L, by - uy * ARROW_HEAD_L);
+  } else {
+    float len = sqrtf((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
+    ux = (bx - ax) / len, uy = (by - ay) / len;
+    arrow_line(layer, ax, ay, bx - ux * ARROW_HEAD_L, by - uy * ARROW_HEAD_L);
+  }
+  lv_draw_triangle_dsc_t t;
+  lv_draw_triangle_dsc_init(&t);
+  t.color = lv_color_hex(ARROW);
+  t.opa = ARROW_OPA;
+  float hx = bx - ux * ARROW_HEAD_L, hy = by - uy * ARROW_HEAD_L;
+  t.p[0].x = bx, t.p[0].y = by;
+  t.p[1].x = hx - uy * ARROW_HEAD_W, t.p[1].y = hy + ux * ARROW_HEAD_W;
+  t.p[2].x = hx + uy * ARROW_HEAD_W, t.p[2].y = hy - ux * ARROW_HEAD_W;
+  lv_draw_triangle(layer, &t);
+}
 
 inline void build_bar(Bar &b, int y) {
   lv_obj_t *scr = lv_screen_active();
@@ -186,6 +242,13 @@ inline void build(Fonts fonts, Images images) {
     lv_obj_set_pos(pieces[p], c * SQ, r * SQ);
     show(pieces[p], false);
   }
+  arrow_obj = lv_obj_create(board_obj);  // above the pieces, below the coordinates and the banner
+  lv_obj_remove_style_all(arrow_obj);
+  lv_obj_remove_flag(arrow_obj, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_remove_flag(arrow_obj, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_pos(arrow_obj, 0, 0);
+  lv_obj_set_size(arrow_obj, SQ * 8, SQ * 8);
+  lv_obj_add_event_cb(arrow_obj, draw_arrow, LV_EVENT_DRAW_MAIN, nullptr);
   for (int i = 0; i < 8; i++) {
     coords_file[i] = text(board_obj, F.coord, LIGHT, i * SQ + SQ - 9, 7 * SQ + SQ - 15);
     coords_rank[i] = text(board_obj, F.coord, LIGHT, 2, i * SQ + 1);
@@ -210,6 +273,7 @@ inline void build(Fonts fonts, Images images) {
     }
     bars[b].plus = text(scr, F.sub, DIM, SIDE_X + 8, 0, 80);
   }
+  kind_l = text(scr, F.sub, DIM, SIDE_X + 6, 162, 88);
   head_l = text(scr, F.sub, DIM, SIDE_X + 6, 182, 88);
   lv_label_set_long_mode(head_l, LV_LABEL_LONG_MODE_DOTS);
   move_l = text(scr, F.move, INK, SIDE_X + 6, 202, 90);
@@ -338,9 +402,13 @@ inline void render() {
     lv_obj_set_style_text_color(coords_file[i], lv_color_hex(i % 2 == 1 ? DARK : LIGHT), 0);
     lv_obj_set_style_text_color(coords_rank[i], lv_color_hex(i % 2 == 0 ? DARK : LIGHT), 0);
   }
+  lv_obj_invalidate(arrow_obj);
   render_players();
   render_material();
   render_clocks();
+
+  set_text(kind_l, game_kind == 1 ? "LIVE" : game_kind == 2 ? "REPLAY" : "");
+  lv_obj_set_style_text_color(kind_l, lv_color_hex(game_kind == 1 ? LIVE_C : TITLE), 0);
 
   set_text(head_l, label_head);
   set_text(move_l, move_text);
@@ -377,6 +445,7 @@ inline void update(const std::string &data) {
     const std::string &k = f[0];
     size_t n = f.size();
     if (k == "label" && n >= 4) {
+      game_kind = f[1] == "classics" ? 2 : 1;
       label_head = f[2];
       label_sub = f[3];
     } else if (k == "players" && n >= 7) {
@@ -420,6 +489,7 @@ inline void tick() {
 inline void second() {
   if (!waiting && received_ms && esphome::millis() - received_ms > 180000 && note != "PC companion is offline") {
     note = "PC companion is offline";
+    game_kind = 0;
     running = false;
     dirty = true;
   }

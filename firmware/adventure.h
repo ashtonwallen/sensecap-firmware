@@ -1,7 +1,8 @@
 // Idle adventure: a party of four delves a procedurally generated dungeon in real time.
 //   Side-view rooms, one at a time: the party walks in, searches, fights, loots and walks on.
 //   Fights are turn by turn (step forward, swing or cast, damage numbers). Heroes level up,
-//   buy potions and gear in town, camp at night (real clock, 22:00 to 07:00) and go deeper.
+//   buy potions and gear in town, camp once a night (after 22:00 by the real clock: a 45 second
+//   montage of watches and campfire talk, then a new day) and go deeper.
 //   Every fifth floor ends in a boss. Each hero has a class and a temperament: the coward
 //   sometimes flees a fight, the greedy one pockets loot, rivals argue, friends look out for
 //   each other. Fallen heroes are gone for good: a cairn, a stone in the town graveyard, then a
@@ -25,8 +26,11 @@ using namespace px;
 
 // ---- layout and pacing (20 frames a second) ------------------------------------------------
 static const int STRIP = 10, WALL_B = 96, FEET = 113, SCENE_B = 123;
-static const int TURN_LEN = 28, IMPACT = 11;
-static const float WALK = 0.32f;
+static const int TURN_LEN = 20, IMPACT = 8;
+static const float WALK = 1.0f;
+// Frames. A room is a few seconds of walking plus LOOK_MIN..LOOK_MIN+LOOK_VAR of searching.
+static const int LOOK_MIN = 140, LOOK_VAR = 110, EMPTY_MIN = 110, EMPTY_VAR = 50;
+static const int CAMP_LEN = 900, INN_LEN = 300;
 static const uint32_t HELP_COOLDOWN_MS = 120000;
 
 // ---- classes and temperaments ----------------------------------------------------------------
@@ -249,6 +253,7 @@ inline bool clock_ok = false;
 inline uint32_t frame_no = 0, last_save = 0, help_ready_at = 0, newest_at = 0;
 inline bool dirty = false;
 inline int camp_banter_at = -1;
+inline bool slept = false;  // tonight's camp or inn stay is done; cleared by day
 inline uint16_t *bg = nullptr;
 inline int bg_kind = -1;  // what bg holds: 0 room, 1 town day, 2 town night, 3 camp
 inline int torch_x[3], ntorch = 0, torch_y = 58;
@@ -1386,7 +1391,7 @@ inline void resolve_fight() {
   }
   if (wipe && alive_count()) jlog("THE SURVIVORS DRAG THEMSELVES OUT.");
   if (died) enter(ST_MOURN, 220);
-  else enter(ST_AFTER, 70);
+  else enter(ST_AFTER, 40);
 }
 
 // ---- small story beats ------------------------------------------------------------------------------
@@ -1601,7 +1606,7 @@ inline void go_camp() {
     h.face = h.x < 80 ? 1 : -1;
     k++;
   }
-  camp_banter_at = 3000 + rnd() % 30000;
+  camp_banter_at = 100 + rnd() % 100;
   jlog("CAMP ON FLOOR %d.", floor_no);
 }
 inline void leave_room() {
@@ -1631,7 +1636,7 @@ inline void leave_room() {
   } else {
     room_no++;
   }
-  if (night()) {
+  if (night() && !slept) {
     new_room();
     go_camp();
     return;
@@ -1642,7 +1647,7 @@ inline void leave_room() {
 inline void update_town() {
   st_t++;
   move_heroes(WALK);
-  if (night() && town_phase < 9) {
+  if (night() && !slept && town_phase < 9) {
     town_phase = 9;  // sleep at the inn
     for (auto &h : hero) h.tx = 50, h.pose = P_WALK;
     jlog("THE BAND SLEEPS AT THE INN.");
@@ -1650,7 +1655,7 @@ inline void update_town() {
   }
   switch (town_phase) {
     case 0:  // walking into town
-      if (st_t > 200) {
+      if (st_t > 80) {
         town_shop();
         town_phase = 1, st_t = 0;
         // a few heroes wander to the shop door and back
@@ -1659,10 +1664,10 @@ inline void update_town() {
       }
       break;
     case 1:  // shopping
-      if (st_t == 300)
+      if (st_t == 110)
         for (int i = 0; i < 4; i++)
           if (hero[i].r.alive) hero[i].tx = 30 + i * 16;
-      if (st_t > 500) {
+      if (st_t > 190) {
         town_phase = pending_memorial >= 0 ? 2 : 3;
         st_t = 0;
         if (town_phase == 2)
@@ -1671,10 +1676,10 @@ inline void update_town() {
       }
       break;
     case 2:  // memorial at the graveyard
-      if (st_t == 160)
+      if (st_t == 70)
         for (auto &h : hero)
           if (h.r.alive) h.pose = P_KNEEL, h.face = 1;
-      if (st_t > 600) {
+      if (st_t > 260) {
         for (auto &h : hero)
           if (h.r.alive && h.pose == P_KNEEL) h.pose = P_STAND;
         pending_memorial = -1;
@@ -1683,12 +1688,12 @@ inline void update_town() {
       break;
     case 3:  // recruits
       if (alive_count() < 4) {
-        if (recruit < 0 || (fabsf(hero[recruit].x - hero[recruit].tx) < 1 && st_t > 260)) {
+        if (recruit < 0 || (fabsf(hero[recruit].x - hero[recruit].tx) < 1 && st_t > 110)) {
           recruit = -1;
           town_recruit();
           st_t = 0;
         }
-      } else if (st_t > 260) {
+      } else if (st_t > 110) {
         recruit = -1;
         town_phase = 4, st_t = 0;
         for (auto &h : hero)
@@ -1696,7 +1701,7 @@ inline void update_town() {
       }
       break;
     case 4:  // to the dungeon gate
-      if (st_t > 260) {
+      if (st_t > 100) {
         int lv = 0, n = 0;
         for (auto &h : hero)
           if (h.r.alive) lv += h.r.lvl, n++;
@@ -1713,9 +1718,10 @@ inline void update_town() {
       }
       break;
     case 9:  // asleep at the inn
-      if (st_t > 200)
+      if (st_t > 70)
         for (auto &h : hero) h.pose = P_SLEEP, h.x = -40;  // inside
-      if (!night()) {
+      if (st_t > INN_LEN || !night()) {
+        slept = true;
         day++;
         jlog("DAY %d. THE BAND WAKES AT THE INN.", day);
         for (auto &h : hero)
@@ -1745,14 +1751,15 @@ inline void update() {
     if (p.life > 0) p.life--, p.x += p.vx, p.y += p.vy, p.vy += 0.12f, p.y = std::min(p.y, (float) FEET);
   if (proj.live && ++proj.t >= proj.dur) proj.live = false;
 
+  if (!night()) slept = false;
   switch (st) {
     case ST_TOWN: update_town(); break;
     case ST_WALKIN:
       st_t++;
       if (move_heroes(WALK)) {
-        enter(ST_LOOK, 600 + rnd() % 1000);
+        enter(ST_LOOK, LOOK_MIN + rnd() % LOOK_VAR);
         if (room_kind == R_FIGHT || room_kind == R_BOSS) st_len = 50;
-        if (room_kind == R_EMPTY) st_len += 300;
+        if (room_kind == R_EMPTY) st_len = EMPTY_MIN + rnd() % EMPTY_VAR;
       }
       break;
     case ST_LOOK: {
@@ -1763,8 +1770,8 @@ inline void update() {
       else if (room_kind == R_CHEST) {
         int g = find_trait(GREEDY);
         int who = g >= 0 ? g : find_cls(ROGUE) >= 0 ? find_cls(ROGUE) : other_alive(-1);
-        if (st_t == 40 && who >= 0) hero[who].tx = chest_x - 10;
-        if (st_t == 200 && !chest_open) {
+        if (st_t == 16 && who >= 0) hero[who].tx = chest_x - 10;
+        if (st_t == 70 && !chest_open) {
           chest_open = true;
           int g2 = (8 + 4 * floor_no) * frange(0.6f, 1.6f);
           const char *what = LOOT[rnd() % 10];
@@ -1780,8 +1787,8 @@ inline void update() {
           }
           pocket(g2, what);
         }
-        if (st_t == 320) place_formation(64, false);
-      } else if (room_kind == R_TRAP && st_t == 120) {
+        if (st_t == 120) place_formation(64, false);
+      } else if (room_kind == R_TRAP && st_t == 45) {
         int v = other_alive(-1), rg = find_cls(ROGUE);
         if (rg >= 0 && rnd() % 100 < 55) {
           jlog("%s DISARMS A TRAP.", N(rg));
@@ -1796,24 +1803,24 @@ inline void update() {
           float_text(hero[v].x - 3, FEET - 22, s, hex(0xff5040));
           if (rnd() % 2) jlog("%s STEPS ON A SPIKE TRAP.", N(v));
         }
-      } else if (room_kind == R_SHRINE && st_t == 160) {
+      } else if (room_kind == R_SHRINE && st_t == 60) {
         shrine_used = true;
         for (int i = 0; i < 4; i++)
           if (hero[i].r.alive) heal_hero(i, maxhp(hero[i].r) * 3 / 10);
         int gl = find_trait(GLOOMY);
         if (gl >= 0 && rnd() % 2) jlog("A SHRINE. %s REFUSES TO PRAY.", N(gl));
         else if (rnd() % 2) jlog("THE BAND RESTS AT A SHRINE.");
-      } else if ((room_kind == R_BANTER || room_kind == R_EMPTY) && st_t == 100) {
+      } else if ((room_kind == R_BANTER || room_kind == R_EMPTY) && st_t == 36) {
         if (room_kind == R_BANTER || rnd() % 3 == 0) banter();
         if (banter_a >= 0 && banter_b >= 0) {
           Hero &A = hero[banter_a], &B = hero[banter_b];
           float mid = (A.x + B.x) / 2;
           A.tx = mid - 6, B.tx = mid + 6;
         }
-      } else if (banter_a >= 0 && st_t > 140 && st_t < st_len - 40) {
+      } else if (banter_a >= 0 && st_t > 50 && st_t < st_len - 40) {
         Hero &A = hero[banter_a], &B = hero[banter_b];
         if (fabsf(A.x - A.tx) < 1 && fabsf(B.x - B.tx) < 1) A.face = B.x > A.x ? 1 : -1, B.face = -A.face;
-      } else if (room_kind == R_EMPTY && st_t == 160 && rnd() % 2) {
+      } else if (room_kind == R_EMPTY && st_t == 56 && rnd() % 2) {
         int w = other_alive(-1);
         if (w >= 0) hero[w].tx = 30 + rnd() % 100, set_icon(w, 4, 80);
       }
@@ -1886,7 +1893,7 @@ inline void update() {
             if (h.r.alive) h.tx = -30 - (64 - h.tx), h.pose = P_WALK;
           enter(ST_RETREAT);
         } else {
-          enter(ST_LOOK, 120);
+          enter(ST_LOOK, 50);
           room_kind = room_kind == R_BOSS ? R_STAIRS : R_EMPTY;
         }
       }
@@ -1918,14 +1925,14 @@ inline void update() {
       break;
     case ST_CAMP:
       st_t++;
-      if (st_t % 200 == 0)
+      if (st_t % 20 == 0)
         for (auto &h : hero)
           if (h.r.alive) h.r.hp = std::min(maxhp(h.r), h.r.hp + std::max(1, maxhp(h.r) / 40));
       if (st_t == camp_banter_at) {
         camp_beat();
-        camp_banter_at = st_t + 90000 + rnd() % 90000;  // a few beats a night
+        camp_banter_at = st_t + 240 + rnd() % 120;  // a few beats a night
       }
-      if (st_t % 6000 == 0) {  // change the watch every five minutes
+      if (st_t % 220 == 0) {  // change the watch
         int sitter = -1;
         for (int i = 0; i < 4; i++)
           if (hero[i].r.alive && hero[i].pose == P_SIT) sitter = i;
@@ -1940,7 +1947,8 @@ inline void update() {
         if (sitter >= 0) hero[sitter].pose = P_SLEEP;
         if (nx >= 0) hero[nx].pose = P_SIT;
       }
-      if (!night()) {
+      if (st_t >= CAMP_LEN || !night()) {
+        slept = true;
         day++;
         for (auto &h : hero)
           if (h.r.alive) h.r.hp = maxhp(h.r), h.pose = P_STAND;
@@ -1949,7 +1957,7 @@ inline void update() {
           for (auto &v : h.r.rel) v = v > 3 ? v - 3 : v < -3 ? v + 3 : v;
         rebuild_bg();
         place_formation(64, false);
-        enter(ST_LOOK, 300 + rnd() % 300);
+        enter(ST_LOOK, 80);
       }
       break;
   }

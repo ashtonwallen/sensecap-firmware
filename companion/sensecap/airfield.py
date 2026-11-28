@@ -4,18 +4,23 @@ Sources (all free, no key):
   aviationweather.gov data API   METAR (current and the last 25 hours) and TAF for each station (NOAA / NWS
                                  Aviation Weather Center, US Government, public domain). One METAR request every
                                  5 minutes and one TAF request every 15 for all stations together.
-  Local plane service            optional: SDR Multitool's always-on ADS-B service on this PC
-                                 (http://127.0.0.1:8074/data/aircraft.json, the same one planes.py reads). An
-                                 aircraft on short final or climbing out at Portland sends an `ev` line so the
-                                 screen plays that landing or take-off. Without it the traffic is invented.
+  Local plane service            Portland's real traffic: SDR Multitool's always-on ADS-B service on this PC
+                                 (http://127.0.0.1:8074/data/aircraft.json?net=1, the same one planes.py reads).
+  adsb.fi open data              real traffic everywhere else, and at Portland when the local service is not
+                                 answering (https://opendata.adsb.fi, community ADS-B receivers). Asked only for
+                                 the field on screen (the firmware's Field text sensor, or --field), one request
+                                 every 15 s; after a "slow down" answer it is left alone for two minutes.
+  An aircraft low on a runway's line, descending towards the field or climbing away from it, sends an `ev` line
+  so the screen plays that landing or take-off, and the scene turns to the runway it used. With no traffic data
+  for a field its `ap` line says live 0: the screen shows no aircraft and NO LIVE TRAFFIC DATA.
   Runway headings                true headings from OurAirports (public domain), copied into STATIONS below.
   Sun and moon                   computed here for each airfield.
 Greenville, Maine: the scene is the seaplane base on Moosehead Lake (52B, water lanes 14W/32W and 18W/36W). Its
 weather is KGNR, the automated station at Greenville Municipal (3B1) two miles away, which reports wind,
 temperature and pressure only; sky and visibility there are borrowed from Millinocket (KMLT) and the forecast
 from Bangor's TAF (KBGR), and the decoded page says so.
-What is invented: the aircraft (unless the plane service reports a real one at Portland), the trucks, and which
-way the camera faces (always square to the active runway, so the backdrop is the same whichever runway is in use).
+What is invented: the trucks, and which way the camera faces (always square to the active runway, so the
+backdrop is the same whichever runway is in use). No aircraft are invented.
 
 Each message to the `set_airfield` action is tab-separated lines (empty field = missing):
   sky  unix_time moon_phase(0 new .5 full)
@@ -27,10 +32,11 @@ Each message to the `set_airfield` action is tab-separated lines (empty field = 
   cl   id cover:base_ft:type,...    cloud layers, lowest first (cover FEW SCT BKN OVC VV; type TCU CB or empty)
   tl   id observed24 forecast24     one letter an hour (V M I L or -), oldest first / next hour first
   dl   id kind(o report, f forecast) text    the decoded page, in order
-  ev   id kind(A arrival, D departure) callsign     a real aircraft, sent as it happens
+  ev   id kind(A arrival, D departure) callsign type shape(J R B P or empty) runway
+                                    a real aircraft, sent as it happens
 One message carries the sky line, then one message per airfield.
 
-Run: uv run python -m sensecap.airfield [--host sensecap-airfield.local] [--print] [--once]
+Run: uv run python -m sensecap.airfield [--host sensecap-airfield.local] [--print] [--once] [--field bos]
      uv run python -m sensecap.airfield --make-map   (prints the map arrays for firmware/airfield_map.h)
 """
 import argparse
@@ -53,9 +59,23 @@ log = logging.getLogger("sensecap.airfield")
 
 UA = {"User-Agent": "sensecap-airfield/0.1"}
 AWC = "https://aviationweather.gov/api/data/"
-PLANESVC = "http://127.0.0.1:8074/data/aircraft.json"
+PLANESVC = "http://127.0.0.1:8074/data/aircraft.json?net=1"    # the PC's own plane service (Portland only)
+ADSBFI = "https://opendata.adsb.fi/api/v2/lat/{lat}/lon/{lon}/dist/{nm}"   # open data, no key
 CACHE = LOGS / "airfield_cache.json"
 METAR_EVERY, TAF_EVERY, SEND_EVERY, PLANES_EVERY = 300.0, 900.0, 60.0, 5.0
+# Real traffic. adsb.fi is asked only for the field on screen, one request every NET_EVERY seconds (its limit is one
+# a second), and left alone for NET_BACKOFF after it says to slow down. A field's traffic counts as live for
+# LIVE_FOR seconds after a good answer. The scene stays on the runway a real movement used for RWY_HOLD seconds;
+# while that runway has had a movement in the last RWY_QUIET seconds, movements on crossing runways are not shown.
+NET_EVERY, NET_BACKOFF, LIVE_FOR, RWY_HOLD, RWY_QUIET = 15.0, 120.0, 60.0, 1200.0, 180.0
+FINAL_FT = 600      # an arrival is sent to the screen once it is this low (or lost from view lower on the approach)
+ELEV_FT = {"pwm": 76, "bgr": 192, "bos": 20, "ack": 47, "den": 5434, "ase": 7820, "gnr": 1029}
+REACH_NM = {"bos": 6.0, "den": 7.0}     # how far out to look for aircraft on a runway's line (default 4)
+REGIONAL = ("CRJ", "E13", "E14", "E17", "E75", "E19", "E29", "BCS", "A22", "F70", "F10", "RJ", "B46")
+PROPS = ("DH8", "AT4", "AT7", "SF3", "B19", "PC12", "C20", "BE2", "B35", "BE3", "BE5", "BE9", "SW4", "E12", "PA", "TBM",
+         "DHC", "C40", "SR2", "M20", "DA4", "DA6")
+BIZJETS = ("GL", "G1", "G2", "C25", "C5", "C6", "C7", "CL", "E35", "E50", "E55", "E54", "F2", "F9", "FA", "LJ", "H25",
+           "PC24", "HDJ", "BE40", "PRM", "SF50")
 
 # id, name, icao, kind, time zone, lat, lon, camera side, runways (low end name, low end true heading, high end name),
 # sky station (when the weather station reports no sky), TAF station, minimums (ceiling ft, visibility sm), one way
@@ -186,6 +206,35 @@ def wind_parts(hdg: float, wdir, wspd) -> tuple[float, float]:
     return wspd * math.cos(a), wspd * math.sin(a)
 
 
+def camera(st, name) -> float:
+    """Camera heading for a runway end: square to that runway, from the field's camera side."""
+    base = next(h for lo, h, hi in st[8] if name in (lo, hi))
+    return (base + 90 * st[7]) % 360
+
+
+def turn(a: float, b: float) -> float:
+    """Smallest angle between two headings."""
+    return abs((a - b + 180) % 360 - 180)
+
+
+def shape_of(a: dict) -> str:
+    """The firmware's aircraft drawing for a real aircraft: J airliner, R regional jet, B business jet, P propeller."""
+    t, cat = (a.get("t") or "").upper(), str(a.get("category") or "").upper()
+    if t.startswith(BIZJETS):
+        return "B"
+    if t.startswith(PROPS) or (t[:1] == "C" and t[1:3].isdigit()):
+        return "P"
+    if t.startswith(REGIONAL):
+        return "R"
+    if cat in ("A3", "A4", "A5") or any(w in cat for w in ("LARGE", "HEAVY", "HIGH VORTEX")):
+        return "J"
+    if cat == "A2" or "SMALL" in cat:
+        return "B"
+    if cat == "A1" or "LIGHT" in cat:
+        return "P"
+    return ""
+
+
 def pick_runway(st, wdir, wspd, gust):
     """The runway end with the most headwind; the first listed when calm or variable."""
     runways, one_way = st[8], st[12]
@@ -198,9 +247,7 @@ def pick_runway(st, wdir, wspd, gust):
         name, hdg = ends[0]
     else:
         name, hdg = max(ends, key=lambda e: wind_parts(e[1], wdir, wspd)[0])
-    base = next(h for lo, h, hi in runways if name in (lo, hi))
-    cam = (base + 90 * st[7]) % 360
-    return name, hdg, cam
+    return name, hdg, camera(st, name)
 
 
 def period_summary(p: dict) -> dict:
@@ -265,8 +312,16 @@ class Feed:
         self.http = http
         self.metars: dict[str, list[dict]] = {}     # icao -> newest first
         self.tafs: dict[str, dict] = {}
-        self.metar_at = self.taf_at = self.planes_at = 0.0
-        self.live_ok = 0.0
+        self.metar_at = self.taf_at = self.planes_at = self.net_at = self.net_block = self.local_ok = 0.0
+        self.field = STATIONS[0][0]                  # the field on screen: the only one traffic is fetched for
+        self.live_at: dict[str, float] = {}          # field -> last good traffic answer
+        self.live_sent: dict[str, bool] = {}         # field -> the live flag the screen last got
+        self.source: dict[str, str] = {}             # field -> where its traffic came from
+        self.rwy_use: dict[str, tuple[str, float, float]] = {}   # field -> runway end, heading, last real movement
+        self.alts: dict[str, tuple[float, float]] = {}           # hex -> altitude, time (for a missing climb rate)
+        self.near: dict[str, list[str]] = {}         # field -> the aircraft seen close in, in words (--print)
+        self.resend = False
+        self.finals: dict[str, tuple[str, tuple, float]] = {}    # arrivals on the approach, not yet shown
         self.seen: dict[str, float] = {}
         try:
             c = json.loads(CACHE.read_text(encoding="utf-8"))
@@ -311,39 +366,132 @@ class Feed:
             except OSError:
                 pass
 
+    def show(self, sid: str):
+        """The screen says which field it is showing."""
+        if sid != self.field and any(s[0] == sid for s in STATIONS):
+            log.info("field on screen: %s", sid)
+            self.field = sid
+            self.net_at = min(self.net_at, time.time() - NET_EVERY + 2)     # ask soon, still inside the limit
+
+    def live(self, sid: str, now: float) -> bool:
+        return now - self.live_at.get(sid, 0) < LIVE_FOR
+
     async def real_traffic(self) -> list[str]:
-        """Arrivals and departures at Portland seen by the local plane service, each reported once."""
+        """Real arrivals and departures at the field on screen, each reported once. Portland comes from the local
+        plane service when it answers; everything else (and Portland without it) from adsb.fi open data."""
         now = time.time()
-        if now - self.planes_at < PLANES_EVERY:
-            return []
-        self.planes_at = now
-        st = STATIONS[0]
-        try:
-            r = await self.http.get(PLANESVC, timeout=2)
-            r.raise_for_status()
-            aircraft = r.json().get("aircraft", [])
-            self.live_ok = now
-        except Exception:
-            return []
-        out = []
-        ends = [h for lo, hdg, hi in st[8] for h in (hdg, (hdg + 180) % 360)]
+        st = next(s for s in STATIONS if s[0] == self.field)
+        sid, aircraft = st[0], None
+        if sid == STATIONS[0][0]:
+            if now - self.planes_at < PLANES_EVERY:
+                return []
+            self.planes_at = now
+            try:
+                r = await self.http.get(PLANESVC, timeout=2)
+                r.raise_for_status()
+                aircraft = r.json().get("aircraft", [])
+                self.local_ok, self.source[sid] = now, "local plane service"
+            except Exception:
+                if now - self.local_ok < 20:
+                    return []
+        if aircraft is None:
+            if now < self.net_block or now - self.net_at < NET_EVERY:
+                self.live_changed(sid, now)
+                return []
+            self.net_at = now
+            try:
+                r = await self.http.get(ADSBFI.format(lat=st[5], lon=st[6], nm=int(REACH_NM.get(sid, 4.0) + 2)),
+                                        headers=UA, timeout=10)
+                if r.status_code == 429:
+                    self.net_block = now + NET_BACKOFF
+                    log.warning("adsb.fi asked us to slow down; no traffic for %d s", NET_BACKOFF)
+                    self.live_changed(sid, now)
+                    return []
+                r.raise_for_status()
+                got = r.json()
+                aircraft = got.get("aircraft", got.get("ac"))       # the key has had both names
+                if aircraft is None:
+                    raise ValueError("no aircraft list in the answer")
+                self.source[sid] = "adsb.fi"
+            except Exception as exc:
+                log.info("adsb.fi failed: %s", exc)
+                self.live_changed(sid, now)
+                return []
+        self.live_at[sid] = now
+        out = self.movements(st, aircraft, now)
+        self.live_changed(sid, now)
+        return out
+
+    def live_changed(self, sid: str, now: float):
+        """Ask for a fresh send when the field on screen gains or loses its live traffic."""
+        if self.live_sent.get(sid) != self.live(sid, now):
+            self.resend = True
+
+    def emit(self, st, key: str, ev: tuple, now: float, out: list[str]):
+        kind, call, typ, shape, name, hdg, rwy = ev
+        sid = st[0]
+        if not st[12]:      # the scene shows one runway: follow the traffic, but do not flip between crossing ones
+            use = self.rwy_use.get(sid)
+            if use and now - use[2] < RWY_QUIET and turn(camera(st, use[0]), camera(st, name)) % 180 > 10:
+                log.info("real %s on %s at %s not shown (watching %s)", kind, name, st[2], use[0])
+                self.seen[key] = now
+                return
+            if not use or use[0] != name:
+                self.resend = True
+            self.rwy_use[sid] = (name, hdg, now)
+        self.seen[key] = now
+        out.append("\t".join(["ev", sid, kind, call, typ, shape, rwy]))
+        log.info("real %s at %s: %s %s runway %s", "arrival" if kind == "A" else "departure", st[2], call, typ, rwy)
+
+    def movements(self, st, aircraft: list[dict], now: float) -> list[str]:
+        """Aircraft low on a runway's line: descending towards the field is an arrival, climbing away a departure.
+        A departure is sent at once, an arrival when it is about to touch down."""
+        sid = st[0]
+        ends = [e for lo, hdg, hi in st[8] for e in ((lo, hdg), (hi, (hdg + 180) % 360))]
+        reach, elev = REACH_NM.get(sid, 4.0), ELEV_FT.get(sid, 0)
+        out, near = [], []
         for a in aircraft:
             lat, lon, alt = num(a.get("lat")), num(a.get("lon")), num(a.get("alt_baro"))
-            if lat is None or lon is None or alt is None or num(a.get("seen"), 99) > 15:
-                continue
+            if lat is None or lon is None or alt is None or num(a.get("seen"), 99) > 15 or a.get("category") == "A7":
+                continue        # no position, on the ground, stale, or a helicopter
+            hexid, track = str(a.get("hex")), num(a.get("track"))
+            vr = num(a.get("baro_rate"), num(a.get("geom_rate")))
+            was = self.alts.get(hexid)
+            self.alts[hexid] = (alt, now)
+            if vr is None and was and 4 < now - was[1] < 90:
+                vr = (alt - was[0]) / (now - was[1]) * 60
             dn, de = (lat - st[5]) * 60, (lon - st[6]) * 60 * math.cos(math.radians(st[5]))
-            dist, track, vr = math.hypot(dn, de), num(a.get("track"), 0), num(a.get("baro_rate"), 0)
-            aligned = min(abs((track - h + 180) % 360 - 180) for h in ends) < 20
-            if dist > 3.5 or alt > 1500 or not aligned:
+            dist, agl = math.hypot(dn, de), alt - elev
+            if dist > reach or agl > 2500 or track is None or vr is None:
                 continue
+            fit = min(turn(track, h) for _, h in ends)
+            if fit > 20:
+                continue
+            names = [n for n, h in ends if turn(track, h) <= fit + 8]
+            name, hdg = names[0], next(h for n, h in ends if n == names[0])
             inbound = (dn * math.cos(math.radians(track)) + de * math.sin(math.radians(track))) < 0
-            kind = "A" if inbound and vr < -150 and alt < 1100 else "D" if not inbound and vr > 300 else ""
-            key = f"{a.get('hex')}{kind}"
-            if kind and now - self.seen.get(key, 0) > 900:
-                self.seen[key] = now
-                call = clean((a.get("flight") or a.get("r") or "").strip(), 8)
-                out.append(f"ev\t{st[0]}\t{kind}\t{call}")
-                log.info("real %s at Portland: %s", "arrival" if kind == "A" else "departure", call)
+            kind = "A" if inbound and vr < -150 and agl < 1800 else "D" if not inbound and vr > 300 else ""
+            call = clean((a.get("flight") or a.get("r") or "").strip(), 8)
+            typ = clean((a.get("t") or "").strip(), 4)
+            near.append(f"{call or hexid} {typ} {agl:.0f} ft, {dist:.1f} nm, track {track:.0f}, {vr:+.0f} fpm, "
+                        f"runway {'/'.join(names)}: {'arrival' if kind == 'A' else 'departure' if kind == 'D' else 'neither'}")
+            key = f"{sid}{hexid}{kind}"
+            if not kind or now - self.seen.get(key, 0) < 900:
+                continue
+            ev = (kind, call, typ, shape_of(a), name, hdg, "/".join(names)[:9])
+            if kind == "A" and agl >= FINAL_FT:     # on the approach: wait until it is about to touch down
+                self.finals[key] = (sid, ev, now)
+                continue
+            self.finals.pop(key, None)
+            self.emit(st, key, ev, now, out)
+        for key, (fsid, ev, t) in list(self.finals.items()):
+            if fsid == sid and 20 < now - t:        # lost from view low on the approach: it is landing now
+                del self.finals[key]
+                if now - t < 120:
+                    self.emit(st, key, ev, now, out)
+        self.near[sid] = near
+        if len(self.alts) > 2000:
+            self.alts = {k: v for k, v in self.alts.items() if now - v[1] < 300}
         return out
 
 
@@ -415,7 +563,6 @@ def build(feed: Feed) -> tuple[list[str], list[dict]]:
     _, _, phase = moon_pos(now, STATIONS[0][5], STATIONS[0][6])
     msgs = [f"sky\t{int(now)}\t{phase:.3f}"]
     recs = []
-    live = now - feed.live_ok < 60
     for st in STATIONS:
         sid, name, icao, kind, tz, lat, lon, _, _, sky_id, taf_id, mins, one_way = st
         obs = feed.metars.get(icao) or []
@@ -438,6 +585,11 @@ def build(feed: Feed) -> tuple[list[str], list[dict]]:
         wdir = m.get("wdir") if isinstance(m.get("wdir"), (int, float)) and m.get("wspd") else None
         wspd, gust = m.get("wspd") or 0, m.get("wgst")
         rwy, hdg, cam = pick_runway(st, wdir, wspd, gust)
+        use = feed.rwy_use.get(sid)
+        if use and now - use[2] < RWY_HOLD:      # real traffic is using this runway, whatever the wind says
+            rwy, hdg, cam = use[0], use[1], camera(st, use[0])
+        live = feed.live(sid, now)
+        feed.live_sent[sid] = live
         head, cross = wind_parts(hdg, wdir, max(wspd, gust or 0))
         below = (vis is not None and vis < mins[1]) or (ceil is not None and ceil < mins[0])
         # snow lying: snow reported in the last day while at or below freezing, and it has not been warm since
@@ -462,7 +614,7 @@ def build(feed: Feed) -> tuple[list[str], list[dict]]:
                 f(gust, 0), f(vis, 2), f(ceil, 0), f(temp), f(m.get("dewp")), f(m["altim"] * 0.02953 if m.get("altim") else None, 2),
                 str(pk), f(inten, 2), "1" if ts else "0", "1" if fog else "0", "1" if snow_ground else "0", rwy, f(hdg, 0),
                 f(cam, 0), f(head, 0), f(abs(cross), 0), "1" if below else "0", "1" if one_way else "0",
-                "1" if live and sid == "pwm" else "0", f(sel, 2), f(saz, 1), f(mel, 2), f(maz, 1),
+                "1" if live else "0", f(sel, 2), f(saz, 1), f(mel, 2), f(maz, 1),
                 str(local.hour * 60 + local.minute), str(local.month), raw_wind, clean(change, 39), clean(", ".join(words[:2]), 30)]
         lines = ["ap\t" + "\t".join(vals), f"cl\t{sid}\t" + ",".join(f"{c}:{b}:{t}" for c, b, t in ls)]
         # the day in categories: observed by the hour, then the forecast
@@ -558,23 +710,53 @@ def make_map():
 
 
 # ---- main loop -------------------------------------------------------------------------------------
+class AirfieldScreen(Screen):
+    """Screen that also follows the firmware's Field text sensor (the field being shown)."""
+
+    def __init__(self, host: str, on_field):
+        super().__init__(host, "set_airfield", "sensecap-airfield")
+        self.on_field = on_field
+
+    async def _connected(self):
+        from aioesphomeapi import TextSensorInfo, TextSensorState
+        entities, services = await self.client.list_entities_services()
+        self.service = next((s for s in services if s.name == self.action), None)
+        key = next((e.key for e in entities if isinstance(e, TextSensorInfo) and e.object_id == "field"), None)
+
+        def on_state(st):
+            if isinstance(st, TextSensorState) and st.key == key and not st.missing_state:
+                self.on_field(st.state)
+
+        self.client.subscribe_states(on_state)
+        log.info("connected to screen%s", "" if self.service else " (no set_airfield action: other firmware?)")
+        self.connected.set()
+
+
 async def run(args):
-    screen = None if args.print else Screen(args.host, "set_airfield", "sensecap-airfield")
-    if screen:
-        await screen.start()
     async with httpx.AsyncClient() as http:
         feed = Feed(http)
+        feed.field = args.field
+        screen = None if args.print else AirfieldScreen(args.host, feed.show)
+        if screen:
+            await screen.start()
         await feed.poll(force=True)
-        await feed.real_traffic()
+        first = await feed.real_traffic()
         last_sent = 0.0
         while True:
             await feed.poll()
-            events = await feed.real_traffic()
+            events = first + await feed.real_traffic()
+            first = []
+            if events and feed.resend and screen:     # the runway in use changed: the scene first, then the aircraft
+                for m in build(feed)[0]:
+                    await screen.send(m)
+                feed.resend = False
             if screen:
                 for e in events:
                     await screen.send(e)
             elif events:
                 print("\n".join(events))
+            if feed.resend:
+                feed.resend, last_sent = False, 0.0
             if time.time() - last_sent >= SEND_EVERY:
                 msgs, recs = build(feed)
                 if screen:
@@ -587,6 +769,10 @@ async def run(args):
                 else:
                     print("----", time.strftime("%H:%M:%S"))
                     print("\n====\n".join(msgs))
+                    now = time.time()
+                    print(f"---- traffic at {feed.field}: " + (f"LIVE TRAFFIC ({feed.source.get(feed.field, '')})"
+                                                              if feed.live(feed.field, now) else "NO LIVE TRAFFIC DATA"))
+                    print("\n".join(feed.near.get(feed.field) or ["no aircraft low on a runway's line just now"]))
                     last_sent = time.time()
                     if args.once:
                         return
@@ -598,6 +784,8 @@ def main():
     ap.add_argument("--host", default="sensecap-airfield.local")
     ap.add_argument("--print", action="store_true", help="print the lines instead of sending them")
     ap.add_argument("--once", action="store_true", help="with --print: one update and exit")
+    ap.add_argument("--field", default=STATIONS[0][0], choices=[s[0] for s in STATIONS],
+                    help="field to fetch real traffic for until the screen says which one it is showing")
     ap.add_argument("--make-map", action="store_true", help="print the map arrays for firmware/airfield_map.h")
     args = ap.parse_args()
     if args.make_map:
