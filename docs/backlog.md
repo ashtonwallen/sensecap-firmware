@@ -18,6 +18,16 @@ Firmwares built quickly by Codex. Bring each up to the Plane Spotter standard, t
 3. Arctic Ice, Rankings
 4. Night Window, River Delta, Elevators
 
+## Scenes from live readings (like Buoys)
+
+Still scene driven by real numbers, several stations to flip through, map view. Build after the polish queue's first pair, Tides first.
+
+- Tides: working wharf, water level from the real tide gauge, boats on their lines, mudflats and clammers at low tide, storm surge. Portland, Bar Harbor, Eastport, Boston, Bay of Fundy.
+- Summit: Mount Washington Observatory readings as a summit scene, rime ice, snow at the real wind speed, undercast. Also Katahdin, Mansfield, Whiteface, Mauna Kea.
+- Airfield: airport from the fence, driven by its weather report. Windsock, cloud layers at real heights, fog, de-icing trucks. Portland, Bangor, Boston, any airport code.
+- Extremes: live weather at the harshest stations, each with its own scene (South Pole, Death Valley, Utqiagvik, Sahara, Southern Ocean buoy). Hottest, coldest, windiest, wettest right now on the top line.
+- Volcano: volcanoes from real status, tremor and gas readings. Kilauea, St. Helens, Etna, Reykjanes, most active today.
+
 ## Next
 
 1. Wikipedia Live: every edit as it happens, sized by change, new articles highlighted. No key, small build.
