@@ -2962,5 +2962,127 @@
         ]
       ]
     }
+  ],
+  "airfield": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap, or swipe left / right",
+          "Next / previous airfield: Portland, Bangor, Boston, Nantucket, Denver, Aspen, Greenville seaplane base."
+        ],
+        [
+          "Swipe up",
+          "The weather report and forecast in plain words, with 24 hours of category colours each way."
+        ],
+        [
+          "Swipe up again",
+          "Map of all fields coloured by category, with wind arrows; tap a field to pick it."
+        ],
+        [
+          "Swipe down",
+          "Back one view."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Windsock",
+          "True angle to the runway; one stripe stands out per 3 knots, and it snaps in gusts."
+        ],
+        [
+          "Clouds",
+          "Drawn at their reported heights; a low deck swallows the tower top."
+        ],
+        [
+          "Haze",
+          "Real visibility: hangars fade first, then the runway lights."
+        ],
+        [
+          "Category badge",
+          "VFR green, MVFR blue, IFR red, LIFR magenta."
+        ],
+        [
+          "Aircraft",
+          "Invented traffic landing into the wind; none fly below minimums. At Portland a real arrival seen by the plane service plays with its callsign."
+        ],
+        [
+          "Ploughs and de-icing truck",
+          "Out when it is freezing with precipitation."
+        ],
+        [
+          "Greenville",
+          "Wind and temperature are from Greenville; sky and visibility are borrowed from Millinocket, the forecast from Bangor."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Airport weather reports from the NWS Aviation Weather Center."
+        ]
+      ]
+    }
+  ],
+  "extremes": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap, or swipe left / right",
+          "Next / previous place (nine of them)."
+        ],
+        [
+          "Tap a cell in the top band",
+          "A plain weather-station scene for that record place."
+        ],
+        [
+          "Swipe up",
+          "The board: top five hottest, coldest, windiest and wettest on a world map; tap a row or dot to go there."
+        ],
+        [
+          "Swipe up again",
+          "This place's year: normal highs and lows by month, with today marked."
+        ],
+        [
+          "Swipe down",
+          "Back one view."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Places",
+          "South Pole, Vostok, Death Valley, Utqiagvik, In Salah, Oymyakon, Mawsynram, Cape Denison, Drake Passage."
+        ],
+        [
+          "Top band",
+          "Hottest, coldest, windiest and wettest reporting place right now."
+        ],
+        [
+          "MODEL",
+          "That place's numbers come from a weather model, not a station."
+        ],
+        [
+          "Right now board",
+          "The extremes among places that report freely this hour, not certified world records."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Airport reports worldwide, plus Open-Meteo for places with no station."
+        ]
+      ]
+    }
   ]
 }

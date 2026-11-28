@@ -467,6 +467,26 @@
       "host": "sensecap-summit",
       "companion": "summit",
       "maker": "Claude"
+    },
+    {
+      "id": "airfield",
+      "category": "Live",
+      "name": "Airfield",
+      "about": "Airport from the perimeter fence, drawn from its live METAR. Windsock, cloud at real heights, fog, traffic into the wind.",
+      "yaml": "firmware/airfield.yaml",
+      "host": "sensecap-airfield",
+      "companion": "airfield",
+      "maker": "Claude"
+    },
+    {
+      "id": "extremes",
+      "category": "Live",
+      "name": "Extremes",
+      "about": "Live weather at nine of the harshest places on Earth, plus the hottest, coldest, windiest and wettest right now.",
+      "yaml": "firmware/extremes.yaml",
+      "host": "sensecap-extremes",
+      "companion": "extremes",
+      "maker": "Claude"
     }
   ]
 }
