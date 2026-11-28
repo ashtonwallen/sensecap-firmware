@@ -1,0 +1,49 @@
+# Moosehead: Moosehead Lake from Rockwood, Maine, looking across at Mount Kineo, drawn from live readings.
+# Still camera; the weather, sun and moon, wind on the water and the flags, low cloud on Kineo, fog, rain,
+# snow, foliage, ice and what is out on the lake all follow the real numbers. Strip at the bottom: air,
+# wind, water or ice, lake level, flows, sunrise and sunset, season.
+# Swipe sideways for the next viewpoint (Dock, Lawn, Float plane), up for the lake map, down to leave it;
+# tap for the next strip page; tap the plane, a boat, the moose or a loon for its name.
+# No LVGL: moosehead.h draws at 160x160 (3x) through pixels.h; lake outline in moosehead_map.h
+# (OpenStreetMap, ODbL). Data comes from companion/sensecap/moosehead.py.
+substitutions:
+  name: sensecap-moosehead
+  friendly: Moosehead
+
+esphome:
+  includes:
+    - moosehead.h  # first: it sets the 160x160 canvas before pixels.h
+    - pixels.h
+    - moosehead_map.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          moosehead::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_moosehead
+      variables:
+        data: string
+      then:
+        - lambda: moosehead::update(data);
+
+interval:
+  - interval: 80ms
+    then:
+      - lambda: moosehead::frame();
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          moosehead::set_time(t.is_valid(), t.hour, t.minute);

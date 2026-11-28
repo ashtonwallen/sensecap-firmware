@@ -2743,5 +2743,87 @@
         ]
       ]
     }
+  ],
+  "moosehead": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Swipe left / right",
+          "Next viewpoint: Dock, Lawn (flagpole and birches), Float plane."
+        ],
+        [
+          "Swipe up",
+          "Lake map with Kineo, Rockwood, Greenville, wind, ice extent, and the plane and boats when out."
+        ],
+        [
+          "Swipe down",
+          "Back to the scene."
+        ],
+        [
+          "Tap",
+          "Next strip page: weather and water or ice, lake level, flows, sun and moon, season and foliage, sky and snow."
+        ],
+        [
+          "Tap the plane, a boat, the moose, a loon, a shack or a sled",
+          "Shows a one-line label; tap again to put it away."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Water",
+          "Wind sets it: glass with reflections, ripples, or whitecaps moving downwind."
+        ],
+        [
+          "Flags",
+          "Fly at the real wind direction and strength."
+        ],
+        [
+          "Cloud on Kineo",
+          "Low cloud is hiding the top."
+        ],
+        [
+          "EST",
+          "Estimated, not measured: water temperature and ice come from a model of recent temperatures."
+        ],
+        [
+          "Float plane",
+          "Flies only in flyable weather; otherwise it stays tied to the dock."
+        ],
+        [
+          "Northern lights",
+          "Only on dark, clear nights when the real Kp index is high."
+        ]
+      ]
+    },
+    {
+      "title": "Over time",
+      "items": [
+        [
+          "Seasons",
+          "Leaf-out, green, turning, peak colour, bare; snow builds on the dock, island and trees."
+        ],
+        [
+          "Ice",
+          "The lake freezes and opens on the model; shacks, snowmobiles and a groomer appear on the ice."
+        ],
+        [
+          "Life",
+          "Loons, a moose at dawn, pontoon boats and the Kineo shuttle on fair summer days, fireworks on July 4."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Weather from Open-Meteo, lake level and flows from Brookfield, Kp from NOAA."
+        ]
+      ]
+    }
   ]
 }

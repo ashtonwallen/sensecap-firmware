@@ -437,6 +437,16 @@
       "host": "sensecap-engine",
       "companion": "engine",
       "maker": "Claude"
+    },
+    {
+      "id": "moosehead",
+      "category": "Live",
+      "name": "Moosehead",
+      "about": "Moosehead Lake from Rockwood, looking at Mount Kineo. Live weather, wind, ice and season drive the scene.",
+      "yaml": "firmware/moosehead.yaml",
+      "host": "sensecap-moosehead",
+      "companion": "moosehead",
+      "maker": "Claude"
     }
   ]
 }

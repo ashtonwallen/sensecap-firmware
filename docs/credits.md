@@ -38,6 +38,8 @@
 - Sharks and Whales: iNaturalist observers (CC0, CC BY, CC BY-NC; named on each card); Happywhale via OBIS (CC0); NOAA Fisheries slow zones and listening points; JPL MUR sea surface temperature via NOAA ERDDAP (provided by JPL under support by NASA MEaSUREs program); NOAA NCEI ETOPO 2022.
 - Grid: ISO New England (ISO Express).
 
+- Moosehead: lake outline © OpenStreetMap contributors (ODbL); Open-Meteo; lake level and flows from Brookfield Renewable (safewaters.com); Kp from NOAA SWPC.
+
 ## Software
 
 ESPHome, LVGL, aioesphomeapi, python-chess. Fonts: Space Grotesk, Inter, Material Design Icons.
