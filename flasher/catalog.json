@@ -130,6 +130,71 @@
       "maker": "Claude"
     },
     {
+      "id": "poolhall",
+      "category": "Media",
+      "name": "Pool Hall",
+      "about": "Two autonomous nine-ball players race to five on a walnut table. Follow the cue ball through cuts, kicks and safeties, or check the shot sheet.",
+      "yaml": "firmware/poolhall.yaml",
+      "host": "sensecap-poolhall",
+      "maker": "Codex"
+    },
+    {
+      "id": "ballpark",
+      "category": "Media",
+      "name": "Ballpark Replay",
+      "about": "86 historical games with the date on screen from the first play. Follow the diamond, line score and game program. Runs entirely on the Indicator.",
+      "yaml": "firmware/ballpark.yaml",
+      "host": "sensecap-ballpark",
+      "maker": "Codex"
+    },
+    {
+      "id": "marbleleague",
+      "category": "Media",
+      "name": "Marble League",
+      "about": "Six marbles descend a newly generated course every heat. Alpine, forest and sandstone landscapes frame six-heat cups with standings and split finish times.",
+      "yaml": "firmware/marbleleague.yaml",
+      "host": "sensecap-marbleleague",
+      "maker": "Codex"
+    },
+    {
+      "id": "robotsoccer",
+      "category": "Media",
+      "name": "Robot Soccer",
+      "about": "Watch actual RoboCup 2D tournament matches from Bordeaux. Follow the pitch or ball territory, switch matches, and set replay speed.",
+      "yaml": "firmware/robotsoccer.yaml",
+      "host": "sensecap-robotsoccer",
+      "companion": "robotsoccer",
+      "maker": "Codex"
+    },
+    {
+      "id": "pokerroom",
+      "category": "Media",
+      "name": "Poker Room",
+      "about": "Four regulars play endless fixed-limit hold'em. Watch the bets and board, choose when to see pocket cards, and revisit recent payouts.",
+      "yaml": "firmware/pokerroom.yaml",
+      "host": "sensecap-pokerroom",
+      "maker": "Codex"
+    },
+    {
+      "id": "blockleague",
+      "category": "Media",
+      "name": "Endless Tetris",
+      "about": "An autonomous player works through freshly shuffled seven-piece bags. Watch the next pieces, line clears, best scores and new runs.",
+      "yaml": "firmware/blockleague.yaml",
+      "host": "sensecap-blockleague",
+      "maker": "Codex"
+    },
+    {
+      "id": "gotv",
+      "category": "Media",
+      "name": "Go TV",
+      "about": "Live nine-line games from Online Go Server with a wooden board, group liberties, captures and move history. Recorded games fill breaks in coverage.",
+      "yaml": "firmware/gotv.yaml",
+      "host": "sensecap-gotv",
+      "companion": "gotv",
+      "maker": "Codex"
+    },
+    {
       "id": "chess",
       "category": "Media",
       "name": "Chess",

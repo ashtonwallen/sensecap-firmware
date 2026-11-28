@@ -1,4 +1,174 @@
 {
+  "poolhall": [
+    {
+      "title": "Views",
+      "items": [
+        [
+          "Table",
+          "Follow the cue, the target ball and the remaining balls. The first player to win five racks takes the match."
+        ],
+        [
+          "Match sheet",
+          "Tap or swipe sideways for matches won, fouls and the eight most recent shots. Play continues in both views."
+        ]
+      ]
+    },
+    {
+      "title": "Play",
+      "items": [
+        [
+          "Nine-ball",
+          "The lowest ball must be hit first. A legal nine ends the rack. Fouls hand the cue ball to the other player."
+        ]
+      ]
+    }
+  ],
+  "ballpark": [
+    {
+      "title": "Views",
+      "items": [
+        [
+          "Field",
+          "Follow the batter, pitcher, outs and runners on a fixed diamond. Player positions and ball arcs illustrate the recorded play."
+        ],
+        [
+          "Score",
+          "See the line score and hits through the current play. Extra innings slide the scoring columns forward."
+        ],
+        [
+          "Program",
+          "See the date, teams, venue and series. Tap Playback to change pace or Next Game to switch matchups."
+        ]
+      ]
+    },
+    {
+      "title": "Archive",
+      "items": [
+        [
+          "Retrosheet",
+          "86 complete games from six seasons, including the 1975 World Series and 2004 American League Championship Series. The archive plays on the Indicator."
+        ]
+      ]
+    }
+  ],
+  "marbleleague": [
+    {
+      "title": "Views",
+      "items": [
+        [
+          "Course",
+          "Six marbles share one newly generated downhill course each heat. Alpine, sandstone and forest terrain varies with the seed."
+        ],
+        [
+          "Standings",
+          "Tap or swipe sideways for cup points and golds, then the previous heat's finish times. Racing continues in all views."
+        ]
+      ]
+    },
+    {
+      "title": "Cup",
+      "items": [
+        [
+          "Six heats",
+          "Starting positions rotate. Each marble earns points by finish order. The next cup starts automatically."
+        ]
+      ]
+    }
+  ],
+  "robotsoccer": [
+    {
+      "title": "Playback",
+      "items": [
+        [
+          "Pitch",
+          "Watch real RoboCup 2D match positions, the scoreboard, match clock and current restart."
+        ],
+        [
+          "Ball Territory",
+          "Tap for a heat map of where the ball has spent time so far, and the share in each third."
+        ],
+        [
+          "Match and speed",
+          "Swipe sideways for another loaded match. Tap the speed to cycle through 1x, 2x and 4x."
+        ]
+      ]
+    },
+    {
+      "title": "Source",
+      "items": [
+        [
+          "RoboCup 2023",
+          "The PC companion includes the HELIOS–CYRUS championship. It fetches and verifies two further matches. Loaded matches play in rotation on the device."
+        ]
+      ]
+    }
+  ],
+  "pokerroom": [
+    {
+      "title": "Views",
+      "items": [
+        [
+          "Table",
+          "Four regulars play fixed-limit hold’em. Follow blinds, stacks, community cards, the dealer button and pot."
+        ],
+        [
+          "Hands",
+          "Recent hands show payouts, hand strength and the pot."
+        ],
+        [
+          "Setup",
+          "Tap Pocket cards to choose visibility and Pace to change timing. Switch views using the bottom tabs or a sideways swipe."
+        ]
+      ]
+    }
+  ],
+  "blockleague": [
+    {
+      "title": "Views",
+      "items": [
+        [
+          "Well",
+          "Watch the computer turn and place pieces from a shuffled seven-piece bag. The next pieces, score, lines and level appear alongside the well."
+        ],
+        [
+          "Records",
+          "Inspect recent pieces, line clears, stack heights and previous runs."
+        ],
+        [
+          "Setup",
+          "Tap Pace or Landing outline to change the display. Use the bottom tabs or swipe sideways. New runs start automatically after a top-out."
+        ]
+      ]
+    }
+  ],
+  "gotv": [
+    {
+      "title": "Views",
+      "items": [
+        [
+          "Board",
+          "The ring marks the latest move. The footer shows the players and their capture counts. Tap or swipe sideways to switch views."
+        ],
+        [
+          "Liberties",
+          "Numbers mark groups with one or two empty adjacent intersections. A group with only one liberty is in atari."
+        ],
+        [
+          "Match record",
+          "See the rules, komi, move number, captures, recent coordinates and OGS game ID."
+        ]
+      ]
+    },
+    {
+      "title": "Channels",
+      "items": [
+        [
+          "Live and Replay",
+          "The PC companion looks for active 9×9 OGS games and follows a match to its result. During gaps it plays recorded games, identified as Replay."
+        ]
+      ]
+    }
+  ],
   "perch": [
     {
       "title": "Touch",

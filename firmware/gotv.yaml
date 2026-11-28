@@ -1,0 +1,38 @@
+# Go TV follows public nine-line OGS games, with a recorded channel between live games.
+substitutions:
+  name: sensecap-gotv
+  friendly: Go TV
+
+esphome:
+  includes:
+    - gotv.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          gotv::frame();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+wifi:
+  reboot_timeout: 0s
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_gotv
+      variables:
+        data: string
+      then:
+        - lambda: gotv::update(data);
+
+interval:
+  - interval: 160ms
+    then:
+      - lambda: gotv::frame();

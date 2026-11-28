@@ -46,6 +46,12 @@
 - Airfield: NOAA/NWS Aviation Weather Center; runway data from OurAirports; Natural Earth.
 - Extremes: NOAA/NWS Aviation Weather Center and National Weather Service; NOAA SWPC; Open-Meteo (CC BY 4.0) including ERA5 normals (Copernicus/ECMWF); Natural Earth.
 
+## Media recordings
+
+- Ballpark Replay uses [parsed seasonal play-by-play](https://www.retrosheet.org/downloads/plays.html), player names and ballpark records. The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at “www.retrosheet.org”. [Retrosheet notice](https://www.retrosheet.org/notice.txt)
+- Robot Soccer replays HELIOS2023, CYRUS, YuShan2023 and Oxsy in the [RoboCup 2023 Soccer Simulation 2D finals archive](https://archive.robocup.info/Soccer/Simulation/2D/logs/RoboCup/2023/Finals/). Match positions and scores come from the competition game logs.
+- Go TV follows public games through the [Online Go Server API](https://docs.online-go.com/). The companion also includes OGS games [92896837](https://online-go.com/game/92896837), [92896623](https://online-go.com/game/92896623), [92890714](https://online-go.com/game/92890714) and [92896936](https://online-go.com/game/92896936).
+
 ## Software
 
 ESPHome, LVGL, aioesphomeapi, python-chess. Fonts: Space Grotesk, Inter, Material Design Icons.

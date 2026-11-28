@@ -1,0 +1,30 @@
+substitutions:
+  name: sensecap-ballpark
+  friendly: Ballpark Replay
+esphome:
+  includes:
+    - ballpark.h
+    - ballpark_data.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          ballpark::init();
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+wifi:
+  reboot_timeout: 0s
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+
+interval:
+  - interval: 120ms
+    then:
+      - lambda: ballpark::frame();

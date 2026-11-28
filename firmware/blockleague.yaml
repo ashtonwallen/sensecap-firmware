@@ -1,0 +1,31 @@
+substitutions:
+  name: sensecap-blockleague
+  friendly: Endless Tetris
+
+esphome:
+  includes:
+    - blockleague.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          blockleague::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  touch_input: !include pet_common.yaml
+
+wifi:
+  reboot_timeout: 0s
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+
+interval:
+  - interval: 100ms
+    then:
+      - lambda: blockleague::frame();

@@ -1,0 +1,36 @@
+substitutions:
+  name: sensecap-robotsoccer
+  friendly: Robot Soccer
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+esphome:
+  includes:
+    - feed_view.h
+    - pixels.h
+    - robotsoccer.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: px::begin(id(screen));
+
+wifi:
+  reboot_timeout: 0s
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_robotsoccer
+      variables:
+        data: string
+      then:
+        - lambda: robotsoccer::update(data);
+
+interval:
+  - interval: 100ms
+    then:
+      - lambda: robotsoccer::frame();

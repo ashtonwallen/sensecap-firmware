@@ -1,0 +1,31 @@
+substitutions:
+  name: sensecap-marbleleague
+  friendly: Marble League
+
+esphome:
+  includes:
+    - marbleleague.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          marbleleague::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  controls: !include pet_common.yaml
+
+wifi:
+  reboot_timeout: 0s
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+
+interval:
+  - interval: 50ms
+    then:
+      - lambda: marbleleague::frame();
