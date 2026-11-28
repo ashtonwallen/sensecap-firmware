@@ -2124,7 +2124,7 @@ inline void init() {
 inline void tap(int x, int y) {
   float day, dusk;
   sky(day, dusk);
-  if (day < 0.25f) return;  // no hawk at night
+  (void) day;  // the hawk hunts day and night
   if (hstate == 0) hx = std::clamp(x + (rnd() % 2 ? -50 : 50), -6, W + 6), hy = -6, hvx = hvy = 0;
   hstate = 3, htx = x, hty = y;
 }
@@ -2134,10 +2134,10 @@ inline void step() {
   sky(day, dusk);
   int key = (int) (day * 20) * 32 + (int) (dusk * 20);
   if (key != sky_key) sky_key = key, build_bg(day, dusk), full = true;
-  bool roost = day < 0.25f;
+  bool roost = false;  // the flock flies all night (the user asked for no roosting)
   float t = frame_no;
   float ax = 80 + 50 * sinf(t * 0.0023f), ay = 58 + 28 * sinf(t * 0.0037f + 1);
-  if (dusk > 0.3f) ay = std::max(ay, 88.0f);  // low over the roost at dusk
+  (void) dusk;
   for (auto &h : bin_head) h = -1;
   float fx_c = 0, fy_c = 0;
   int nfly = 0;
@@ -2250,7 +2250,7 @@ inline void draw() {
   ndirty = 0;
   float day, dusk;
   sky(day, dusk);
-  uint16_t ink = mix(rgb(20, 16, 26), rgb(52, 56, 70), 1 - day);
+  uint16_t ink = mix(rgb(20, 16, 26), rgb(120, 126, 150), 1 - day);
   for (auto &b : bird) {
     int x = (int) b.x, y = (int) b.y;
     plot(x, y, ink);
