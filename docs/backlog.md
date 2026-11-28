@@ -24,6 +24,7 @@ Still scene driven by real numbers, several stations to flip through, map view. 
 - Summit: Mount Washington Observatory readings as a summit scene, rime ice, snow at the real wind speed, undercast. Also Katahdin, Mansfield, Whiteface, Mauna Kea.
 - Airfield: airport from the fence, driven by its weather report. Windsock, cloud layers at real heights, fog, de-icing trucks. Portland, Bangor, Boston, any airport code.
 - Extremes: live weather at the harshest stations, each with its own scene (South Pole, Death Valley, Utqiagvik, Sahara, Southern Ocean buoy). Hottest, coldest, windiest, wettest right now on the top line.
+- Fire Lookout: fire tower view across ridgelines from live wildfire and air-quality data. Smoke from real fires hazes the ridges out, a plume rises in the true direction of a nearby fire. Maine North Woods, Sierra, Rockies, Quebec.
 - Volcano: volcanoes from real status, tremor and gas readings. Kilauea, St. Helens, Etna, Reykjanes, most active today.
 
 ## Next
