@@ -4,19 +4,17 @@ Approved work, in build order. Updated 2026-11-28.
 
 ## Building now
 
-- Wind, Migration, Mountains
-- Grid, Sharks and Whales, Engine Room
-- Guides for every firmware (flasher/guides.json)
 - Polish pass 1: Deep Space Network, Ocean Profiles
+- Polish pass 2: Rivers, MBTA
+- Moosehead: Mount Kineo across the lake, drawn from live weather, wind, ice and season
 
 ## Polish queue
 
 Firmwares built quickly by Codex. Bring each up to the Plane Spotter standard, two at a time.
 
-1. Rivers (owner: lackluster and boring; needs the most work), MBTA
-2. Seismograph, New Websites
-3. Arctic Ice, Rankings
-4. Night Window, River Delta, Elevators
+1. Seismograph, New Websites
+2. Arctic Ice, Rankings
+3. Night Window, River Delta, Elevators
 
 ## Scenes from live readings (like Buoys)
 
