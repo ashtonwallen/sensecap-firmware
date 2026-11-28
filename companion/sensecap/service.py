@@ -43,7 +43,7 @@ def command(fw: dict) -> tuple[list[str], dict] | None:
         py = PERCH_BRIDGE / ".venv" / "Scripts" / "python.exe"
         env.update(PERCH_HOST=f"{fw['host']}.local", PERCH_QUIET="1")
         return [str(py), str(PERCH_BRIDGE / "perch_bridge.py")], env
-    if kind in ("desk", "ticker"):
+    if kind:
         return [sys.executable, "-m", f"sensecap.{kind}", "--host", f"{fw['host']}.local"], env
     return None
 

@@ -1,0 +1,26 @@
+# Shared by the pixel-art firmwares (pets, sims): touch forwarding, backlight by hour,
+# a 20 fps frame clock. Each firmware's YAML includes this plus common.yaml and hardware.yaml,
+# defines `esphome: includes`, an on_boot that calls px::begin(id(screen)) and its own init,
+# and an interval that calls its frame function.
+touchscreen:
+  - id: !extend touch
+    on_touch:
+      - lambda: px::touch_down(touch.x, touch.y);
+    on_update:
+      - lambda: if (!touches.empty()) px::touch_move(touches[0].x, touches[0].y);
+    on_release:
+      - lambda: px::touch_up();
+
+interval:
+  - interval: 10s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          bool night = t.is_valid() && (t.hour >= 23 || t.hour < 6);
+          float want = night ? 0.15f : 0.75f;
+          auto &v = id(backlight).remote_values;
+          if (!v.is_on() || std::fabs(v.get_brightness() - want) > 0.02f) {
+            auto call = id(backlight).turn_on();
+            call.set_brightness(want);
+            call.perform();
+          }

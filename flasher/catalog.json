@@ -12,7 +12,7 @@
     {
       "id": "desk",
       "name": "Desk",
-      "about": "Clock, weather, next event and today's list from the Personal Dashboard, agent status, focus timers (5/25/50) and a door camera button.",
+      "about": "Read-only pages, swipe to change: Main (clock, weather, next event, tasks and upkeep, agent summary, Focus timer, door camera), Services, Week, Agents, Markets.",
       "yaml": "firmware/desk.yaml",
       "host": "sensecap-desk",
       "companion": "desk"

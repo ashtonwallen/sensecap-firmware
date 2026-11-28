@@ -40,7 +40,149 @@ def when_text(ev: dict) -> str:
     return f"{label} {fmt_time(ev['start'])}"
 
 
-def desk_lines(state: dict | None, roster_rows, note: str, cam_note: str) -> str:
+def short_date(d: str) -> str:
+    """'2026-12-15' -> 'Dec 15', 'today', 'tomorrow' or 'overdue'."""
+    try:
+        day = date.fromisoformat(d[:10])
+    except ValueError:
+        return ""
+    gap = (day - date.today()).days
+    if gap < 0:
+        return "overdue"
+    if gap == 0:
+        return "today"
+    if gap == 1:
+        return "tomorrow"
+    return f"{day:%b} {day.day}"
+
+
+def money(x) -> str:
+    try:
+        x = float(x)
+    except (TypeError, ValueError):
+        return ""
+    return f"{x:,.0f}" if x >= 1000 else f"{x:,.2f}"
+
+
+def day_lines(state: dict) -> list[str]:
+    week = {d.get("date"): d for d in ((state.get("calendar") or {}).get("week") or [])}
+    out = []
+    for w in ((state.get("weather") or {}).get("days") or [])[:7]:
+        d = w.get("date", "")
+        try:
+            dd = date.fromisoformat(d)
+            label = "Today" if dd == date.today() else f"{dd:%a} {dd.day}"
+        except ValueError:
+            label = d
+        texts = []
+        for ev in (week.get(d) or {}).get("events") or []:
+            if ev.get("availability_only"):
+                continue
+            tm = "" if ev.get("all_day") or "T" not in (ev.get("start") or "") else fmt_time(ev["start"]) + " "
+            texts.append(clean(tm + (ev.get("title") or ""), 40))
+        e1 = texts[0] if texts else ""
+        e2 = texts[1] if len(texts) == 2 else (f"+{len(texts) - 1} more" if len(texts) > 2 else "")
+        pop = f"{w.get('pop')}% precip" if (w.get("pop") or 0) >= 30 else ""
+        out.append("\t".join(["day", label, w.get("icon") or "cloudy", f"{round(w.get('hi') or 0)}",
+                              f"{round(w.get('lo') or 0)}", pop, e1, e2]))
+    return out
+
+
+def market_lines(state: dict) -> list[str]:
+    m = state.get("markets") or {}
+    out = []
+    if (m.get("status") or {}).get("label"):
+        out.append("mstat\t" + clean(m["status"]["label"], 24))
+    for kind, key, name_key in (("idx", "indices", "name"), ("watch", "watchlist", "symbol")):
+        for q in (m.get(key) or [])[:6]:
+            if q.get("price") is None:
+                continue
+            out.append("\t".join([kind, clean(q.get(name_key) or q.get("symbol") or "", 22), money(q["price"]),
+                                  f"{q.get('change_pct') or 0:.2f}"]))
+    return out
+
+
+class Health:
+    """Services page: PC load from psutil/nvidia-smi and whether local services answer."""
+
+    PROBES = [  # name, url; anything that answers HTTP counts as up
+        ("Dashboard", None),  # judged from the dashboard fetch itself
+        ("Homebase", "http://192.168.0.198:8787/"),
+        ("TradeLedger", "http://127.0.0.1:17860/"),
+        ("Situation Room", "http://127.0.0.1:4317/"),
+    ]
+
+    def __init__(self):
+        self.lines: list[str] = []
+        self.checked = 0.0
+
+    @staticmethod
+    def gpu() -> tuple[int, int] | None:
+        import subprocess
+        try:
+            out = subprocess.run(["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu",
+                                  "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=5,
+                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
+            u, t = [int(x) for x in out.strip().splitlines()[0].split(",")]
+            return u, t
+        except Exception:
+            return None
+
+    async def refresh(self, http: httpx.AsyncClient, dash: "Dashboard"):
+        import psutil
+        self.checked = time.time()
+        bars = []
+        cpu = psutil.cpu_percent(interval=None)
+        bars.append(("CPU", cpu, f"{cpu:.0f}%"))
+        mem = psutil.virtual_memory()
+        bars.append(("Memory", mem.percent, f"{mem.used / 2**30:.0f} / {mem.total / 2**30:.0f} GB"))
+        g = await asyncio.to_thread(self.gpu)
+        if g:
+            bars.append(("GPU", g[0], f"{g[0]}%  {g[1]}\u00b0C"))
+        for drive in ("C:\\", "D:\\", "A:\\"):
+            try:
+                du = psutil.disk_usage(drive)
+            except Exception:
+                continue
+            bars.append((f"Disk {drive[0]}", du.percent, f"{du.free / 2**30:.0f} GB free"))
+        lines = ["\t".join(["bar", n, f"{p:.0f}", clean(v, 20)]) for n, p, v in bars[:6]]
+
+        svc = await self.dashboard_services(http)
+        if svc is not None:
+            lines += svc
+        else:
+            for name, url in self.PROBES:
+                if url is None:
+                    ok = dash.state is not None and time.time() - dash.fetched < 600
+                    lines.append(f"svc\t{name}\t{'ok' if ok else 'down'}")
+                    continue
+                try:
+                    await http.get(url, timeout=4)
+                    lines.append(f"svc\t{name}\tok")
+                except Exception:
+                    lines.append(f"svc\t{name}\tdown")
+            lines.append("svcnote\tMac services and backups need dashboard access to /api/services")
+        self.lines = lines
+
+    async def dashboard_services(self, http: httpx.AsyncClient) -> list[str] | None:
+        """The dashboard's own service list, when its agent key is allowed to read it."""
+        access = dashboard_access()
+        if not access:
+            return None
+        base, auth = access
+        try:
+            r = await http.get(f"{base}/api/services", headers={"Authorization": auth}, timeout=20)
+            if r.status_code != 200:
+                return None
+            rows = r.json().get("services") or []
+        except Exception:
+            return None
+        rank = {"down": 0, "warn": 1, "ok": 2}
+        rows.sort(key=lambda x: rank.get(x.get("status"), 3))
+        return [f"svc\t{clean(x.get('name'), 24)}\t{x.get('status') or 'unknown'}" for x in rows[:10]]
+
+
+def desk_lines(state: dict | None, roster_rows, note: str, cam_note: str, health: list[str]) -> str:
     lines = []
     if state:
         w = state.get("weather") or {}
@@ -66,10 +208,19 @@ def desk_lines(state: dict | None, roster_rows, note: str, cam_note: str) -> str
                 tm = fmt_time(t.get("due")) if t.get("due_has_time") else ""
                 items.append((False, clean(t.get("title"), 40), tm, bool(t.get("overdue"))))
         items.sort(key=lambda x: x[0])  # unfinished first, otherwise the dashboard's order
-        for done, title, tm, overdue in items[:4]:
+        upkeep = (state.get("upkeep") or {}).get("attention") or []
+        room = 5 - min(len(upkeep), 2)  # keep at least two rows for upkeep when there is some
+        for done, title, tm, overdue in items[:room]:
             lines.append("\t".join(["item", "1" if done else "0", title, tm, "1" if overdue else "0"]))
-    for src, name, st in roster_rows[:4]:
-        lines.append("\t".join(["agent", src, clean(name, 24), st]))
+        for u in upkeep[:5 - min(len(items), room)]:
+            when = short_date(u.get("next_due") or "")
+            lines.append("\t".join(["upkeep", clean(u.get("name"), 40), when,
+                                    "1" if when == "overdue" or u.get("status") == "overdue" else "0"]))
+        lines += day_lines(state)
+        lines += market_lines(state)
+    for src, name, st in roster_rows[:10]:
+        lines.append("\t".join(["agent", src, clean(name, 30), st]))
+    lines += health
     if note:
         lines.append("note\t" + note)
     if cam_note:
@@ -201,7 +352,7 @@ class Camera:
 
 async def run(args):
     roster = await agents.listen()
-    dash, cam = Dashboard(), Camera(args.test_camera)
+    dash, cam, health = Dashboard(), Camera(args.test_camera), Health()
     screen = None if args.print else Screen(args.host, "set_desk", "sensecap-desk")
     if screen:
         await screen.start()
@@ -216,7 +367,9 @@ async def run(args):
         while True:
             if time.time() - dash.tried > 60:
                 await dash.refresh(http)
-            text = desk_lines(dash.state, agents.rows(roster), dash.note, cam.note)
+            if time.time() - health.checked > 15:
+                await health.refresh(http, dash)
+            text = desk_lines(dash.state, agents.rows(roster), dash.note, cam.note, health.lines)
             if text != last_text or time.time() - last_sent > 60:
                 if screen:
                     if await screen.send(text):

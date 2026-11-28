@@ -5,3 +5,4 @@ companion/.venv/
 flasher/state.json
 logs/
 __pycache__/
+firmware/.build.lock/

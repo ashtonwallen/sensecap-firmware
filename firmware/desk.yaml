@@ -1,4 +1,4 @@
-# Desk: clock, weather, next event, today's list, agents, focus timer, door camera.
+# Desk: read-only pages (Main, Services, Week, Agents, Markets), swipe to change. Focus timer and door camera on Main.
 substitutions:
   name: sensecap-desk
   friendly: Desk
@@ -30,6 +30,15 @@ api:
         - lambda: |-
             desk::update(data);
             desk::layout();
+
+touchscreen:
+  - id: !extend touch
+    on_touch:
+      - lambda: desk::touch_down(touch.x, touch.y);
+    on_update:
+      - lambda: if (!touches.empty()) desk::touch_move(touches[0].x, touches[0].y);
+    on_release:
+      - lambda: desk::touch_up();
 
 http_request:
   verify_ssl: false
@@ -69,7 +78,7 @@ font:
   - file: https://raw.githubusercontent.com/Templarian/MaterialDesign-Webfont/v7.4.47/fonts/materialdesignicons-webfont.ttf
     id: f_icon_small
     size: 26
-    glyphs: ["\U000F051B", "\U000F0100", "\U000F0133", "\U000F0130", "\U000F00F0"]
+    glyphs: ["\U000F051B", "\U000F0100", "\U000F0133", "\U000F0130", "\U000F00F0", "\U000F0AD6", "\U000F0599", "\U000F0595", "\U000F0590", "\U000F0597", "\U000F0596", "\U000F0598", "\U000F0591", "\U000F0593", "\U000F0594", "\U000F0F31"]
 
 lvgl:
   touchscreens: touch
