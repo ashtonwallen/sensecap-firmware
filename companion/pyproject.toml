@@ -7,6 +7,7 @@ dependencies = [
     "aioesphomeapi>=46.28.0",
     "chess>=1.11.2",
     "cryptography>=43",
+    "faster-whisper>=1.2.1",
     "h5py>=3.16.0",
     "httpx>=0.28",
     "mcp>=1.20",
@@ -15,6 +16,7 @@ dependencies = [
     "psutil>=7.2.2",
     "pyserial>=3.5",
     "skyfield>=1.55",
+    "sounddevice>=0.5.6",
     "websockets>=17.4",
 ]
 

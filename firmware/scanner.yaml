@@ -1,0 +1,57 @@
+# Scanner: the channel a Uniden handheld scanner is stopped on, in large type, with recent
+# transmissions and their transcripts underneath.
+# Tap a transmission for its full transcript (tap to close); swipe left/right to filter by category;
+# swipe up/down for today's busiest channels; HOLD / SCAN / SKIP press the scanner's keys.
+# No LVGL: scanner.h draws at full 480x480 through pixels.h. Data comes from companion/sensecap/scanner.py.
+substitutions:
+  name: sensecap-scanner
+  friendly: Scanner
+
+esphome:
+  includes:
+    - scanner.h  # first: it sets the 480x480 canvas before pixels.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          scanner::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_scanner
+      variables:
+        data: string
+      then:
+        - lambda: scanner::update(data);
+
+# A key the PC should press on the scanner: hold#n, scan#n or skip#n.
+text_sensor:
+  - platform: template
+    id: key_req
+    name: Key
+    update_interval: never
+
+interval:
+  - interval: 150ms
+    then:
+      - lambda: |-
+          scanner::frame();
+          if (scanner::key_dirty) {
+            scanner::key_dirty = false;
+            id(key_req).publish_state(scanner::key_out);
+          }
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          scanner::set_time(t.is_valid(), t.hour, t.minute);

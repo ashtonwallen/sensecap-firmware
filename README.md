@@ -7,7 +7,7 @@ Firmwares for the Seeed SenseCAP Indicator D1 (4" 480x480 touch screen, ESP32-S3
 | Group | Firmwares |
 |---|---|
 | **Dashboards** | Desk (clock, weather, tasks, services, markets, focus timer). Ticker (headlines). Perch (coding agent sessions as birds on a wire, own repo). |
-| **Live** | Plane Spotter (aircraft on a radar map, own SDR or adsb.fi). ISS (world map, next visible pass, sky view). Balloon (weather balloons from SondeHub). Harbor (AIS ships on a radar scope). Downeaster (Amtrak trains and departure board). Radar (NEXRAD loop). Lightning (GOES lightning, thunder countdown). Buoys (Gulf of Maine sea drawn from live buoy readings). Quakes (USGS quakes on a turning globe). |
+| **Live** | Plane Spotter (aircraft on a radar map, own SDR or adsb.fi). ISS (world map, next visible pass, sky view). Balloon (weather balloons from SondeHub). Harbor (AIS ships on a radar scope). Downeaster (Amtrak trains and departure board). Radar (NEXRAD loop). Lightning (GOES lightning, thunder countdown). Buoys (Gulf of Maine sea drawn from live buoy readings). Quakes (USGS quakes on a turning globe). Scanner (Uniden scanner channel, history and local transcripts). |
 | **Media** | Chess (Lichess TV). Now Playing (Spotify). |
 | **Pets** | Aquarium, Ecosystem, Hatchling, Village, Lighthouse, Feeder, Hermit Crab, Dragon, Roommate. Grow over real days, remember across restarts. |
 | **Scenes** | Diorama (28 self-running worlds: ant farm, tide pool, beehive, starlings, sheepdog, intersection, diner...). Painter (painting that paints itself each hour, the time hidden in it). |

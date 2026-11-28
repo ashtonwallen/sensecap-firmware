@@ -367,6 +367,16 @@
       "host": "sensecap-arcticice",
       "companion": "arcticice",
       "maker": "Codex"
+    },
+    {
+      "id": "scanner",
+      "category": "Live",
+      "name": "Scanner",
+      "about": "Channel the Uniden scanner is stopped on in large type, with recent transmissions and local transcripts.",
+      "yaml": "firmware/scanner.yaml",
+      "host": "sensecap-scanner",
+      "companion": "scanner",
+      "maker": "Claude"
     }
   ]
 }

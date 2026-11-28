@@ -305,6 +305,14 @@ def install(fw: dict, say) -> None:
     say(f"{fw['name']} is on the screen." + ("" if ip else " It hasn't shown up on Wi-Fi yet; give it a minute."))
 
 
+def load_guides() -> dict:
+    """flasher/guides.json: per firmware id, sections of [action, what it does] pairs."""
+    try:
+        return json.loads((ROOT / "flasher" / "guides.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
 def installed_dates() -> dict:
     """When each firmware was last installed. First run fills it from the flash log."""
     st = load_state()
@@ -413,12 +421,24 @@ def app():
     badge.pack(side="left")
     facts = tk.Label(sub, text="", bg=BG, fg=DIM, anchor="w")
     facts.pack(side="left")
-    about = tk.Label(right, text="", bg=BG, fg=FG, wraplength=560, justify="left", anchor="w", font=("Segoe UI", 11))
-    about.pack(fill="x", pady=(10, 12))
     btn = ttk.Button(right, text="Install on screen", style="Accent.TButton")
-    btn.pack(anchor="w")
+    btn.pack(anchor="w", pady=(10, 10))
+    guide_box = tk.Frame(right, bg=BG)
+    guide_box.pack(fill="both", expand=True)
+    about = tk.Text(guide_box, bg=BG, fg=FG, wrap="word", borderwidth=0, highlightthickness=0, height=10,
+                    font=("Segoe UI", 10), padx=2, cursor="arrow")
+    guide_bar = ttk.Scrollbar(guide_box, orient="vertical", command=about.yview)
+    about.configure(yscrollcommand=guide_bar.set)
+    about.pack(side="left", fill="both", expand=True)
+    guide_bar.pack(side="left", fill="y")
+    about.tag_configure("about", font=("Segoe UI", 11), spacing3=4)
+    about.tag_configure("h", font=("Segoe UI Semibold", 10), foreground=ACC, spacing1=12, spacing3=3)
+    about.tag_configure("k", font=("Segoe UI Semibold", 10))
+    about.tag_configure("item", lmargin1=10, lmargin2=22, spacing3=2)
+    about.tag_configure("dim", foreground=DIM)
+    guides = load_guides()
 
-    tk.Frame(right, bg=PANEL, height=1).pack(fill="x", pady=(16, 10))
+    tk.Frame(right, bg=PANEL, height=1).pack(fill="x", pady=(10, 10))
     bright_row = tk.Frame(right, bg=BG)
     bright_row.pack(fill="x")
     tk.Label(bright_row, text="Brightness", bg=BG, fg=DIM).pack(side="left")
@@ -433,9 +453,9 @@ def app():
     auto = tk.BooleanVar(value=SHORTCUT.exists())
     ttk.Checkbutton(right, text="Run the screen's PC side at login", variable=auto,
                     command=lambda: set_autostart(auto.get())).pack(anchor="w", pady=(10, 10))
-    out = tk.Text(right, height=10, font=("Consolas", 9), state="disabled", wrap="word", bg=PANEL, fg=DIM,
+    out = tk.Text(right, height=5, font=("Consolas", 9), state="disabled", wrap="word", bg=PANEL, fg=DIM,
                   borderwidth=0, highlightthickness=0, padx=8, pady=6)
-    out.pack(fill="both", expand=True, pady=(0, 14))
+    out.pack(fill="x", pady=(0, 14))
 
     def say(text):
         msgs.put(text)
@@ -506,7 +526,18 @@ def app():
         bits = [fw.get("category", "Other"), "Needs the PC" if fw.get("companion") else "Runs by itself",
                 "Never installed" if fresh else ("On the screen now" if on else f"Last installed {done[fw['id']]}")]
         facts.config(text="   \u00b7   ".join(bits))
-        about.config(text=fw["about"])
+        about.config(state="normal")
+        about.delete("1.0", "end")
+        about.insert("end", fw["about"] + "\n", ("about",))
+        for sec in guides.get(fw["id"], []):   # how to use it: every touch action, page and need
+            about.insert("end", sec["title"] + "\n", ("h",))
+            for key, text in sec["items"]:
+                about.insert("end", key, ("k", "item"))
+                about.insert("end", "   " + text + "\n", ("item",))
+        if fw["id"] not in guides:
+            about.insert("end", "No guide written yet.\n", ("dim",))
+        about.config(state="disabled")
+        about.yview_moveto(0)
         btn.config(text="Reinstall" if on else "Install on screen")
 
     def go():
