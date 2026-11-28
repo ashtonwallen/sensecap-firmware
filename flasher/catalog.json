@@ -121,7 +121,7 @@
     {
       "id": "planes",
       "name": "Plane Spotter",
-      "about": "Live aircraft around Portland Jetport on a radar map of Casco Bay. Own SDR when SDR Multitool runs ADS-B, adsb.fi otherwise. Tap a plane for type, route, altitude.",
+      "about": "Live aircraft around Portland Jetport on a radar map of Casco Bay. Own SDR via the plane service, adsb.fi otherwise. Tap a plane for type, route, altitude.",
       "yaml": "firmware/planes.yaml",
       "host": "sensecap-planes",
       "companion": "planes"

@@ -1,9 +1,10 @@
 """Feeds the Plane Spotter firmware (planes.yaml) with the aircraft around Portland, Maine.
 
 Sources, merged by ICAO hex (the freshest position wins):
-  SDR   SDR Multitool's own ADS-B decoder on the V4 dongle (http://127.0.0.1:8073, capability adsb.live),
-        when that app is running with its ADS-B tool started. It owns the dongle, so this only reads it.
-        A dump1090/readsb aircraft.json URL can be given instead or as well (--sdr-json).
+  SDR   The own receiver: SDR Multitool's always-on plane service (http://127.0.0.1:8074/data/aircraft.json),
+        which owns a dongle and decodes 1090 MHz with no window open. If it isn't running, SDR Multitool's
+        ADS-B tool (http://127.0.0.1:8073, capability adsb.live) when that app has it started.
+        A dump1090/readsb aircraft.json URL can be given as well (--sdr-json).
   NET   adsb.fi open data (no key), every 6 s. adsb.lol is the fallback, at most every 4 min
         (it allows 500 requests a day without a key). airplanes.live now refuses keyless clients.
 Details: SDR Multitool's offline tar1090 aircraft database (read-only), the feed's own fields, then
@@ -43,6 +44,7 @@ MAX_AIRCRAFT = 30
 UA = {"User-Agent": "sensecap-planes/0.1"}
 
 SDRMT = "http://127.0.0.1:8073"
+PLANESVC = "http://127.0.0.1:8074/data/aircraft.json"
 SDRMT_DB = Path(r"D:\Projects\Apps\SDRMultitool\data\aircraftdb\aircraft.sqlite3")
 ADSBFI = f"https://opendata.adsb.fi/api/v2/lat/{LAT0}/lon/{LON0}/dist/{RADIUS_NM}"
 ADSBLOL = f"https://api.adsb.lol/v2/point/{LAT0}/{LON0}/{RADIUS_NM}"
@@ -143,7 +145,23 @@ class Sources:
         self.sdr_at = now
         got: dict[str, dict] = {}
         ok = False
+        svc_up = False
         try:
+            d = (await self.http.get(PLANESVC, timeout=3)).json()
+            svc_up = True
+            if d.get("receiving", True):
+                ok = True
+                for a in d.get("aircraft") or []:
+                    if (p := from_readsb(a, now)):
+                        got[p["hex"]] = p
+                self.sdr_why = ""
+            else:
+                self.sdr_why = f"the plane service's radio is {d.get('state', 'off')}"
+        except Exception:
+            pass
+        try:
+            if svc_up:
+                raise LookupError    # the plane service answers; SDR Multitool's tool would only repeat it
             st = (await self.http.get(f"{SDRMT}/api/status", timeout=3)).json()
             if "adsb" in (st.get("modules") or {}):
                 r = (await self.http.post(f"{SDRMT}/api/call/adsb.live", json={}, timeout=5)).json()
@@ -154,9 +172,11 @@ class Sources:
                             got[p["hex"]] = p
                 self.sdr_why = ""
             else:
-                self.sdr_why = "SDR Multitool is running but its ADS-B tool is stopped"
+                self.sdr_why = "the plane service is off and SDR Multitool's ADS-B tool is stopped"
+        except LookupError:
+            pass
         except Exception:
-            self.sdr_why = "SDR Multitool is not running"
+            self.sdr_why = "neither the plane service nor SDR Multitool is running"
         if self.sdr_json:
             try:
                 d = (await self.http.get(self.sdr_json, timeout=3)).json()
