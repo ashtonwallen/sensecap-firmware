@@ -421,8 +421,13 @@ def app():
     badge.pack(side="left")
     facts = tk.Label(sub, text="", bg=BG, fg=DIM, anchor="w")
     facts.pack(side="left")
-    btn = ttk.Button(right, text="Install on screen", style="Accent.TButton")
-    btn.pack(anchor="w", pady=(10, 10))
+    btn_row = tk.Frame(right, bg=BG)
+    btn_row.pack(fill="x", pady=(10, 10))
+    btn = ttk.Button(btn_row, text="Install on screen", style="Accent.TButton")
+    btn.pack(side="left")
+    fav_btn = ttk.Button(btn_row, text="☆ Favorite")
+    fav_btn.pack(side="left", padx=8)
+    favs = set(load_state().get("favorites", []))
     guide_box = tk.Frame(right, bg=BG)
     guide_box.pack(fill="both", expand=True)
     about = tk.Text(guide_box, bg=BG, fg=FG, wrap="word", borderwidth=0, highlightthickness=0, height=10,
@@ -479,7 +484,7 @@ def app():
 
     def chosen():
         sel = lst.selection()
-        return by_id.get(sel[0]) if sel else None
+        return by_id.get(sel[0].removeprefix("fav:")) if sel else None
 
     def fill(keep=None):
         """Rebuild the list: sections, the firmware on the screen marked, never-installed ones marked NEW."""
@@ -488,6 +493,16 @@ def app():
         word = find.get().strip().lower()
         lst.delete(*lst.get_children())
         shown = []
+        starred = [fw for fw in fws if fw["id"] in favs
+                   and (not word or word in (fw["name"] + " " + fw["about"]).lower())
+                   and (not only_new.get() or fw["id"] not in done)]
+        if starred:   # favorites first, each also stays in its own section below
+            lst.insert("", "end", "cat:favorites", text=f"FAVORITES  {len(starred)}", open=True, tags=("cat",))
+            for fw in starred:
+                text = ("●  " if fw["id"] == active else "     ") + fw["name"]
+                lst.insert("cat:favorites", "end", "fav:" + fw["id"], text=text,
+                           tags=("on",) if fw["id"] == active else ())
+                shown.append("fav:" + fw["id"])
         for cat in CATEGORIES + sorted({fw.get("category", "Other") for fw in fws} - set(CATEGORIES)):
             members = [fw for fw in fws if fw.get("category", "Other") == cat
                        and (not word or word in (fw["name"] + " " + fw["about"]).lower())
@@ -497,7 +512,7 @@ def app():
             lst.insert("", "end", "cat:" + cat, text=f"{cat.upper()}  {len(members)}", open=True, tags=("cat",))
             for fw in members:
                 fresh = fw["id"] not in done
-                text = ("\u25cf  " if fw["id"] == active else "     ") + fw["name"] + ("   NEW" if fresh else "")
+                text = ("\u25cf  " if fw["id"] == active else "     ") + fw["name"] + ("  ★" if fw["id"] in favs else "") + ("   NEW" if fresh else "")
                 tags = (("new",) if fresh else ()) + (("on",) if fw["id"] == active else ())
                 lst.insert("cat:" + cat, "end", fw["id"], text=text, tags=tags)
                 shown.append(fw["id"])
@@ -539,6 +554,17 @@ def app():
         about.config(state="disabled")
         about.yview_moveto(0)
         btn.config(text="Reinstall" if on else "Install on screen")
+        fav_btn.config(text="★ Favorite" if fw["id"] in favs else "☆ Favorite")
+
+    def toggle_fav():
+        fw = chosen()
+        if not fw:
+            return
+        was_in_favs = bool(lst.selection()) and lst.selection()[0].startswith("fav:")
+        favs.symmetric_difference_update({fw["id"]})
+        save_state(favorites=sorted(favs))
+        fill("fav:" + fw["id"] if was_in_favs and fw["id"] in favs else fw["id"])
+        pick()
 
     def go():
         fw = chosen()
@@ -579,6 +605,7 @@ def app():
     lst.bind("<<TreeviewSelect>>", pick)
     find.trace_add("write", lambda *_: fill())
     new_check.config(command=fill)
+    fav_btn.config(command=toggle_fav)
     btn.config(command=go)
     fill(load_state().get("active"))
     pick()
