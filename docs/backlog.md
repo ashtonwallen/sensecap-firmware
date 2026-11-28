@@ -17,8 +17,8 @@ Give each firmware several built-in views or options, reached by simple gestures
 
 Firmwares built quickly by Codex. Bring each up to the Plane Spotter standard, two at a time.
 
-1. MBTA, Seismograph
-2. Rivers, New Websites
+1. Rivers (owner: lackluster and boring; needs the most work), MBTA
+2. Seismograph, New Websites
 3. Arctic Ice, Rankings
 4. Night Window, River Delta, Elevators
 
