@@ -3475,7 +3475,7 @@
         ],
         [
           "Swipe down",
-          "Hides the info strip; the window takes the whole screen."
+          "Hides the info strip and uncovers the picture under it; nothing else moves."
         ],
         [
           "Swipe up",

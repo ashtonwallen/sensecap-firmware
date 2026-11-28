@@ -6,8 +6,8 @@
 // it with shadows; lightning blooms where GOES sees flashes; the auroral oval glows green when Kp is up; the Sun
 // glints off the sea.
 // Views (swipe sideways): straight down / toward the horizon ahead, with the limb, its glow and stars / world map
-// with the track, day and night. Tap: names of cities, regions and seas on or off. Swipe down: hide the strip and
-// give the whole screen to the window; swipe up: bring it back (remembered across restarts).
+// with the track, day and night. Tap: names of cities, regions and seas on or off. Swipe down: hide the strip;
+// nothing else moves, the picture just continues where the strip was. Swipe up: bring it back (remembered).
 // Strip: what is below, what is coming and when, position, altitude and speed, the next orbital sunrise or
 // sunset, Kp, the next pass over Portland, Maine.
 // Drawn at 240x240, shown at 2x through pixels.h (no LVGL). The ground is repainted a band of rows per frame into
@@ -315,7 +315,7 @@ inline void build_frame(int mode) {
         float bd = hypotf(rel * DEG * (win_r + 10), r - (win_r + 10));
         bolt = bd < 1.6f, bolt_hi = bolt && (dx + dy) * 0.02f + rel * 0.2f < 0;
       } else if (mode == 1) {
-        float edge = std::max(0.0f, 30.0f - y * (45.6f / vh));  // side mullions lean in toward the top
+        float edge = std::max(0.0f, 30.0f - y * 0.24f);  // side mullions lean in toward the top
         float xx = x < W / 2 ? x + 0.5f : W - x - 0.5f;
         d = edge - xx;
         shade = x < W / 2 ? 0.75f : 0.3f;
@@ -693,7 +693,7 @@ inline void place_labels(const Cam &c) {
     float sx, sy;
     if (!p.name || !project(c, P, sx, sy)) return;
     int x = (int) sx, y = (int) sy;
-    if (!in_window(x, y) || y < 8 || y > vh - 10) return;
+    if (!in_window(x, y) || y < 8 || y > SH - 10) return;  // names stay clear of the strip rows
     Cand cd = {(int16_t) x, (int16_t) y, CUP_NAMES + p.name, kind, score};
     if (nc < 48) cand[nc++] = cd;
     else {
@@ -816,7 +816,8 @@ inline uint32_t spread(uint16_t c) { return ((uint32_t) c | ((uint32_t) c << 16)
 inline void show_ground() {
   float dt = clampf((float) (now_unix() - fcam.t), -4.0f, 4.0f);
   if (!have_data()) dt = 0;
-  for (int y = 0; y < vh; y++) {
+  int rows = strip_on ? SH : vh;  // rows under the strip are not worth blending
+  for (int y = 0; y < rows; y++) {
     uint16_t *dst = px::buf + y * W;
     const uint8_t *wn = win + y * W;
     memcpy(dst, frame_col + y * W, W * 2);
@@ -1137,11 +1138,9 @@ inline void remember_strip(bool save) {
 #else
 inline void remember_strip(bool) {}
 #endif
-inline void layout() {  // with the strip, or the whole screen for the window
-  vh = strip_on ? SH : H;
-  CY = vh / 2, win_r = strip_on ? 134 : 162, MAP_Y = strip_on ? 24 : 56;
-  built_view = -1, map_dirty = true;
-}
+// The picture is always laid out and painted for the whole screen, centred where it is with the strip showing;
+// the strip only covers its lower rows. Hiding it moves nothing: the window, frame and ground simply continue.
+inline void layout() { vh = H, CY = SH / 2, win_r = 134, MAP_Y = 24; }
 inline void handle_touch() {
   px::Event e = px::poll();
   if (e == px::NONE || e == px::HOLD || !ready) return;
@@ -1152,11 +1151,7 @@ inline void handle_touch() {
   else if (e == px::SWIPE_DOWN) strip_on = false;
   else if (e == px::SWIPE_UP) strip_on = true;
   else if (e == px::TAP) labels_on = !labels_on, redo = true;
-  if (strip_on != old_strip) {
-    layout();
-    remember_strip(true);
-    redo = true;
-  }
+  if (strip_on != old_strip) remember_strip(true);  // nothing to repaint: the strip just covers or uncovers
   if (view != old) map_dirty = true, redo = true;
   if (redo && view != 2) build_now();
   else if (redo) build_frame(2), built_view = 2;
