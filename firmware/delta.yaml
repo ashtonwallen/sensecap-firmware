@@ -1,0 +1,33 @@
+substitutions:
+  name: sensecap-delta
+  friendly: River Delta
+
+esphome:
+  includes:
+    - pixels.h
+    - delta.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          delta::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  touch_input: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+
+interval:
+  - interval: 150ms
+    then:
+      - lambda: |-
+          auto now = id(sntp_time).now();
+          if (now.is_valid())
+            delta::set_day((now.timestamp - now.hour * 3600 - now.minute * 60 - now.second + 43200) / 86400);
+          delta::frame();

@@ -1,0 +1,33 @@
+substitutions:
+  name: sensecap-dsn
+  friendly: Deep Space Network
+
+esphome:
+  includes:
+    - dsn.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: px::begin(id(screen));
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_dsn
+      variables:
+        data: string
+      then:
+        - lambda: dsn::update(data);
+
+interval:
+  - interval: 250ms
+    then:
+      - lambda: dsn::frame();

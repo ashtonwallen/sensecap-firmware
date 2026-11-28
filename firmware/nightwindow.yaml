@@ -1,0 +1,36 @@
+substitutions:
+  name: sensecap-nightwindow
+  friendly: Night Window
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+esphome:
+  includes:
+    - feed_view.h
+    - pixels.h
+    - nightwindow.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: px::begin(id(screen));
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_nightwindow
+      variables:
+        data: string
+      then:
+        - lambda: nightwindow::update(data);
+
+interval:
+  - interval: 150ms
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          nightwindow::frame(t.is_valid() ? t.timestamp : 0);

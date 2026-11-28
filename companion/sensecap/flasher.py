@@ -106,6 +106,13 @@ def esphome() -> str:
 
 def built_image(fw: dict) -> Path:
     y = yaml_path(fw)
+    metadata = y.parent / ".esphome" / "storage" / (y.name + ".json")
+    try:
+        image = Path(json.loads(metadata.read_text(encoding="utf-8-sig"))["firmware_bin_path"])
+        if image.is_file():
+            return image
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
     for name in (fw["host"], fw["id"]):
         p = y.parent / ".esphome" / "build" / name / ".pioenvs" / name / "firmware.bin"
         p2 = y.parent / ".esphome" / "build" / name / "build" / f"{name}.bin"
@@ -115,13 +122,58 @@ def built_image(fw: dict) -> Path:
     return y.parent / ".esphome" / "missing.bin"
 
 
+def firmware_sources(yaml: Path) -> set[Path]:
+    """Follow this firmware's local ESPHome packages, assets and C++ includes."""
+    pending = [yaml.resolve()]
+    sources = set()
+    while pending:
+        path = pending.pop()
+        if path in sources:
+            continue
+        sources.add(path)
+        if path.name == "secrets.yaml" or path.suffix not in {".yaml", ".yml", ".h", ".hpp", ".cpp"}:
+            continue
+        content = path.read_text(encoding="utf-8-sig")
+        if path.suffix in {".yaml", ".yml"}:
+            for line in content.splitlines():
+                line = line.split("#", 1)[0].strip()
+                if "!secret " in line:
+                    sources.add(yaml.parent / "secrets.yaml")
+                tag = re.search(r"(?:^|\s)!include\s+(.+)$", line)
+                item = re.fullmatch(r"(?:(?:-\s+)?file:\s*|-\s+)(.+\.(?:h|hpp|cpp|ttf|otf|png|jpg|bin)['\"]?)", line)
+                if tag or item:
+                    name = (tag or item).group(1).strip("'\" ")
+                    if "://" not in name:
+                        pending.append((path.parent / name).resolve())
+        else:
+            for name in re.findall(r'^\s*#\s*include\s*"([^"]+)"', content, re.MULTILINE):
+                local = path.parent / name
+                if local.is_file():  # Other quoted headers belong to ESPHome or the toolchain.
+                    pending.append(local.resolve())
+    return sources
+
+
 def stale(fw: dict, pc: str) -> bool:
+    y = yaml_path(fw)
     img = built_image(fw)
-    if not img.exists() or load_state().get("built_for", {}).get(fw["id"]) != pc:
+    if not img.is_file():
         return True
-    newest = max(p.stat().st_mtime for p in yaml_path(fw).parent.iterdir()
-                 if p.suffix in (".yaml", ".h") and p.is_file())
-    return newest > img.stat().st_mtime
+    receipt = y.parent / ".esphome" / "storage" / (y.name + ".build.json")
+    try:
+        info = img.stat()
+        if receipt.exists():
+            record = json.loads(receipt.read_text(encoding="utf-8-sig"))
+            if (record["pc_host"] != pc or record["image_size"] != info.st_size
+                    or record["image_ms"] != info.st_mtime_ns // 1_000_000):
+                return True
+            cutoff = record["started_ms"] * 1_000_000
+        else:
+            if load_state().get("built_for", {}).get(fw["id"]) != pc:
+                return True
+            cutoff = info.st_mtime_ns
+        return any(path.stat().st_mtime_ns > cutoff for path in firmware_sources(y))
+    except (OSError, ValueError, KeyError, TypeError):
+        return True
 
 
 def run(cmd: list[str], cwd: Path, say, timeout=1800) -> None:
@@ -218,10 +270,10 @@ def install(fw: dict, say) -> None:
     say(f"Installing {fw['name']}")
     if stale(fw, pc):
         say("Building (first build of a firmware takes ~10 min, later ones ~1 min)...")
-        run([esphome(), "-s", "pc_host", pc, "compile", y.name], y.parent, say)
-        built = load_state().get("built_for", {})
-        built[fw["id"]] = pc
-        save_state(built_for=built)
+        shell = shutil.which("pwsh") or "powershell.exe"
+        script = ROOT / "firmware" / "build.ps1"
+        run([shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script),
+             "-Yaml", str(y.resolve()), "-PcHost", pc], y.parent, say, timeout=7200)
     else:
         say("Build is up to date.")
     ip, on_screen = find_screen()
@@ -353,6 +405,8 @@ def app():
     right.pack(side="left", fill="both", expand=True, padx=(18, 0))
     title = tk.Label(right, text="", bg=BG, fg=FG, font=("Segoe UI Semibold", 18), anchor="w")
     title.pack(fill="x")
+    maker = tk.Label(right, text="", bg=BG, fg=DIM, anchor="w", font=("Segoe UI", 9))
+    maker.pack(fill="x")
     sub = tk.Frame(right, bg=BG)
     sub.pack(fill="x", pady=(2, 0))
     badge = tk.Label(sub, text="", bg=BG, fg=NEW, font=("Segoe UI Semibold", 10))
@@ -445,6 +499,7 @@ def app():
         if not fw:
             return
         title.config(text=fw["name"])
+        maker.config(text=f"Made by {fw['maker']}" if fw.get("maker") else "")
         fresh = fw["id"] not in done
         badge.config(text="NEW   " if fresh else "")
         on = fw["id"] == load_state().get("active")

@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
     "aioesphomeapi>=46.28.0",
     "chess>=1.11.2",
+    "cryptography>=43",
     "h5py>=3.16.0",
     "httpx>=0.28",
     "mcp>=1.20",

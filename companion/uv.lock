@@ -1189,6 +1189,8 @@ dependencies = [
     { name = "aioesphomeapi", version = "46.28.0", source = { registry = "https://pypi.org/simple" }, marker = "platform_machine == 'x86_64' and sys_platform == 'darwin'" },
     { name = "aioesphomeapi", version = "46.31.0", source = { registry = "https://pypi.org/simple" }, marker = "platform_machine != 'x86_64' or sys_platform != 'darwin'" },
     { name = "chess" },
+    { name = "cryptography", version = "48.0.1", source = { registry = "https://pypi.org/simple" }, marker = "platform_machine == 'x86_64' and sys_platform == 'darwin'" },
+    { name = "cryptography", version = "50.0.2", source = { registry = "https://pypi.org/simple" }, marker = "platform_machine != 'x86_64' or sys_platform != 'darwin'" },
     { name = "h5py" },
     { name = "httpx" },
     { name = "mcp" },
@@ -1204,6 +1206,7 @@ dependencies = [
 requires-dist = [
     { name = "aioesphomeapi", specifier = ">=46.28.0" },
     { name = "chess", specifier = ">=1.11.2" },
+    { name = "cryptography", specifier = ">=43" },
     { name = "h5py", specifier = ">=3.16.0" },
     { name = "httpx", specifier = ">=0.28" },
     { name = "mcp", specifier = ">=1.20" },

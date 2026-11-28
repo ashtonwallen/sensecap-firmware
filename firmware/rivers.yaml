@@ -1,0 +1,35 @@
+substitutions:
+  name: sensecap-rivers
+  friendly: Rivers
+
+esphome:
+  includes:
+    - rivers.h
+    - river_paths.h
+    - observations.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: px::begin(id(screen));
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_rivers
+      variables:
+        data: string
+      then:
+        - lambda: rivers::update(data);
+
+interval:
+  - interval: 150ms
+    then:
+      - lambda: rivers::frame();

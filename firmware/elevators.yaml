@@ -1,0 +1,34 @@
+substitutions:
+  name: sensecap-elevators
+  friendly: Elevators
+
+esphome:
+  includes:
+    - pixels.h
+    - elevators.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          elevators::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  touch_input: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+
+interval:
+  - interval: 100ms
+    then:
+      - lambda: elevators::frame();
+  - interval: 5s
+    then:
+      - lambda: |-
+          auto now = id(sntp_time).now();
+          if (now.is_valid()) elevators::set_hour(now.hour);

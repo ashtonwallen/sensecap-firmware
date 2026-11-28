@@ -1,0 +1,36 @@
+substitutions:
+  name: sensecap-rankings
+  friendly: Rankings
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+esphome:
+  includes:
+    - feed_view.h
+    - pixels.h
+    - rankings.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: px::begin(id(screen));
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_rankings
+      variables:
+        data: string
+      then:
+        - lambda: rankings::update(data);
+
+interval:
+  - interval: 150ms
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          rankings::frame(t.is_valid() ? t.timestamp : 0);

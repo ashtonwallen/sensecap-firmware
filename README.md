@@ -13,7 +13,21 @@ Firmwares for the Seeed SenseCAP Indicator D1 (4" 480x480 touch screen, ESP32-S3
 | **Scenes** | Diorama (28 self-running worlds: ant farm, tide pool, beehive, starlings, sheepdog, intersection, diner...). Painter (painting that paints itself each hour, the time hidden in it). |
 | **Stories** | Adventure (four adventurers delve a dungeon over real days). |
 
-Live firmwares are set up for Portland, Maine. Locations are constants at the top of each companion.
+| Firmware | On the screen |
+|---|---|
+| MBTA Live | Reported subway and commuter rail positions on two Boston-area maps. Swipe to switch networks and tap a train for its destination and stop. |
+| Seismograph | A New England seismometer on six ten-minute drum traces. Missing samples leave gaps. |
+| Rankings | What the World Reads replays the latest published week of English Wikipedia daily rankings. Swipe to Hacker News Race for front-page rank, points and comments. |
+| New Websites | A sample of public certificate log entries. The companion remembers when it first sees each domain and counts suffixes over the last 24 hours. |
+| Rivers | Maine river discharge and stage from seven gauges, with a 24-hour history and a map of the river channels. |
+| Deep Space Network | NASA's dishes at Goldstone, Madrid and Canberra, the spacecraft connected to them and the direction of each active link. |
+| Ocean Profiles | North Atlantic Argo float ascents, with measured temperature against depth for the current and preceding profiles. |
+| Night Window | Portland sunlight, hourly cloud forecast and Moon altitude on one local-time scale. The marked window prefers dark, clear periods with the Moon down. |
+| River Delta | Water and sediment shape a branching delta. Tap to compare today's banks with the previous day. Runs on the device. |
+| Elevators | Four cars serve an office tower through morning arrivals, lunch and evening departures. Tap a shaft to see its passenger load. Runs on the device. |
+| Arctic Ice | The last 30 days of Arctic sea ice maps and their daily historical median edges. |
+
+Local displays default to Portland, Maine, and the surrounding region. MBTA Live covers Boston-area rail. The tracking and science displays also use national and global feeds.
 
 ## Flasher
 

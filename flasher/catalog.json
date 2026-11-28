@@ -8,7 +8,8 @@
       "about": "Claude Code and Codex sessions as birds on a wire. A bird turns orange and the screen brightens when a session needs you.",
       "yaml": "D:/Projects/Simulations/Perch/firmware/perch.yaml",
       "host": "perch",
-      "companion": "perch"
+      "companion": "perch",
+      "maker": "Claude"
     },
     {
       "id": "desk",
@@ -17,7 +18,8 @@
       "about": "Read-only pages, swipe to change: Main (clock, weather, next event, tasks and upkeep, agent summary, Focus timer, door camera), Services, Week, Agents, Markets.",
       "yaml": "firmware/desk.yaml",
       "host": "sensecap-desk",
-      "companion": "desk"
+      "companion": "desk",
+      "maker": "Claude"
     },
     {
       "id": "ticker",
@@ -26,7 +28,8 @@
       "about": "Headlines one at a time with a crawl along the bottom. Situation Room when it's running, otherwise the dashboard's news feeds. Tap for the next one.",
       "yaml": "firmware/ticker.yaml",
       "host": "sensecap-ticker",
-      "companion": "ticker"
+      "companion": "ticker",
+      "maker": "Claude"
     },
     {
       "id": "diorama",
@@ -35,7 +38,8 @@
       "about": "Twenty-eight self-running worlds: ant farm, tide pool, beehive, starlings, sheepdog, intersection, spider, beaver dam, ski slope, porch light, salt marsh, bakery, airport apron, diner and more. Swipe sideways to change, swipe up for a clock. Needs nothing from the PC.",
       "yaml": "firmware/diorama.yaml",
       "host": "sensecap-diorama",
-      "companion": null
+      "companion": null,
+      "maker": "Claude"
     },
     {
       "id": "aquarium",
@@ -44,7 +48,8 @@
       "about": "Guppies with real genes court, breed and die; lineages run for generations. Tap to feed, hold a fish for its name and traits.",
       "yaml": "firmware/aquarium.yaml",
       "host": "sensecap-aquarium",
-      "companion": null
+      "companion": null,
+      "maker": "Claude"
     },
     {
       "id": "ecosystem",
@@ -53,7 +58,8 @@
       "about": "Sealed jar of shrimp, snails, algae and plants, balanced by daylight. Tap for light, hold to shake.",
       "yaml": "firmware/ecosystem.yaml",
       "host": "sensecap-ecosystem",
-      "companion": null
+      "companion": null,
+      "maker": "Claude"
     },
     {
       "id": "hatchling",
@@ -62,7 +68,8 @@
       "about": "Pixel pet that hatches, grows over real days and runs away if ignored. Tap to play, icons to feed, clean, light and play.",
       "yaml": "firmware/hatchling.yaml",
       "host": "sensecap-hatchling",
-      "companion": null
+      "companion": null,
+      "maker": "Claude"
     },
     {
       "id": "village",
@@ -71,7 +78,8 @@
       "about": "Tiny harbour village with real Portland weather, real hours and neighbourly drama. Tap a villager or house, swipe up for the log.",
       "yaml": "firmware/village.yaml",
       "host": "sensecap-village",
-      "companion": "village"
+      "companion": "village",
+      "maker": "Claude"
     },
     {
       "id": "lighthouse",
@@ -80,7 +88,8 @@
       "about": "Keeper on a rocky Maine point. Lights the lamp at sunset, runs the fog horn, logs the weather. Real Portland sky and real ships in Casco Bay.",
       "yaml": "firmware/lighthouse.yaml",
       "host": "sensecap-lighthouse",
-      "companion": "lighthouse"
+      "companion": "lighthouse",
+      "maker": "Claude"
     },
     {
       "id": "feeder",
@@ -89,7 +98,8 @@
       "about": "Window onto a Maine backyard feeder. Birds really seen near Portland this month, squabbles, a raiding squirrel, a passing hawk. Tap to refill.",
       "yaml": "firmware/feeder.yaml",
       "host": "sensecap-feeder",
-      "companion": "feeder"
+      "companion": "feeder",
+      "maker": "Claude"
     },
     {
       "id": "crab",
@@ -97,7 +107,8 @@
       "name": "Hermit Crab",
       "about": "Hermit crab in a tank. Grows, molts, shops for shells.",
       "yaml": "firmware/crab.yaml",
-      "host": "sensecap-crab"
+      "host": "sensecap-crab",
+      "maker": "Claude"
     },
     {
       "id": "dragon",
@@ -105,7 +116,8 @@
       "name": "Dragon",
       "about": "Pocket dragon. Hatches, grows for weeks, hoards your trinkets.",
       "yaml": "firmware/dragon.yaml",
-      "host": "sensecap-dragon"
+      "host": "sensecap-dragon",
+      "maker": "Claude"
     },
     {
       "id": "roommate",
@@ -113,7 +125,8 @@
       "name": "Roommate",
       "about": "Tiny roommate in a cutaway studio. Real-time days, notes on the fridge.",
       "yaml": "firmware/roommate.yaml",
-      "host": "sensecap-roommate"
+      "host": "sensecap-roommate",
+      "maker": "Claude"
     },
     {
       "id": "chess",
@@ -122,7 +135,8 @@
       "about": "Lichess TV live on the desk. Big board, clocks, material, results; classic games when offline. Tap board to change channel.",
       "yaml": "firmware/chess.yaml",
       "host": "sensecap-chess",
-      "companion": "chess"
+      "companion": "chess",
+      "maker": "Claude"
     },
     {
       "id": "nowplaying",
@@ -131,7 +145,8 @@
       "about": "Spotify current track on a spinning record. Art, progress, next up, device. Tap art to save the track.",
       "yaml": "firmware/nowplaying.yaml",
       "host": "sensecap-nowplaying",
-      "companion": "nowplaying"
+      "companion": "nowplaying",
+      "maker": "Claude"
     },
     {
       "id": "planes",
@@ -140,7 +155,8 @@
       "about": "Live aircraft around Portland Jetport on a radar map of Casco Bay. Own SDR via the plane service, adsb.fi otherwise. Tap a plane for type, route, altitude.",
       "yaml": "firmware/planes.yaml",
       "host": "sensecap-planes",
-      "companion": "planes"
+      "companion": "planes",
+      "maker": "Claude"
     },
     {
       "id": "buoys",
@@ -149,7 +165,8 @@
       "about": "Gulf of Maine sea from live NDBC buoys: swell, wind, fog and light from the real readings. Tap for next station, swipe up for map.",
       "yaml": "firmware/buoys.yaml",
       "host": "sensecap-buoys",
-      "companion": "buoys"
+      "companion": "buoys",
+      "maker": "Claude"
     },
     {
       "id": "quakes",
@@ -158,7 +175,8 @@
       "about": "Every quake of the last day on a slowly turning globe. New M5+ send their seismic waves around it. Tap a quake for details, swipe for 24 h, 7 days or significant.",
       "yaml": "firmware/quakes.yaml",
       "host": "sensecap-quakes",
-      "companion": "quakes"
+      "companion": "quakes",
+      "maker": "Claude"
     },
     {
       "id": "harbor",
@@ -167,7 +185,8 @@
       "about": "Radar scope of Casco Bay with real ships from AIS. Casco Bay Lines ferries picked out, next and last ferry in the corners. Tap a blip for name, type, speed, destination.",
       "yaml": "firmware/harbor.yaml",
       "host": "sensecap-harbor",
-      "companion": "harbor"
+      "companion": "harbor",
+      "maker": "Claude"
     },
     {
       "id": "downeaster",
@@ -176,7 +195,8 @@
       "about": "Amtrak Downeaster trains live on map from Brunswick to Boston, with Portland departure board. Tap a train for delay and next stop, a station for its next trains.",
       "yaml": "firmware/downeaster.yaml",
       "host": "sensecap-downeaster",
-      "companion": "downeaster"
+      "companion": "downeaster",
+      "maker": "Claude"
     },
     {
       "id": "iss",
@@ -185,7 +205,8 @@
       "about": "Space station live on world map with day and night. Countdown to next visible pass over Portland, sky view that follows it across. Bright satellites and Starlink trains passing soon.",
       "yaml": "firmware/iss.yaml",
       "host": "sensecap-iss",
-      "companion": "iss"
+      "companion": "iss",
+      "maker": "Claude"
     },
     {
       "id": "sonde",
@@ -194,7 +215,8 @@
       "about": "Weather balloons from Gray tracked live from SondeHub. Path coloured by altitude, burst, predicted landing, altitude and temperature profile. Countdown to next launch between flights.",
       "yaml": "firmware/sonde.yaml",
       "host": "sensecap-sonde",
-      "companion": "sonde"
+      "companion": "sonde",
+      "maker": "Claude"
     },
     {
       "id": "radar",
@@ -203,7 +225,8 @@
       "about": "Hour of NEXRAD radar around Portland looping on dark map, rain and snow in their own colours. Tap to zoom, swipe to scrub.",
       "yaml": "firmware/radar.yaml",
       "host": "sensecap-radar",
-      "companion": "radar"
+      "companion": "radar",
+      "maker": "Claude"
     },
     {
       "id": "lightning",
@@ -212,7 +235,8 @@
       "about": "Live GOES lightning across Northeast, strikes fading by age, thunder countdown when close. Tap for range.",
       "yaml": "firmware/lightning.yaml",
       "host": "sensecap-lightning",
-      "companion": "lightning"
+      "companion": "lightning",
+      "maker": "Claude"
     },
     {
       "id": "adventure",
@@ -221,7 +245,8 @@
       "about": "Four adventurers delve a dungeon in real time over days. Fights, loot, camps at night, rivalries, a coward, a thief, permadeath and a journal.",
       "yaml": "firmware/adventure.yaml",
       "host": "sensecap-adventure",
-      "companion": null
+      "companion": null,
+      "maker": "Claude"
     },
     {
       "id": "painter",
@@ -230,7 +255,118 @@
       "about": "Painting that paints itself each hour in a new style, the hour hidden in the picture and the minutes in how far along it is.",
       "yaml": "firmware/painter.yaml",
       "host": "sensecap-painter",
-      "companion": null
+      "companion": null,
+      "maker": "Claude"
+    },
+    {
+      "id": "mbta",
+      "category": "Live",
+      "name": "MBTA Live",
+      "about": "Boston subway and commuter rail trains on their routes. Swipe between the subway and regional maps. Tap a train for its next stop.",
+      "yaml": "firmware/mbta.yaml",
+      "host": "sensecap-mbta",
+      "companion": "mbta",
+      "maker": "Codex"
+    },
+    {
+      "id": "seismograph",
+      "category": "Live",
+      "name": "Seismograph",
+      "about": "A drum recorder for a New England seismic station. Six ten-minute rows show the most recent hour, with gaps where samples are missing.",
+      "yaml": "firmware/seismograph.yaml",
+      "host": "sensecap-seismograph",
+      "companion": "seismograph",
+      "maker": "Codex"
+    },
+    {
+      "id": "rankings",
+      "category": "Dashboards",
+      "name": "Rankings",
+      "about": "What the World Reads replays a week of English Wikipedia pageviews. Swipe to Hacker News Race for live front-page ranks, points and comments.",
+      "yaml": "firmware/rankings.yaml",
+      "host": "sensecap-rankings",
+      "companion": "rankings",
+      "maker": "Codex"
+    },
+    {
+      "id": "newwebsites",
+      "category": "Live",
+      "name": "New Websites",
+      "about": "Domain names first seen by the companion in a sample of public certificate logs, with 24-hour counts by suffix.",
+      "yaml": "firmware/newwebsites.yaml",
+      "host": "sensecap-newwebsites",
+      "companion": "newwebsites",
+      "maker": "Codex"
+    },
+    {
+      "id": "rivers",
+      "category": "Live",
+      "name": "Rivers",
+      "about": "Maine river gauges on a fixed map. River width and moving marks follow measured discharge, with gauge readings and trends.",
+      "yaml": "firmware/rivers.yaml",
+      "host": "sensecap-rivers",
+      "companion": "rivers",
+      "maker": "Codex"
+    },
+    {
+      "id": "dsn",
+      "category": "Live",
+      "name": "Deep Space Network",
+      "about": "The spacecraft linked to NASA tracking dishes at Goldstone, Madrid and Canberra, with uplink and downlink activity.",
+      "yaml": "firmware/dsn.yaml",
+      "host": "sensecap-dsn",
+      "companion": "dsn",
+      "maker": "Codex"
+    },
+    {
+      "id": "oceanprofiles",
+      "category": "Live",
+      "name": "Ocean Profiles",
+      "about": "North Atlantic Argo floats. Replay an ascent and compare its temperature profile against the previous dive.",
+      "yaml": "firmware/oceanprofiles.yaml",
+      "host": "sensecap-oceanprofiles",
+      "companion": "oceanprofiles",
+      "maker": "Codex"
+    },
+    {
+      "id": "nightwindow",
+      "category": "Dashboards",
+      "name": "Night Window",
+      "about": "Sunlight, forecast clouds and Moon altitude for Portland. Shows the longest remaining clear, dark observing window.",
+      "yaml": "firmware/nightwindow.yaml",
+      "host": "sensecap-nightwindow",
+      "companion": "nightwindow",
+      "maker": "Codex"
+    },
+    {
+      "id": "delta",
+      "category": "Scenes",
+      "name": "River Delta",
+      "about": "Water carries sediment through branching channels. Floods scour new paths and build sandbars. Tap to compare the banks with yesterday.",
+      "yaml": "firmware/delta.yaml",
+      "host": "sensecap-delta",
+      "companion": null,
+      "maker": "Codex"
+    },
+    {
+      "id": "elevators",
+      "category": "Scenes",
+      "name": "Elevators",
+      "about": "Four elevator cars carry passengers through an office workday. Watch floor queues and waiting times, or tap a shaft to inspect its car.",
+      "yaml": "firmware/elevators.yaml",
+      "host": "sensecap-elevators",
+      "companion": null,
+      "maker": "Codex"
+    },
+    {
+      "id": "arcticice",
+      "category": "Live",
+      "name": "Arctic Ice",
+      "about": "A thirty-day replay of Arctic sea ice extent, with the historical median edge for each date.",
+      "yaml": "firmware/arcticice.yaml",
+      "host": "sensecap-arcticice",
+      "companion": "arcticice",
+      "maker": "Codex"
     }
   ]
 }

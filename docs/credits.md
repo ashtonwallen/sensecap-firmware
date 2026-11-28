@@ -21,6 +21,15 @@
 - Birds: iNaturalist.
 - Chess: Lichess TV.
 - Music: Spotify Web API.
+- MBTA Live uses MassDOT data from the [MBTA V3 API](https://www.mbta.com/developers/v3-api) for vehicle positions, stops and route geometry. [MassDOT Developers License Agreement](https://www.mass.gov/doc/developers-license-agreement-11132009/download)
+- Seismograph uses the IU Global Seismograph Network station HRV in Massachusetts through [EarthScope SeedLink](https://docs.earthscope.org/service/seedlink) and [FDSN dataselect](https://service.earthscope.org/fdsnws/dataselect/1/). [IU network citation](https://doi.org/10.7914/SN/IU)
+- Rankings uses [Wikimedia Pageviews](https://wikitech.wikimedia.org/wiki/Analytics/AQS/Pageviews) and the [Hacker News API](https://github.com/HackerNews/API).
+- New Websites samples certificate transparency logs listed in the [Chrome CT log list](https://googlechrome.github.io/CertificateTransparency/log_lists.html) using the [RFC 6962 read API](https://www.rfc-editor.org/rfc/rfc6962).
+- Rivers uses [USGS Water Data APIs](https://api.waterdata.usgs.gov/) for observations, [USGS NLDI](https://api.water.usgs.gov/docs/nldi/) for river paths and [Natural Earth](https://www.naturalearthdata.com/) for the state outline.
+- Deep Space Network uses [NASA/JPL DSN Now](https://eyes.nasa.gov/apps/dsn-now/).
+- Ocean Profiles uses [Argo float data](https://doi.org/10.17882/42182) through [Ifremer ERDDAP](https://erddap.ifremer.fr/erddap/tabledap/ArgoFloats.html).
+- Night Window uses hourly [Open-Meteo forecast data](https://open-meteo.com/en/docs) and locally calculated solar and lunar positions.
+- Arctic Ice uses the [NSIDC Sea Ice Index, version 4](https://nsidc.org/data/seaice_index), including its daily Northern Hemisphere extent and 1981–2010 median edges.
 
 ## Software
 

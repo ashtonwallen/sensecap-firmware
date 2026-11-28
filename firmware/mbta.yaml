@@ -1,0 +1,35 @@
+substitutions:
+  name: sensecap-mbta
+  friendly: MBTA Live
+
+esphome:
+  includes:
+    - mbta.h
+    - mbta_tracks.h
+    - observations.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: px::begin(id(screen));
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_mbta
+      variables:
+        data: string
+      then:
+        - lambda: mbta::update(data);
+
+interval:
+  - interval: 150ms
+    then:
+      - lambda: mbta::frame();
