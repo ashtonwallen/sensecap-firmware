@@ -1,0 +1,37 @@
+# Roommate: a little person in a cutaway studio living on a real-time schedule.
+# Tap them to wave, the window for blinds, the plants to water, the fridge for notes; hold them for details.
+# No LVGL: roommate.h draws with pixels.h straight to the panel. Runs entirely on the device.
+substitutions:
+  name: sensecap-roommate
+  friendly: Roommate
+
+esphome:
+  includes:
+    - pixels.h
+    - roommate.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          room::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+
+interval:
+  - interval: 50ms
+    then:
+      - lambda: room::frame();
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          if (t.is_valid()) room::set_time(t.timestamp, t.hour, t.minute, t.second);

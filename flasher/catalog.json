@@ -28,7 +28,7 @@
     {
       "id": "diorama",
       "name": "Diorama",
-      "about": "Thirteen self-running worlds: aquarium, ant farm, fireflies, tide pool, beehive, starlings, sheepdog, traffic, penguins, intersection, spider, leafcutters, sandpile. Swipe sideways to change, swipe up for a clock. Needs nothing from the PC.",
+      "about": "Twenty-eight self-running worlds: ant farm, tide pool, beehive, starlings, sheepdog, intersection, spider, beaver dam, ski slope, porch light, salt marsh, bakery, airport apron, diner and more. Swipe sideways to change, swipe up for a clock. Needs nothing from the PC.",
       "yaml": "firmware/diorama.yaml",
       "host": "sensecap-diorama",
       "companion": null
@@ -80,6 +80,27 @@
       "yaml": "firmware/feeder.yaml",
       "host": "sensecap-feeder",
       "companion": "feeder"
+    },
+    {
+      "id": "crab",
+      "name": "Hermit Crab",
+      "about": "Hermit crab in a tank. Grows, molts, shops for shells.",
+      "yaml": "firmware/crab.yaml",
+      "host": "sensecap-crab"
+    },
+    {
+      "id": "dragon",
+      "name": "Dragon",
+      "about": "Pocket dragon. Hatches, grows for weeks, hoards your trinkets.",
+      "yaml": "firmware/dragon.yaml",
+      "host": "sensecap-dragon"
+    },
+    {
+      "id": "roommate",
+      "name": "Roommate",
+      "about": "Tiny roommate in a cutaway studio. Real-time days, notes on the fridge.",
+      "yaml": "firmware/roommate.yaml",
+      "host": "sensecap-roommate"
     },
     {
       "id": "chess",

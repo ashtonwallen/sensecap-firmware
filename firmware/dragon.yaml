@@ -1,0 +1,37 @@
+# Dragon: a pocket dragon that hatches, grows over weeks and hoards trinkets.
+# Tap the floor to drop a trinket, tap the dragon to praise it, hold it for details, swipe up on the hoard to steal one.
+# No LVGL: dragon.h draws with pixels.h straight to the panel. Runs entirely on the device.
+substitutions:
+  name: sensecap-dragon
+  friendly: Dragon
+
+esphome:
+  includes:
+    - pixels.h
+    - dragon.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          dragon::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+
+interval:
+  - interval: 50ms
+    then:
+      - lambda: dragon::frame();
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          if (t.is_valid()) dragon::set_time(t.timestamp, t.hour, t.minute, t.second);

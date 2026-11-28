@@ -1,0 +1,37 @@
+# Crab: a hermit crab in a tank that grows, molts and shops for shells on the mat.
+# Tap the dish, the shell mat or the bottom row (food / mist / shell / toy); hold the crab for details; swipe up for its shells.
+# No LVGL: crab.h draws with pixels.h straight to the panel. Runs entirely on the device.
+substitutions:
+  name: sensecap-crab
+  friendly: Crab
+
+esphome:
+  includes:
+    - pixels.h
+    - crab.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          crab::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+
+interval:
+  - interval: 50ms
+    then:
+      - lambda: crab::frame();
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          if (t.is_valid()) crab::set_time(t.timestamp, t.hour, t.minute, t.second);
