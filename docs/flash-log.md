@@ -30,3 +30,6 @@
 - 2026-11-27 19:53 installed Lighthouse (192.168.0.210)
 - 2026-11-27 19:54 installed Feeder (192.168.0.210)
 - 2026-11-27 19:55 installed Desk (192.168.0.210)
+- 2026-11-27 20:46 installed Diorama (192.168.0.210)
+- 2026-11-27 21:14 failed to install Diorama: esphome.EXE failed (exit 1)
+- 2026-11-27 21:30 installed Diorama (192.168.0.210)

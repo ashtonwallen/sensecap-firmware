@@ -28,7 +28,7 @@
     {
       "id": "diorama",
       "name": "Diorama",
-      "about": "Aquarium, ant farm and firefly meadow that run on their own. Swipe to change, tap to feed or flash. Needs nothing from the PC.",
+      "about": "Eight self-running worlds: aquarium, ant farm, fireflies, tide pool on the real Portland tide, beehive, starlings, sheepdog and ring-road traffic. Swipe to change, tap to poke. Needs nothing from the PC.",
       "yaml": "firmware/diorama.yaml",
       "host": "sensecap-diorama",
       "companion": null

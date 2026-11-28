@@ -1,4 +1,5 @@
-# Diorama: aquarium, ant farm and firefly meadow, running on their own. Swipe to change, tap to interact.
+# Diorama: aquarium, ant farm, firefly meadow, tide pool, beehive, starlings, sheepdog and traffic,
+# running on their own. Swipe to change, tap to interact.
 # No LVGL: diorama.h writes pixels straight to the panel.
 substitutions:
   name: sensecap-diorama
@@ -46,7 +47,10 @@ interval:
     then:
       - lambda: |-
           auto t = id(sntp_time).now();
-          if (t.is_valid()) diorama::hour = t.hour;
+          if (t.is_valid()) {
+            diorama::hour = t.hour;
+            diorama::set_clock((double) t.timestamp, t.hour * 60 + t.minute, t.month);
+          }
           bool night = t.is_valid() && (t.hour >= 23 || t.hour < 6);
           float want = night ? 0.15f : 0.75f;
           auto &v = id(backlight).remote_values;

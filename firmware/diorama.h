@@ -1,13 +1,22 @@
-// Diorama: three little worlds that run on their own. Swipe left/right to change, tap to interact.
+// Diorama: eight little worlds that run on their own. Swipe left/right to change, tap to interact.
 //   Aquarium   fish school and wander, bubbles rise, a snail crawls; tap to drop food.
 //   Ant farm   ants dig tunnels over hours and pile the dirt on the surface; tap to drop a crumb.
 //   Meadow     fireflies blink and slowly fall into sync; tap to flash and they answer.
+//   Tidepool   a Maine tide pool on the real Portland tide; periwinkles graze trails, crabs hide,
+//              hermit crabs trade up shells; tap casts a shadow and the crabs bolt.
+//   Beehive    an observation hive: the queen lays in a spiral, nurses feed brood, foragers dance
+//              for flower patches and store honey; winter cluster from the real month; tap puffs smoke.
+//   Starlings  a murmuration, each bird following its seven nearest; a hawk hunts it, roost at night;
+//              tap sends the hawk diving.
+//   Sheepdog   a collie gathers the flock into the pen and the shepherd lets them out again; tap whistles.
+//   Traffic    a ring road where phantom jams form by themselves; busier at rush hour; tap brakes a car.
 // Drawn at 160x160 and written straight to the panel at 3x, only the rows that changed.
 #pragma once
 
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <string>
 
@@ -60,6 +69,73 @@ inline void rect(int x, int y, int w, int h, uint16_t c) {
     for (int i = x; i < x + w; i++) put(i, j, c);
 }
 inline bool night() { return hour >= 21 || hour < 6; }
+inline void blend(int x, int y, uint16_t c, float a) {
+  if (x >= 0 && y >= 0 && x < W && y < H) px[y * W + x] = mix(px[y * W + x], c, a);
+}
+inline void dim_rows(int y0, int y1) {  // halve every channel, then a touch of blue
+  for (int i = y0 * W; i < y1 * W; i++) px[i] = ((px[i] >> 1) & 0x7BEF) + 0x0003;
+}
+
+// Real clock, set every 10 s from the yaml; utc_now() runs on between updates.
+inline int month = 6, tz_min = -300;
+inline double utc_base = 0;
+inline uint32_t utc_ms = 0;
+inline void set_clock(double unix, int local_minute, int mon) {
+  utc_base = unix;
+  utc_ms = esphome::millis();
+  month = std::clamp(mon, 1, 12);
+  int d = local_minute - (int) fmod(unix / 60.0, 1440.0);
+  if (d > 720) d -= 1440;
+  if (d < -720) d += 1440;
+  tz_min = d;
+}
+inline bool clock_ok() { return utc_base > 0; }
+inline double utc_now() { return (clock_ok() ? utc_base : 1795737600.0) + (esphome::millis() - utc_ms) / 1000.0; }
+inline float local_hours() { return clock_ok() ? (float) fmod((utc_now() + tz_min * 60.0) / 3600.0, 24.0) : hour + 0.5f; }
+// Rough sunrise and sunset in Portland, local clock time, from the month.
+inline void sun_times(float &rise, float &set) {
+  float sw = sinf(6.2832f * ((month - 1) * 30.44f + 15 - 80) / 365.0f);
+  rise = 6.1f - 1.05f * sw;
+  set = 18.25f + 2.15f * sw;
+}
+
+// A tiny 5x7 font, only the characters the titles and labels need.
+inline const uint8_t *glyph(char c) {
+  static const uint8_t A[] = {14, 17, 17, 31, 17, 17, 17}, B[] = {30, 17, 17, 30, 17, 17, 30},
+                       C[] = {14, 17, 16, 16, 16, 17, 14}, D[] = {30, 17, 17, 17, 17, 17, 30},
+                       E[] = {31, 16, 16, 30, 16, 16, 31}, F[] = {31, 16, 16, 30, 16, 16, 16},
+                       G[] = {14, 17, 16, 23, 17, 17, 15}, H_[] = {17, 17, 17, 31, 17, 17, 17},
+                       I[] = {14, 4, 4, 4, 4, 4, 14}, L[] = {16, 16, 16, 16, 16, 16, 31},
+                       M[] = {17, 27, 21, 21, 17, 17, 17}, N[] = {17, 25, 21, 19, 17, 17, 17},
+                       O[] = {14, 17, 17, 17, 17, 17, 14}, P[] = {30, 17, 17, 30, 16, 16, 16},
+                       Q[] = {14, 17, 17, 17, 21, 18, 13}, R[] = {30, 17, 17, 30, 20, 18, 17},
+                       S[] = {15, 16, 16, 14, 1, 1, 30}, T[] = {31, 4, 4, 4, 4, 4, 4},
+                       U[] = {17, 17, 17, 17, 17, 17, 14}, V[] = {17, 17, 17, 17, 17, 10, 4},
+                       W_[] = {17, 17, 17, 21, 21, 27, 17}, COL[] = {0, 12, 12, 0, 12, 12, 0},
+                       SP[] = {0, 0, 0, 0, 0, 0, 0};
+  static const uint8_t DIG[10][7] = {{14, 17, 19, 21, 25, 17, 14}, {4, 12, 4, 4, 4, 4, 14},
+                                     {14, 17, 1, 2, 4, 8, 31},     {31, 2, 4, 2, 1, 17, 14},
+                                     {2, 6, 10, 18, 31, 2, 2},     {31, 16, 30, 1, 1, 17, 14},
+                                     {6, 8, 16, 30, 17, 17, 14},   {31, 1, 2, 4, 8, 8, 8},
+                                     {14, 17, 17, 14, 17, 17, 14}, {14, 17, 17, 15, 1, 2, 12}};
+  if (c >= '0' && c <= '9') return DIG[c - '0'];
+  switch (c) {
+    case 'A': return A; case 'B': return B; case 'C': return C; case 'D': return D; case 'E': return E;
+    case 'F': return F; case 'G': return G; case 'H': return H_; case 'I': return I; case 'L': return L;
+    case 'M': return M; case 'N': return N; case 'O': return O; case 'P': return P; case 'Q': return Q;
+    case 'R': return R; case 'S': return S; case 'T': return T; case 'U': return U; case 'V': return V;
+    case 'W': return W_; case ':': return COL;
+    default: return SP;
+  }
+}
+inline void text(int x0, int y0, const char *t, uint16_t c) {
+  for (int i = 0; t[i]; i++) {
+    const uint8_t *g = glyph(t[i]);
+    for (int r = 0; r < 7; r++)
+      for (int k = 0; k < 5; k++)
+        if (g[r] & (16 >> k)) put(x0 + i * 6 + k, y0 + r, c);
+  }
+}
 
 // =====================================================================================
 // Aquarium
@@ -279,11 +355,15 @@ inline int mound[W];                // pile height on the surface
 inline int qx = 80, qy = 96;
 struct Ant {
   int x, y;
-  int carry;  // 0 nothing, 1 dirt, 2 food
+  int carry;  // 0 nothing, 1 dirt, 2 food, 3 a dead nestmate for the midden
   int dir;
+  bool alive;
+  int stuck;           // steps without a way to where it is going
+  uint32_t age, life;  // in steps (two per frame)
 };
-static const int NA = 14;
+static const int NA = 30, NA0 = 14, MIDDEN_X = 150;
 inline Ant ant[NA];
+inline int stores = 0, midden = 0;
 
 inline uint8_t &at(int x, int y) { return grid[y * W + x]; }
 inline bool open(int x, int y) {
@@ -344,7 +424,10 @@ inline void init() {
   for (int y = qy - 3; y <= qy + 3; y++)
     for (int x = qx - 7; x <= qx + 7; x++)
       if ((x - qx) * (x - qx) / 49.0f + (y - qy) * (y - qy) / 9.0f <= 1) at(x, y) = STORE;
-  for (int i = 0; i < NA; i++) ant[i] = {79, SURFACE + (int) (rnd() % 60), 0, (int) (rnd() % 2) * 2 - 1};
+  for (int i = 0; i < NA; i++)
+    ant[i] = {79, SURFACE + (int) (rnd() % 60), 0, (int) (rnd() % 2) * 2 - 1, i < NA0, 0, rnd() % 150000,
+              150000 + rnd() % 150000};  // an ant lives one to two hours
+  stores = midden = 0;
   bfs(to_top, true);
   bfs(to_home, false);
 }
@@ -371,9 +454,70 @@ inline void downhill(Ant &a, int16_t *dist) {
   a.x = bx, a.y = by;
 }
 
+inline int open_around(int x, int y) {
+  int n = 0;
+  for (int j = -1; j <= 1; j++)
+    for (int i = -1; i <= 1; i++) n += (i || j) && open(x + i, y + j);
+  return n;
+}
+
+// An ant with no way out: put it down, without its load, on the nearest cell joined to the surface.
+inline void rescue(Ant &a) {
+  int best = -1, bd = 1 << 30;
+  for (int y = SURFACE; y < H; y++)
+    for (int x = 0; x < W; x++)
+      if (to_top[y * W + x] >= 0) {
+        int d = abs(x - a.x) + abs(y - a.y);
+        if (d < bd) bd = d, best = y * W + x;
+      }
+  if (best >= 0) a.x = best % W, a.y = best / W;
+  else a.x = 79, a.y = SURFACE - 1;
+  a.carry = 0, a.stuck = 0;
+}
+
+inline void colony() {
+  int n = 0;
+  for (auto &a : ant) n += a.alive;
+  // the queen lays when the stores are good (or the colony is down to a few)
+  if ((stores >= 2 && n < NA && rnd() % 300 == 0) || (n < 6 && rnd() % 2400 == 0))
+    for (auto &a : ant)
+      if (!a.alive) {
+        a = {qx, qy, 0, (int) (rnd() % 2) * 2 - 1, true, 0, 0, 150000 + rnd() % 150000};
+        if (stores >= 2) stores -= 2;
+        break;
+      }
+  // old ants die; a nestmate carries the body out to the midden
+  for (auto &a : ant) {
+    if (!a.alive || ++a.age < a.life) continue;
+    a.alive = false;
+    for (int k = 0; k < NA; k++) {
+      Ant &b = ant[(k + a.x) % NA];
+      if (b.alive && b.carry == 0) {
+        b.carry = 3;
+        break;
+      }
+    }
+  }
+  // now and then a seed drops on the surface by itself
+  if (rnd() % 7200 == 0) tap(10 + rnd() % (W - 20), 0);
+}
+
 inline void step() {
   bool changed = false;
+  colony();
   for (auto &a : ant) {
+    if (!a.alive) continue;
+    // safety net: an ant in solid ground, or loaded with no route home, is put back on the network
+    bool lost = a.y >= SURFACE && !open(a.x, a.y);
+    if (!lost && a.y >= SURFACE && a.carry) {
+      int16_t *dist = a.carry == 2 ? to_home : to_top;
+      lost = dist[a.y * W + a.x] < 0;
+    }
+    a.stuck = lost ? a.stuck + 1 : 0;
+    if (a.stuck > 80) {  // about two seconds
+      rescue(a);
+      changed = true;
+    }
     if (rnd() % 3 == 0) continue;  // ants pause
     if (a.carry == 1) {            // dirt goes up and out
       if (a.y <= SURFACE - 1) {
@@ -387,7 +531,15 @@ inline void step() {
     if (a.carry == 2) {  // food goes to the chamber
       if (to_home[a.y * W + a.x] <= 1) {
         a.carry = 0;
+        stores++;
       } else downhill(a, to_home);
+      continue;
+    }
+    if (a.carry == 3) {  // the dead go out to the midden
+      if (a.y <= SURFACE - 1) {
+        if (abs(a.x - MIDDEN_X) <= 1) a.carry = 0, midden = std::min(midden + 1, 40);
+        else a.x += a.x < MIDDEN_X ? 1 : -1, a.dir = a.x < MIDDEN_X ? 1 : -1;
+      } else downhill(a, to_top);
       continue;
     }
     // on the surface: look for food, sometimes go back down
@@ -411,14 +563,15 @@ inline void step() {
     if (nx < 1 || nx >= W - 1 || ny < SURFACE || ny >= H - 1) continue;
     if (open(nx, ny)) {
       a.x = nx, a.y = ny;
-    } else if (at(nx, ny) == SOIL && rnd() % 40 == 0) {
+    } else if (at(nx, ny) == SOIL && rnd() % 40 == 0 && open_around(nx, ny) <= 2) {  // dig at tunnel ends, not walls
       at(nx, ny) = TUNNEL;
+      if (dx[k] && dy[k] && at(nx, a.y) == SOIL) at(nx, a.y) = TUNNEL;  // a diagonal dig stays joined
       if (rnd() % 2) at(std::min(nx + 1, W - 2), ny) = TUNNEL;  // tunnels two wide
       a.x = nx, a.y = ny;
       a.carry = 1;
       changed = true;
     }
-    if (rnd() % 400 == 0) a.carry = 0, a.y = std::max(a.y - 1, SURFACE);  // wander up
+    if (rnd() % 400 == 0 && a.y > SURFACE && open(a.x, a.y - 1)) a.carry = 0, a.y--;  // wander up
   }
   if (changed || frame_no % 30 == 0) {
     bfs(to_top, true);
@@ -452,13 +605,20 @@ inline void draw() {
   // queen
   rect(qx - 2, qy, 5, 2, rgb(20, 10, 10));
   put(qx + 3, qy, rgb(20, 10, 10));
+  // the midden: a small dark heap of the dead
+  for (int k = 0; k < midden; k++) {
+    int x = MIDDEN_X - 3 + (k * 5) % 7;
+    put(x, SURFACE - 2 - mound[x] - k / 7, k & 1 ? rgb(62, 46, 40) : rgb(84, 70, 60));
+  }
   // ants
   for (auto &a : ant) {
+    if (!a.alive) continue;
     int y = a.y <= SURFACE - 1 ? SURFACE - 2 - mound[a.x] : a.y;
     put(a.x, y, rgb(15, 8, 8));
     put(a.x + 1, y, rgb(15, 8, 8));
     if (a.carry == 1) put(a.x, y - 1, rgb(190, 140, 90));
     if (a.carry == 2) put(a.x, y - 1, rgb(240, 220, 120));
+    if (a.carry == 3) put(a.x, y - 1, rgb(70, 40, 36)), put(a.x + 1, y - 1, rgb(70, 40, 36));
   }
   // a sun or moon
   int mx = 130, my = 12;
@@ -578,25 +738,2036 @@ inline void draw() {
 }  // namespace meadow
 
 // =====================================================================================
+// Tide pool: a rocky pool on the Maine shore, the water following the real tide at Portland
+// =====================================================================================
+namespace tidepool {
+// Portland, ME, NOAA station 8418150: amplitude (m) and Greenwich phase (deg) from NOAA's
+// harmonic constituents. V0 terms (Schureman): cT*T + cs*s + ch*h + cp*p + c0, T = sun hour angle + 180.
+struct Con { float amp, g; uint8_t nod; int8_t cT, cs, ch, cp; int16_t c0; };
+static const Con CON[] = {
+    {1.375f, 102.2f, 1, 2, -2, 2, 0, 0},     // M2
+    {0.208f, 139.1f, 0, 2, 0, 0, 0, 0},      // S2
+    {0.300f, 70.5f, 1, 2, -3, 2, 1, 0},      // N2
+    {0.144f, 201.4f, 2, 1, 0, 1, 0, -90},    // K1
+    {0.113f, 182.0f, 3, 1, -2, 1, 0, 90},    // O1
+    {0.068f, 77.1f, 1, 2, -3, 4, -1, 0},     // NU2
+    {0.050f, 200.1f, 0, 1, 0, -1, 0, 90},    // P1
+    {0.061f, 155.3f, 1, 2, -1, 2, -1, 180},  // L2
+    {0.058f, 137.6f, 4, 2, 0, 2, 0, 0},      // K2
+    {0.011f, 5.8f, 5, 4, -4, 4, 0, 0},       // M4
+    {0.014f, 123.2f, 6, 6, -6, 6, 0, 0},     // M6
+};
+// Height above mean lower low water, metres.
+inline double tide_m(double unix) {
+  const double R = 3.14159265358979 / 180;
+  double T = (unix / 86400.0 - 10957.5) / 36525.0;  // Julian centuries from J2000
+  double s = 218.3164477 + 481267.88123421 * T, h = 280.46646 + 36000.76983 * T;
+  double p = 83.3532465 + 4069.0137287 * T, N = (125.04452 - 1934.136261 * T) * R;
+  double tau = 180 + fmod(unix, 86400.0) / 240.0;
+  double sN = sin(N), cN = cos(N), s2 = sin(2 * N), c2 = cos(2 * N);
+  double f[7] = {1, 1.0004 - 0.0373 * cN + 0.0002 * c2, 1.0060 + 0.1150 * cN - 0.0088 * c2,
+                 1.0089 + 0.1871 * cN - 0.0147 * c2, 1.0241 + 0.2863 * cN + 0.0083 * c2, 0, 0};
+  double u[7] = {0, -2.14 * sN, -8.86 * sN + 0.68 * s2, 10.80 * sN - 1.34 * s2, -17.74 * sN + 0.68 * s2, 0, 0};
+  f[5] = f[1] * f[1], u[5] = 2 * u[1], f[6] = f[5] * f[1], u[6] = 3 * u[1];
+  double z = 1.53;
+  for (auto &c : CON) {
+    double V = c.cT * tau + c.cs * s + c.ch * h + c.cp * p + c.c0;
+    z += f[c.nod] * c.amp * cos((V + u[c.nod] - c.g) * R);
+  }
+  return z;
+}
+inline float tide_y(double unix) { return 121.0f - 18.2f * (float) tide_m(unix); }  // -0.6 m -> 132, 3.8 m -> 52
 
-static const char *NAMES[] = {"AQUARIUM", "ANT FARM", "MEADOW"};
+static const int SEA_X = 51, RIM_Y = 86, POOL_FULL = 87;
+enum : uint8_t { SURF = 1, SKIN = 2, CAVE = 4, ZONE = 8 };  // open by rock, rock by open, under a boulder, in the pool
+inline uint8_t *solid = nullptr, *flags = nullptr, *algae = nullptr;
+inline uint16_t *base = nullptr, *dry = nullptr, *wet = nullptr;
+inline int16_t *cover = nullptr, *hunt = nullptr;  // steps to a hiding place / to the starfish's mussel
+inline int *queue = nullptr;
+inline uint16_t *skin = nullptr;
+inline int nskin = 0;
+inline uint16_t water[H], foam[H];
+inline int lvl[W];  // water surface per column this frame
+inline float sea_y = -1, pool_y = POOL_FULL;
 
-// A tiny 5x7 font for the title, only the letters it needs.
-inline const uint8_t *glyph(char c) {
-  static const uint8_t A[] = {14, 17, 17, 31, 17, 17, 17}, D[] = {30, 17, 17, 17, 17, 17, 30},
-                       E[] = {31, 16, 16, 30, 16, 16, 31}, F[] = {31, 16, 16, 30, 16, 16, 16},
-                       I[] = {14, 4, 4, 4, 4, 4, 14}, M[] = {17, 27, 21, 21, 17, 17, 17},
-                       N[] = {17, 25, 21, 19, 17, 17, 17}, O[] = {14, 17, 17, 17, 17, 17, 14},
-                       Q[] = {14, 17, 17, 17, 21, 18, 13}, R[] = {30, 17, 17, 30, 20, 18, 17},
-                       T[] = {31, 4, 4, 4, 4, 4, 4}, U[] = {17, 17, 17, 17, 17, 17, 14},
-                       W_[] = {17, 17, 17, 21, 21, 27, 17}, SP[] = {0, 0, 0, 0, 0, 0, 0};
-  switch (c) {
-    case 'A': return A; case 'D': return D; case 'E': return E; case 'F': return F; case 'I': return I;
-    case 'M': return M; case 'N': return N; case 'O': return O; case 'Q': return Q; case 'R': return R;
-    case 'T': return T; case 'U': return U; case 'W': return W_;
-    default: return SP;
+inline bool rock(int x, int y) { return x < 0 || x >= W || y >= H || (y >= 0 && solid[y * W + x]); }
+inline uint8_t fl(int x, int y) { return (x < 0 || y < 0 || x >= W || y >= H) ? 0 : flags[y * W + x]; }
+inline bool walk(int x, int y, bool zone) {
+  uint8_t f = fl(x, y);
+  if (!(f & SURF) || y < 56 || y >= H - 1 || x < 1 || x >= W - 1) return false;
+  return !zone || (f & ZONE);
+}
+
+inline int top_at(int x) {
+  static const uint8_t cliff[24] = {140, 134, 128, 122, 118, 118, 118, 118, 118, 110, 103, 97,
+                                    96,  96,  96,  90,  84,  77,  76,  76,  76,  60,  44,  44};
+  if (x < 46) return std::min(156, (int) (86 + (46 - x) * 1.35f + 2.5f * sinf(x * 0.5f) + 1.5f * sinf(x * 1.3f)));
+  if (x < 58) return 85 + abs(x - 51) / 3 + (x % 4 == 0);
+  if (x < 67) return 88 + (x - 58) * 7;
+  if (x < 136) return 146 + (int) (2 * sinf(x * 0.21f) + sinf(x * 0.57f));
+  return cliff[x - 136];
+}
+
+inline void recolor(int i) {
+  uint16_t c = base[i];
+  if (flags[i] & SKIN) c = mix(c, rgb(70, 118, 46), algae[i] * (0.85f / 255));
+  dry[i] = c;
+  wet[i] = solid[i] ? mix(c, rgb(20, 45, 60), 0.28f) : mix(c, water[i / W], 0.8f);
+}
+
+inline void bfs(int16_t *dist, const int *seeds, int n) {
+  for (int i = 0; i < W * H; i++) dist[i] = -1;
+  int head = 0, tail = 0;
+  for (int k = 0; k < n; k++) dist[seeds[k]] = 0, queue[tail++] = seeds[k];
+  while (head < tail) {
+    int i = queue[head++], x = i % W, y = i / W;
+    for (int dy = -1; dy <= 1; dy++)
+      for (int dx = -1; dx <= 1; dx++) {
+        int nx = x + dx, ny = y + dy;
+        if (!walk(nx, ny, true)) continue;
+        int j = ny * W + nx;
+        if (dist[j] < 0) dist[j] = dist[i] + 1, queue[tail++] = j;
+      }
   }
 }
+
+inline void build_world() {
+  auto ps = [](int n) { return heap_caps_malloc(n, MALLOC_CAP_SPIRAM); };
+  solid = (uint8_t *) ps(W * H), flags = (uint8_t *) ps(W * H), algae = (uint8_t *) ps(W * H);
+  base = (uint16_t *) ps(W * H * 2), dry = (uint16_t *) ps(W * H * 2), wet = (uint16_t *) ps(W * H * 2);
+  cover = (int16_t *) ps(W * H * 2), hunt = (int16_t *) ps(W * H * 2);
+  queue = (int *) ps(W * H * sizeof(int));
+  skin = (uint16_t *) ps(6000 * 2);
+  for (int y = 0; y < H; y++) {
+    water[y] = mix(rgb(90, 160, 160), rgb(16, 56, 76), std::clamp((y - 50) / 105.0f, 0.0f, 1.0f));
+    foam[y] = mix(water[y], rgb(235, 245, 240), 0.55f);
+  }
+  memset(flags, 0, W * H);
+  for (int x = 0; x < W; x++) {
+    int t = top_at(x);
+    for (int y = 0; y < H; y++) solid[y * W + x] = y >= t;
+  }
+  // boulders on the pool floor, resting on one side with a hollow under the other
+  auto boulder = [](int cx, int cy, int rx, int ry) {
+    int floor_y = cy + ry + 5;
+    for (int dx = -rx; dx <= rx; dx++) {
+      int x = cx + dx;
+      float half = ry * sqrtf(1 - (dx * dx) / (float) (rx * rx));
+      int bot = cy + (int) half;
+      for (int y = cy - (int) half; y <= bot; y++) solid[y * W + x] = 1;
+      if (dx > rx * 0.45f) {
+        for (int y = bot; y < H; y++) solid[y * W + x] = 1;
+      } else {
+        for (int y = bot + 1; y < H; y++) solid[y * W + x] = y >= floor_y;
+        if (dx >= -rx * 0.7f)
+          for (int y = bot + 1; y < floor_y; y++) flags[y * W + x] |= CAVE;
+      }
+    }
+  };
+  boulder(88, 136, 13, 8);
+  boulder(118, 139, 9, 6);
+  static const int d4x[] = {1, -1, 0, 0}, d4y[] = {0, 0, 1, -1};
+  nskin = 0;
+  for (int y = 0; y < H; y++)
+    for (int x = 0; x < W; x++) {
+      int i = y * W + x;
+      bool s = solid[i];
+      for (int k = 0; k < 4; k++) {
+        int nx = x + d4x[k], ny = y + d4y[k];
+        if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
+        bool o = solid[ny * W + nx];
+        if (s && !o) flags[i] |= SKIN;
+        if (!s && o) flags[i] |= SURF;
+      }
+      if (s) flags[i] &= ~CAVE;
+      if (!s && x >= 60 && y >= 96) flags[i] |= ZONE;
+      if ((flags[i] & SKIN) && y >= 50 && nskin < 6000) skin[nskin++] = i;
+    }
+  // colours: granite, black lichen above the tides, the shore behind, sky and far sea
+  for (int x = 0; x < W; x++) {
+    int depth = 0;
+    for (int y = 0; y < H; y++) {
+      int i = y * W + x;
+      float n = sinf(x * 0.31f + y * 0.17f) + 0.7f * sinf(x * 0.13f - y * 0.29f) + 0.5f * sinf(x * 0.7f + y * 0.9f);
+      uint32_t r = rnd() & 15;
+      uint16_t c;
+      if (solid[i]) {
+        depth++;
+        c = n > 0.8f ? rgb(168, 152, 140) : (n < -0.9f ? rgb(120, 110, 104) : rgb(146, 134, 124));
+        if (r == 0) c = rgb(196, 186, 176);
+        if (r == 1) c = rgb(84, 78, 78);
+        c = mix(c, rgb(46, 40, 44), std::min(0.5f, depth * 0.025f));
+        if ((flags[i] & SKIN) && y < 56) c = mix(c, rgb(36, 36, 40), 0.7f);
+      } else {
+        depth = 0;
+        if (y < 48) c = mix(rgb(140, 185, 215), rgb(214, 226, 228), y / 48.0f);
+        else if (y < 54) c = mix(rgb(96, 130, 150), rgb(80, 112, 130), (y - 48) / 6.0f);
+        else {
+          float b = 0.5f + 0.5f * sinf(x * 0.11f + 2 * sinf(y * 0.07f)) * sinf(y * 0.05f + x * 0.03f);
+          c = mix(mix(rgb(104, 98, 96), rgb(84, 79, 78), b + (r < 3 ? 0.2f : 0)), rgb(50, 46, 48), std::min(0.6f, (y - 54) / 150.0f));
+        }
+        if (flags[i] & CAVE) c = rgb(34, 30, 32);
+      }
+      base[i] = c;
+    }
+  }
+  for (int x = 104; x < 138; x++) {  // an island on the horizon
+    int top = 48 - (int) (4 * sinf((x - 104) / 34.0f * 3.1416f));
+    for (int y = top; y < 48; y++) base[y * W + x] = rgb(108, 124, 132);
+  }
+  for (int j = -4; j <= 4; j++)
+    for (int i = -4; i <= 4; i++)
+      if (i * i + j * j <= 16) base[(16 + j) * W + 24 + i] = rgb(255, 244, 210);
+  for (int i = 0; i < W * H; i++) algae[i] = (flags[i] & SKIN) ? (i / W > 62 ? 140 + rnd() % 116 : rnd() % 60) : 0;
+  for (int i = 0; i < W * H; i++) recolor(i);
+  int *seeds = (int *) ps(4000 * sizeof(int)), ns = 0;
+  for (int i = 0; i < W * H && ns < 4000; i++)
+    if ((flags[i] & CAVE) && walk(i % W, i / W, true) && rock(i % W, i / W + 1)) seeds[ns++] = i;
+  bfs(cover, seeds, ns);
+  heap_caps_free(seeds);
+}
+
+// ---- creatures ----
+struct Winkle { int16_t x, y; int8_t dx, dy; uint16_t col; bool live; };
+struct Crab { int16_t x, y; int8_t dir; uint8_t state; int16_t timer; uint16_t hunger; };  // 0 about, 2 fleeing, 3 hiding
+struct Hermit { int16_t x, y; int8_t dir; uint8_t shell; float size; int16_t hide; };
+struct Shell { int16_t x, y; uint8_t size; bool live; };
+struct Anem { int16_t x, y; uint16_t col; float open; int16_t startle; };
+struct Barn { int16_t x, y; int8_t nx, ny; uint8_t phase; };
+struct Drop { float x, y, vx, vy; bool live; };
+static const int NWK = 18, NCR = 3, NHC = 3, NSH = 8, NANEM = 6, NBA = 44, NMU = 28, NDR = 30;
+inline Winkle wk[NWK];
+inline Crab crab[NCR];
+inline Hermit herm[NHC];
+inline Shell shell[NSH];
+inline Anem anem[NANEM];
+inline Barn barn[NBA];
+inline Drop drop[NDR];
+inline int nbarn = 0, nmus = 0;
+inline int16_t mus_x[NMU], mus_y[NMU];
+inline bool mus_live[NMU];
+inline int16_t star_x = 128, star_y = 140;
+inline int star_target = -1, star_eat = 0, star_rest = 0;
+inline int rip_x = 0, rip_y = 0, rip_t = 999;
+// next high or low water, found a few steps per frame
+inline double next_t = 0, scan_t = 0, scan_a = 0, scan_b = 0;
+inline bool next_high = false, scanning = false, have_next = false;
+
+inline int settle(int x, int y) {  // where something dropped at (x, y) comes to rest in the pool, or -1
+  if (x < 1 || x >= W - 1) return -1;
+  for (int yy = std::max(y, 96); yy < H - 1; yy++)
+    if (!rock(x, yy) && rock(x, yy + 1)) return (fl(x, yy) & ZONE) ? yy : -1;
+  return -1;
+}
+inline void drop_shell(int x, int y, int size) {
+  int yy = settle(x, y);
+  if (yy < 0) return;
+  Shell *slot = &shell[rnd() % NSH];  // full: an old one is washed away
+  for (auto &s : shell)
+    if (!s.live) slot = &s;
+  *slot = {(int16_t) x, (int16_t) yy, (uint8_t) size, true};
+}
+inline bool random_surf(int16_t &x, int16_t &y, bool zone, int x0, int x1) {
+  for (int k = 0; k < 400; k++) {
+    int rx = x0 + rnd() % (x1 - x0), ry = 60 + rnd() % (H - 62);
+    if (walk(rx, ry, zone)) {
+      x = rx, y = ry;
+      return true;
+    }
+  }
+  return false;
+}
+// walk along the bottom: drop if the way down is rock-side, else step forward, up or down one
+inline bool crawl(int16_t &x, int16_t &y, int8_t &dir) {
+  if (walk(x, y + 1, true)) return y++, true;
+  static const int8_t dys[] = {1, 0, -1};
+  for (int8_t d : dys)
+    if (walk(x + dir, y + d, true)) return x += dir, y += d, true;
+  dir = -dir;
+  return false;
+}
+
+inline void init() {
+  if (!solid) build_world();
+  sea_y = -1;
+  pool_y = POOL_FULL;
+  have_next = scanning = false;
+  next_t = 0;
+  static const uint16_t wcol[] = {rgb(78, 62, 50), rgb(96, 80, 60), rgb(200, 160, 50), rgb(190, 110, 50)};
+  for (int i = 0; i < NWK; i++) {
+    Winkle &w = wk[i];
+    w.live = random_surf(w.x, w.y, i % 2, i % 2 ? 60 : 4, i % 2 ? 150 : 56);
+    w.dx = 1, w.dy = 0, w.col = wcol[i % 4];
+  }
+  for (int i = 0; i < NCR; i++) {
+    int x = 72 + i * 22;
+    crab[i] = {(int16_t) x, (int16_t) std::max(0, settle(x, 100)), (int8_t) (i % 2 ? 1 : -1), 0, 0, (uint16_t) (rnd() % 2000)};
+  }
+  static const uint8_t hs[] = {1, 2, 3};
+  static const float hb[] = {0.9f, 1.85f, 2.7f};
+  for (int i = 0; i < NHC; i++) {
+    int x = 70 + i * 26;
+    herm[i] = {(int16_t) x, (int16_t) std::max(0, settle(x, 100)), 1, hs[i], hb[i], 0};
+  }
+  for (auto &s : shell) s.live = false;
+  drop_shell(128, 100, 4);
+  drop_shell(74, 100, 2);
+  // anemones: intertidal ledge, deep ledges, boulder, floor, seaward slope
+  static const int ax[] = {155, 148, 141, 88, 76, 30};
+  static const uint16_t acol[] = {rgb(240, 140, 70), rgb(240, 232, 222), rgb(206, 64, 74), rgb(240, 150, 176),
+                                  rgb(240, 232, 222), rgb(206, 64, 74)};
+  for (int i = 0; i < NANEM; i++) {
+    int x = ax[i], y = 0;
+    while (y < H - 1 && !rock(x, y + 1)) y++;
+    anem[i] = {(int16_t) x, (int16_t) y, acol[i], 1, 0};
+  }
+  // barnacles on the rock between the tides, seaward side and cliff
+  nbarn = 0;
+  for (int k = 0; k < 4000 && nbarn < 26; k++) {
+    int i = skin[rnd() % nskin], x = i % W, y = i / W;
+    if (y < 54 || y > 112 || (x >= 60 && x < 136)) continue;
+    bool near = false;
+    for (int b = 0; b < nbarn; b++)
+      if (abs(barn[b].x - x) < 3 && abs(barn[b].y - y) < 3) near = true;
+    if (near) continue;
+    int8_t nx = 0, ny = -1;
+    if (rock(x, y - 1)) nx = rock(x - 1, y) ? 1 : -1, ny = 0;
+    barn[nbarn++] = {(int16_t) x, (int16_t) y, nx, ny, (uint8_t) (rnd() % 18)};
+  }
+  // mussel bed on the left of the pool floor and the inner wall
+  nmus = 0;
+  for (int y = 100; y < H - 1 && nmus < NMU; y++)
+    for (int x = 60; x < 104 && nmus < NMU; x++) {
+      if (!walk(x, y, true) || (fl(x, y) & CAVE)) continue;
+      bool near = false;
+      for (int m = 0; m < nmus; m++)
+        if (abs(mus_x[m] - x) < 3 && abs(mus_y[m] - y) < 3) near = true;
+      if (!near) mus_x[nmus] = x, mus_y[nmus] = y, mus_live[nmus] = rnd() % 5 < 3, nmus++;
+    }
+  star_x = 132, star_y = std::max(0, settle(132, 100));
+  star_target = -1, star_eat = 0, star_rest = 0;
+  for (auto &d : drop) d.live = false;
+  rip_t = 999;
+}
+
+inline void tap(int x, int y) {
+  rip_x = x, rip_y = y, rip_t = 0;
+  for (auto &c : crab)
+    if (c.state != 3 && (c.x - x) * (c.x - x) + (c.y - y) * (c.y - y) < 70 * 70) c.state = 2;
+  for (auto &a : anem)
+    if ((a.x - x) * (a.x - x) + (a.y - y) * (a.y - y) < 50 * 50) a.startle = 120;
+  for (auto &h : herm)
+    if ((h.x - x) * (h.x - x) + (h.y - y) * (h.y - y) < 50 * 50) h.hide = 100;
+}
+
+inline void scan_tide(double now) {
+  if (!scanning && (!have_next || now >= next_t)) {
+    scanning = true, scan_t = now, scan_a = tide_m(now - 300), scan_b = tide_m(now);
+  }
+  if (!scanning) return;
+  for (int k = 0; k < 6; k++) {
+    double c = tide_m(scan_t + 300);
+    if ((scan_b > scan_a && scan_b >= c) || (scan_b < scan_a && scan_b <= c)) {
+      double den = scan_a - 2 * scan_b + c;
+      double t = scan_t + (den != 0 ? 0.5 * (scan_a - c) / den * 300 : 0);
+      if (t > now) {
+        next_t = t, next_high = scan_b > scan_a, scanning = false, have_next = true;
+        return;
+      }
+    }
+    scan_a = scan_b, scan_b = c, scan_t += 300;
+    if (scan_t > now + 20 * 3600.0) {
+      scanning = false, have_next = false, next_t = now + 600;
+      return;
+    }
+  }
+}
+
+inline void splash() {
+  for (int k = 0; k < 14; k++)
+    for (auto &d : drop)
+      if (!d.live) {
+        float x = frange(36, 50);
+        d = {x, (float) lvl[(int) x] - 1, frange(0.5f, 1.5f), frange(-1.7f, -0.8f), true};
+        break;
+      }
+  if (rnd() % 12 == 0)  // the sea brings an empty shell, onto the pool floor
+    for (int k = 0; k < 6; k++) {
+      int x = 64 + rnd() % 72;
+      if (settle(x, 100) >= 140) {
+        drop_shell(x, 100, 1 + rnd() % 4);
+        break;
+      }
+    }
+}
+
+inline void step() {
+  double now = utc_now();
+  if (sea_y < 0 || frame_no % 100 == 0) sea_y = tide_y(now);
+  scan_tide(now);
+  float t = frame_no;
+  bool joined = sea_y < RIM_Y + 0.5f;
+  if (joined) pool_y = sea_y;
+  else pool_y = std::clamp(pool_y + 1.0f / 9600, (float) POOL_FULL, 91.0f);  // seeps and evaporates
+  if (rip_t < 999) rip_t++;
+  for (int x = 0; x < W; x++) {
+    bool sea = x < SEA_X;
+    float w = 0;
+    if (sea || joined) w = (sea ? 1.0f : 0.5f) * (1.6f * sinf(x * 0.16f - t * 0.09f) + 0.8f * sinf(x * 0.05f + t * 0.04f));
+    if (!sea && rip_t < 60) {
+      float d = fabsf((float) (x - rip_x));
+      w += 1.2f * sinf(d * 0.7f - rip_t * 0.45f) * (1 - rip_t / 60.0f) * std::max(0.0f, 1 - d / 50);
+    }
+    lvl[x] = (int) floorf((sea ? sea_y : pool_y) + w + 0.5f);
+  }
+  // waves break over the rim near high water
+  if (sea_y < RIM_Y + 12 && rnd() % (joined ? 90 : 70) == 0) splash();
+  for (auto &d : drop) {
+    if (!d.live) continue;
+    d.vy += 0.09f, d.x += d.vx, d.y += d.vy;
+    int x = (int) d.x, y = (int) d.y;
+    if (x < 0 || x >= W || y >= H) { d.live = false; continue; }
+    if (y >= 0 && (rock(x, y) || y >= lvl[x])) {
+      d.live = false;
+      if (x >= SEA_X && !rock(x, y) && !joined) pool_y = std::max((float) POOL_FULL, pool_y - 0.05f);
+    }
+  }
+  // periwinkles graze the film; the bare trails grow back slowly
+  static const int d8x[] = {1, 1, 0, -1, -1, -1, 0, 1}, d8y[] = {0, 1, 1, 1, 0, -1, -1, -1};
+  static const int d4x[] = {1, -1, 0, 0}, d4y[] = {0, 0, 1, -1};
+  int alive = 0;
+  for (int i = 0; i < NWK; i++) {
+    Winkle &w = wk[i];
+    if (!w.live) continue;
+    alive++;
+    if ((frame_no + i) % 4) continue;
+    if (w.y <= lvl[w.x] && rnd() % 40) continue;  // dry: sealed up, waiting
+    int best = -1, bs = -100000;
+    for (int k = 0; k < 8; k++) {
+      int nx = w.x + d8x[k], ny = w.y + d8y[k];
+      if (!walk(nx, ny, false)) continue;
+      int food = 0;
+      for (int q = 0; q < 4; q++)
+        if (rock(nx + d4x[q], ny + d4y[q]) && ny + d4y[q] < H) food += algae[(ny + d4y[q]) * W + nx + d4x[q]];
+      int s = food + 60 * (d8x[k] * w.dx + d8y[k] * w.dy) + (int) (rnd() % 60) - (ny <= lvl[nx] ? 300 : 0);
+      if (s > bs) bs = s, best = k;
+    }
+    if (best < 0) continue;
+    w.dx = d8x[best], w.dy = d8y[best];
+    w.x += w.dx, w.y += w.dy;
+    for (int q = 0; q < 4; q++) {
+      int nx = w.x + d4x[q], ny = w.y + d4y[q];
+      if (nx < 0 || nx >= W || ny >= H || !rock(nx, ny)) continue;
+      int j = ny * W + nx;
+      if (algae[j]) algae[j] = std::max(0, algae[j] - 70), recolor(j);
+    }
+  }
+  if (alive < NWK && frame_no % 600 == 0)
+    for (auto &w : wk)
+      if (!w.live) {
+        w.live = random_surf(w.x, w.y, false, 4, 44);
+        break;
+      }
+  for (int k = 0; k < 40; k++) {
+    int i = skin[rnd() % nskin];
+    if (i / W > lvl[i % W] && algae[i] < 255 && (++algae[i] & 7) == 0) recolor(i);
+  }
+  // green crabs: wander, eat a periwinkle now and then, bolt for cover when startled
+  for (auto &c : crab) {
+    c.hunger++;
+    if (c.state == 2) {
+      int here = cover[c.y * W + c.x];
+      if (here < 0) { c.state = 0; continue; }
+      if (here == 0) { c.state = 3, c.timer = 300 + rnd() % 300; continue; }
+      for (int k = 0; k < 8; k++) {
+        int nx = c.x + d8x[k], ny = c.y + d8y[k];
+        if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
+        int d = cover[ny * W + nx];
+        if (d >= 0 && d < here) {
+          if (d8x[k]) c.dir = d8x[k];
+          c.x = nx, c.y = ny;
+          break;
+        }
+      }
+      continue;
+    }
+    if (c.state == 3) {
+      if (--c.timer <= 0) c.state = 0, c.timer = 0;
+      continue;
+    }
+    if (c.timer > 0) { c.timer--; continue; }
+    if (frame_no % 2) continue;
+    crawl(c.x, c.y, c.dir);
+    if (rnd() % 150 == 0) c.timer = 20 + rnd() % 80;
+    if (rnd() % 400 == 0) c.dir = -c.dir;
+    if (rnd() % 4000 == 0) c.state = 2;
+    if (c.hunger > 2400)
+      for (auto &w : wk)
+        if (w.live && abs(w.x - c.x) <= 3 && abs(w.y - c.y) <= 3) {
+          w.live = false;
+          drop_shell(w.x, w.y, 1);
+          c.hunger = 0, c.timer = 80;
+          break;
+        }
+  }
+  // hermit crabs grow, and move into a roomier empty shell when they find one
+  for (int i = 0; i < NHC; i++) {
+    Hermit &h = herm[i];
+    h.size += 0.00003f;
+    if (h.size > 4.25f) {  // full grown: off to deeper water, leaving its shell; a small one turns up
+      drop_shell(h.x, h.y - 1, h.shell);
+      int x = 64 + rnd() % 20;
+      h = {(int16_t) x, (int16_t) std::max(0, settle(x, 100)), 1, 1, 0.8f, 0};
+    }
+    h.size = std::min(h.size, 4.3f);
+    if (h.hide > 0) { h.hide--; continue; }
+    if ((frame_no + i) % 3) continue;
+    int want = -1, bd = 1 << 30;
+    if (h.size > h.shell + 0.25f)
+      for (int k = 0; k < NSH; k++) {
+        Shell &s = shell[k];
+        if (!s.live || s.size <= h.shell || s.size + 0.25f < h.size || s.size > h.size + 1.5f || abs(s.y - h.y) > 6) continue;
+        int d = abs(s.x - h.x);
+        if (d < bd) bd = d, want = k;
+      }
+    if (want >= 0) {
+      Shell &s = shell[want];
+      if (abs(s.x - h.x) <= 1) {
+        uint8_t old = h.shell;
+        h.shell = s.size;
+        s.size = old, s.x = h.x, s.y = h.y;  // the old shell stays behind for someone smaller
+        h.hide = 40;
+      } else {
+        h.dir = s.x > h.x ? 1 : -1;
+        crawl(h.x, h.y, h.dir);
+      }
+    } else if (rnd() % 3 == 0) {
+      crawl(h.x, h.y, h.dir);
+      if (rnd() % 120 == 0) h.dir = -h.dir;
+    }
+  }
+  // the starfish creeps to the nearest mussel and eats it
+  if (star_eat > 0) {
+    if (--star_eat == 0) mus_live[star_target] = false, star_target = -1, star_rest = 2400;
+  } else if (star_rest > 0) {
+    star_rest--;
+  } else if (frame_no % 12 == 0) {
+    if (star_target < 0 || !mus_live[star_target]) {
+      int best = -1, bd = 1 << 30;
+      for (int m = 0; m < nmus; m++) {
+        int d = (mus_x[m] - star_x) * (mus_x[m] - star_x) + (mus_y[m] - star_y) * (mus_y[m] - star_y) + (int) (rnd() % 200);
+        if (mus_live[m] && d < bd) bd = d, best = m;
+      }
+      star_target = best;
+      if (best >= 0) {
+        int seed = mus_y[best] * W + mus_x[best];
+        bfs(hunt, &seed, 1);
+        if (hunt[star_y * W + star_x] < 0) star_target = -1;
+      }
+    } else {
+      int here = hunt[star_y * W + star_x];
+      if (here <= 2) star_eat = 600;
+      else
+        for (int k = 0; k < 8; k++) {
+          int nx = star_x + d8x[k], ny = star_y + d8y[k];
+          if (nx < 0 || nx >= W || ny < 0 || ny >= H) continue;
+          int d = hunt[ny * W + nx];
+          if (d >= 0 && d < here) {
+            star_x = nx, star_y = ny;
+            break;
+          }
+        }
+    }
+  }
+  // mussels settle next to mussels
+  if (frame_no % 150 == 0 && nmus) {
+    int k = rnd() % nmus, any = 0, near = 0;
+    for (int m = 0; m < nmus; m++)
+      if (mus_live[m]) any++, near += abs(mus_x[m] - mus_x[k]) + abs(mus_y[m] - mus_y[k]) <= 6;
+    if (!mus_live[k] && k != star_target && (near || (!any && rnd() % 3 == 0))) mus_live[k] = true;
+  }
+  // barnacles: new ones settle while the water is up
+  if (frame_no % 300 == 0 && nbarn < NBA) {
+    int i = skin[rnd() % nskin], x = i % W, y = i / W;
+    bool ok = y >= 54 && y <= 112 && (x < 60 || x >= 136) && y > lvl[x];
+    for (int b = 0; ok && b < nbarn; b++)
+      if (abs(barn[b].x - x) < 3 && abs(barn[b].y - y) < 3) ok = false;
+    if (ok) {
+      int8_t nx = 0, ny = -1;
+      if (rock(x, y - 1)) nx = rock(x - 1, y) ? 1 : -1, ny = 0;
+      barn[nbarn++] = {(int16_t) x, (int16_t) y, nx, ny, (uint8_t) (rnd() % 18)};
+    }
+  }
+  for (auto &a : anem) {
+    if (a.startle > 0) a.startle--;
+    float want = (a.y - 4 > lvl[a.x] && a.startle == 0) ? 1.0f : 0.0f;
+    a.open += (want - a.open) * (want > a.open ? 0.02f : 0.08f);
+  }
+}
+
+inline void draw_shell(int x, int y, int size, uint16_t col) {
+  static const int SW[5] = {0, 2, 3, 4, 5}, SH[5] = {0, 2, 3, 3, 4};
+  int w = SW[size], h = SH[size], x0 = x - w / 2;
+  for (int j = 0; j < h; j++)
+    for (int i = 0; i < w; i++)
+      if (!(j == 0 && (i == 0 || i == w - 1) && w > 2)) put(x0 + i, y - h + j, j == h - 1 ? mix(col, 0, 0.25f) : col);
+  put(x0 + w / 2, y - h + h / 2, mix(col, 0, 0.45f));
+}
+inline uint16_t shell_col(int size) {
+  static const uint16_t SC[5] = {0, rgb(110, 80, 60), rgb(205, 195, 175), rgb(190, 158, 118), rgb(222, 200, 160)};
+  return SC[size];
+}
+
+inline void draw() {
+  for (int x = 0; x < W; x++) {
+    int L = lvl[x];
+    for (int y = 0; y < H; y++) {
+      int i = y * W + x;
+      if (y < L) px[i] = dry[i];
+      else if (solid[i]) px[i] = (flags[i] & SKIN) ? wet[i] : dry[i];
+      else px[i] = y == L ? foam[y] : wet[i];
+    }
+  }
+  float t = frame_no;
+  // rockweed: floats up when covered, lies on the rock when the tide is out
+  static const int rw[] = {12, 20, 28, 36, 43};
+  for (int k = 0; k < 5; k++) {
+    float fx = rw[k], fy = top_at(rw[k]) - 1;
+    bool under = fy > lvl[rw[k]] + 1;
+    for (int s = 0; s < 13; s++) {
+      int ix = std::clamp((int) fx, 0, W - 1);
+      if (under) {
+        if (fy - 1 > lvl[ix]) fy -= 1, fx += sinf(t * 0.05f + s * 0.5f + k) * 0.5f;
+        else fx -= 1, fy = lvl[ix] + 1;
+      } else {
+        fx -= 0.7f, fy += 1;
+        for (int g = 0; g < 4 && rock((int) fx, (int) fy); g++) fy -= 1;
+      }
+      put((int) fx, (int) fy, s % 4 == 3 ? rgb(176, 150, 60) : rgb(116, 96, 40));
+    }
+  }
+  for (int b = 0; b < nbarn; b++) {
+    Barn &B = barn[b];
+    put(B.x, B.y, rgb(222, 216, 200));
+    put(B.x + B.nx, B.y + B.ny, rgb(176, 170, 156));
+    if (B.y > lvl[B.x]) {  // feeding: the cirri sweep out and back
+      int ph = (frame_no + B.phase) % 18;
+      if (ph < 5) put(B.x + 2 * B.nx, B.y + 2 * B.ny, rgb(236, 200, 140));
+      if (ph >= 1 && ph < 4) put(B.x + 3 * B.nx + (ph == 2 ? B.ny : 0), B.y + 3 * B.ny + (ph == 2 ? B.nx : 0), rgb(220, 180, 120));
+    }
+  }
+  for (int m = 0; m < nmus; m++)
+    if (mus_live[m]) {
+      int x = mus_x[m], y = mus_y[m];
+      rect(x - 1, y, 3, 1, rgb(34, 38, 66));
+      put(x, y - 1, rgb(66, 76, 118));
+      put(x + 1, y - 1, rgb(34, 38, 66));
+    }
+  for (auto &s : shell)
+    if (s.live) draw_shell(s.x, s.y, s.size, shell_col(s.size));
+  for (auto &a : anem) {
+    uint16_t col = a.col, dark = mix(col, 0, 0.35f);
+    int stalk = 1 + (int) (a.open * 3);
+    for (int s = 0; s < stalk; s++) put(a.x, a.y - s, dark), put(a.x + 1, a.y - s, dark);
+    if (a.open < 0.25f) {
+      put(a.x - 1, a.y, dark), put(a.x + 2, a.y, dark);
+      put(a.x, a.y - stalk, col), put(a.x + 1, a.y - stalk, col);
+    } else {
+      int top = a.y - stalk, span = 1 + (int) (a.open * 2.5f);
+      for (int k = -span; k <= span + 1; k++) {
+        int len = 1 + (int) (a.open * (2 + (k & 1)));
+        float sw = sinf(t * 0.08f + k + a.x) * a.open;
+        for (int l = 0; l < len; l++) put(a.x + k + (int) (sw * l * 0.6f), top - l, col);
+      }
+      put(a.x, top, dark), put(a.x + 1, top, dark);
+    }
+  }
+  for (auto &h : herm) {
+    int sw = h.shell + 1;
+    draw_shell(h.x, h.y, h.shell, shell_col(h.shell));
+    if (h.hide == 0) {
+      int fx = h.x + h.dir * (sw / 2 + 1);
+      put(fx, h.y - 1, rgb(214, 84, 50));
+      put(fx + h.dir, h.y - 1, rgb(230, 110, 70));
+      put(fx, h.y, rgb(190, 90, 60));
+      put(fx, h.y - 2, rgb(20, 20, 20));
+    }
+  }
+  for (auto &c : crab) {
+    float shade = c.state == 3 ? 0.6f : 0;
+    uint16_t body = mix(rgb(84, 112, 52), rgb(20, 20, 20), shade), dk = mix(rgb(52, 72, 36), rgb(20, 20, 20), shade);
+    rect(c.x - 2, c.y - 2, 5, 2, body);
+    put(c.x - 2, c.y - 2, dk), put(c.x + 2, c.y - 2, dk);
+    int leg = (frame_no / 3 + c.x) & 1;
+    put(c.x - 3, c.y - leg, dk), put(c.x + 3, c.y - 1 + leg, dk), put(c.x - 1, c.y, dk), put(c.x + 1, c.y, dk);
+    put(c.x - 3, c.y - 3, mix(rgb(110, 136, 70), rgb(20, 20, 20), shade));
+    put(c.x + 3, c.y - 3, mix(rgb(110, 136, 70), rgb(20, 20, 20), shade));
+    put(c.x - 1, c.y - 3, rgb(10, 10, 10)), put(c.x + 1, c.y - 3, rgb(10, 10, 10));
+  }
+  {  // starfish, humped up while it eats
+    int cx = star_x, cy = star_y - 2 - (star_eat > 0);
+    uint16_t c = rgb(226, 112, 52), d = rgb(170, 70, 40);
+    rect(cx - 1, cy - 1, 3, 3, c);
+    static const int8_t arm[][2] = {{0, -2}, {0, -3}, {-2, -1}, {-3, -1}, {2, -1}, {3, -1}, {-1, 2}, {-2, 3}, {1, 2}, {2, 3}};
+    for (auto &a : arm) put(cx + a[0], cy + a[1] + (star_eat > 0 && a[1] > 0 ? 1 : 0), c);
+    put(cx, cy, d);
+  }
+  for (auto &w : wk)
+    if (w.live) {
+      put(w.x, w.y - 1, mix(w.col, rgb(255, 255, 255), 0.35f));
+      put(w.x + 1, w.y - 1, w.col);
+      put(w.x, w.y, w.col);
+      put(w.x + 1, w.y, mix(w.col, 0, 0.4f));
+    }
+  for (auto &d : drop)
+    if (d.live) put((int) d.x, (int) d.y, rgb(236, 246, 246));
+  if (rip_t < 25) {  // a passing shadow
+    float a = 0.35f * (1 - rip_t / 25.0f);
+    for (int j = -14; j <= 14; j++)
+      for (int i = -14; i <= 14; i++)
+        if (i * i + j * j <= 196) blend(rip_x + i, rip_y + j, 0, a);
+  }
+  if (rip_t < 40) {
+    float r = 2 + rip_t * 0.6f;
+    int g = (int) (60 * (1 - rip_t / 40.0f));
+    for (int k = 0; k < 40; k++) {
+      int x = rip_x + (int) (r * cosf(k * 0.157f)), y = rip_y + (int) (r * 0.5f * sinf(k * 0.157f));
+      if (x >= 0 && x < W && y > lvl[x]) add_light(x, y, g, g, g);
+    }
+  }
+  if (night()) dim_rows(0, H);
+  if (have_next && clock_ok()) {
+    long mins = (long) ((next_t + tz_min * 60.0) / 60.0) % 1440;
+    int hh = (int) (mins / 60) % 12;
+    char buf[16];
+    snprintf(buf, sizeof buf, "%s %d:%02d", next_high ? "HIGH" : "LOW", hh ? hh : 12, (int) (mins % 60));
+    int x0 = W - 3 - ((int) strlen(buf) * 6 - 1);
+    text(x0 + 1, 21, buf, rgb(24, 34, 44));
+    text(x0, 20, buf, rgb(240, 244, 240));
+  }
+}
+}  // namespace tidepool
+
+// =====================================================================================
+// Beehive: an observation hive, the colony run by simple per-bee rules
+// =====================================================================================
+namespace hive {
+static const int OUT_H = 34, ENT_X = 12, BCX = 80, BCY = 108;
+enum : uint8_t { EMPTY, DIRTY, EGG, LARVA, CAPPED, NECTAR, HONEY, POLLEN };
+struct Cell { uint8_t x, y, state, fill, pollen, hungry, drawn, busy; uint16_t t; };
+static const int MAXC = 560;
+inline Cell cell[MAXC];
+inline int ncell = 0;
+inline uint16_t order[MAXC];  // cells in a spiral out from the brood centre
+inline uint16_t *bg = nullptr, *comb = nullptr;
+static const float LAY[12] = {0.15f, 0.35f, 0.6f, 0.9f, 1, 1, 0.85f, 0.6f, 0.4f, 0.15f, 0, 0};
+static const float FORAGE[12] = {0, 0, 0.25f, 0.7f, 1, 1, 0.9f, 0.8f, 0.6f, 0.3f, 0, 0};
+static const float STORES[12] = {0.7f, 0.55f, 0.4f, 0.35f, 0.5f, 0.7f, 0.85f, 0.95f, 1, 1, 0.95f, 0.85f};
+inline float lay = 1, forage = 1;
+inline bool winter = false;
+inline int season_month = 0;
+static const int NPATCH = 4, NFLOW = 9;
+static const int PATCH_X[NPATCH] = {28, 64, 102, 138};
+inline int8_t flow_dx[NPATCH][NFLOW], flow_h[NPATCH][NFLOW];
+inline float bloom[NPATCH], bloom_ph[NPATCH], bloom_w[NPATCH];
+inline int shown[NPATCH];
+inline uint16_t petal[NPATCH];
+enum Task : uint8_t { IDLE, WANDER, FEED, CLEAN, TO_EXIT, FLY_OUT, GATHER, FLY_HOME, TO_STORE, DANCE, EAT, CLUSTER };
+struct Bee {
+  float x, y, tx, ty, hx, hy, age, life, ang, ph, dcx, dcy;
+  int16_t cell, timer;
+  uint8_t task, outside, carry, circuits, side, eats;
+  int8_t patch;
+  bool alive;
+};
+static const int NBEE = 90;
+inline Bee bee[NBEE];
+struct Queen { float x, y, tx, ty; int16_t cell, timer; };
+inline Queen queen;
+struct Puff { float x, y, vx, vy; int life; };
+static const int NPUFF = 30;
+inline Puff puff[NPUFF];
+inline int calm = 0, honey_n = 0, nalive = 0;
+inline float clx = BCX, cly = BCY + 6, brood_r = 20;
+
+inline float cdist(const Cell &c, float x, float y) {
+  float dx = c.x + 2 - x, dy = c.y + 1.5f - y;
+  return sqrtf(dx * dx + dy * dy);
+}
+inline bool bee_day() {
+  float h = local_hours();
+  return h >= 7.5f && h < ((month >= 5 && month <= 8) ? 19.5f : 17.0f);
+}
+inline bool can_fly() { return bee_day() && forage > 0 && !calm && !winter; }
+
+inline void season() {
+  season_month = month;
+  lay = LAY[month - 1], forage = FORAGE[month - 1];
+  winter = month >= 11 || month <= 2;
+  static const uint16_t spring[] = {rgb(250, 220, 40), rgb(246, 246, 236), rgb(250, 176, 200), rgb(250, 220, 40)};
+  static const uint16_t summer[] = {rgb(176, 104, 214), rgb(246, 246, 236), rgb(104, 140, 240), rgb(250, 210, 50)};
+  static const uint16_t fall[] = {rgb(236, 190, 30), rgb(156, 120, 224), rgb(236, 190, 30), rgb(246, 246, 236)};
+  for (int p = 0; p < NPATCH; p++)
+    petal[p] = month >= 9 ? fall[p] : (month >= 6 ? summer[p] : spring[p]);
+}
+
+inline void make_bg() {
+  if (!bg) bg = (uint16_t *) heap_caps_malloc(W * H * 2, MALLOC_CAP_SPIRAM);
+  uint32_t seed = 12345;
+  auto r = [&seed]() { seed ^= seed << 13, seed ^= seed >> 17, seed ^= seed << 5; return seed; };
+  for (int y = 0; y < H; y++)
+    for (int x = 0; x < W; x++) {
+      uint16_t c;
+      if (y < 26) c = mix(rgb(120, 175, 225), rgb(205, 225, 235), y / 26.0f);
+      else if (y < OUT_H) {
+        if (winter) c = (r() % 7 == 0) ? rgb(204, 212, 226) : mix(rgb(238, 242, 246), rgb(206, 214, 228), (y - 26) / 8.0f);
+        else c = (r() % 3 == 0) ? (month >= 9 ? rgb(118, 120, 52) : rgb(62, 112, 44)) : (month >= 9 ? rgb(134, 132, 60) : rgb(78, 132, 52));
+      } else if (x < 5 || x >= 155 || y < 39 || y >= 155) {
+        c = (r() % 5 == 0) ? rgb(134, 92, 52) : rgb(152, 106, 62);
+        if (x == 4 || x == 155 || y == 38 || y == 155) c = rgb(90, 60, 35);
+        if (y == OUT_H) c = rgb(184, 134, 82);
+        if (x >= 9 && x <= 15 && y < 39) c = rgb(28, 18, 10);  // entrance
+      } else {
+        float edge = std::min(std::min(x - 5, 154 - x), std::min(y - 39, 154 - y)) / 12.0f;
+        c = mix(rgb(170, 132, 66), rgb(212, 176, 96), std::min(1.0f, edge));
+      }
+      bg[y * W + x] = c;
+    }
+  for (int x = 3; x <= 21; x++) bg[32 * W + x] = rgb(184, 136, 82), bg[33 * W + x] = rgb(140, 100, 58);  // landing board
+}
+
+inline void redraw_patch(int p, int n) {
+  int cx = PATCH_X[p];
+  for (int y = 14; y < OUT_H - 2; y++)
+    for (int x = cx - 10; x <= cx + 10; x++) comb[y * W + x] = bg[y * W + x];
+  for (int f = 0; f < n; f++) {
+    int x = cx + flow_dx[p][f], top = 29 - flow_h[p][f];
+    for (int y = top; y <= 30; y++) comb[y * W + x] = rgb(56, 116, 40);
+    comb[top * W + x] = rgb(250, 214, 60);
+    comb[(top - 1) * W + x] = petal[p];
+    comb[top * W + x - 1] = petal[p];
+    comb[top * W + x + 1] = petal[p];
+  }
+  shown[p] = n;
+}
+
+inline uint8_t key(const Cell &c) {
+  uint8_t d = 0;
+  if (c.state == LARVA) d = (c.t < 80 ? 0 : c.t < 160 ? 1 : 2) | (c.hungry > 40 ? 4 : 0);
+  if (c.state == NECTAR) d = c.fill;
+  if (c.state == POLLEN) d = c.fill | (c.pollen << 2);
+  return (c.state << 5) | d;
+}
+inline void draw_cell(const Cell &c) {
+  static const char MASK[4][6] = {".XXX.", "XXXXX", "XXXXX", ".XXX."};
+  static const uint16_t POL[4] = {rgb(236, 140, 30), rgb(240, 206, 48), rgb(196, 86, 40), rgb(160, 164, 60)};
+  for (int j = 0; j < 4; j++)
+    for (int i = 0; i < 5; i++) {
+      if (MASK[j][i] != 'X') continue;
+      uint16_t col = j == 0 ? rgb(70, 48, 22) : (j == 3 ? rgb(104, 74, 36) : rgb(84, 58, 27));  // empty
+      switch (c.state) {
+        case DIRTY: col = (i == 2 && j == 2) ? rgb(80, 60, 30) : rgb(58, 40, 22); break;
+        case EGG: if (i == 2 && j == 1) col = rgb(250, 248, 235); break;
+        case LARVA: {
+          int sz = c.t < 80 ? 0 : c.t < 160 ? 1 : 2;
+          bool on = (j == 2 && i >= 2 - sz / 2 && i <= 2 + (sz > 0)) || (sz >= 1 && j == 1 && i == 1) ||
+                    (sz == 2 && ((j == 1 && i == 3) || (j == 2 && i == 1)));
+          if (on) col = c.hungry > 40 ? rgb(196, 186, 166) : rgb(246, 240, 222);
+          break;
+        }
+        case CAPPED: col = (i == 1 && j == 1) ? rgb(216, 172, 102) : (j == 3 ? rgb(170, 124, 62) : rgb(196, 148, 78)); break;
+        case NECTAR: {
+          uint16_t n = mix(rgb(84, 58, 27), rgb(236, 168, 38), 0.25f + 0.18f * c.fill);
+          col = (i == 1 && j == 1) ? mix(n, rgb(255, 255, 230), 0.5f) : n;
+          break;
+        }
+        case HONEY: col = ((i == 1 && j == 1) || (i == 3 && j == 2)) ? rgb(226, 206, 140) : rgb(240, 226, 168); break;
+        case POLLEN:
+          if (j >= 3 - c.fill) col = ((i + j) & 1) ? POL[c.pollen & 3] : mix(POL[c.pollen & 3], 0, 0.2f);
+          break;
+      }
+      comb[(c.y + j) * W + c.x + i] = col;
+    }
+}
+
+inline void spawn_bee(float x, float y, float age) {
+  for (auto &b : bee)
+    if (!b.alive) {
+      b = {};
+      b.x = b.tx = x, b.y = b.ty = y, b.hx = 1, b.age = age, b.alive = true;
+      b.life = winter ? 400 : 28 + frand() * 16;  // in bee days
+      b.patch = -1, b.cell = -1, b.task = IDLE;
+      return;
+    }
+}
+
+inline void init() {
+  if (!comb) comb = (uint16_t *) heap_caps_malloc(W * H * 2, MALLOC_CAP_SPIRAM);
+  season();
+  make_bg();
+  memcpy(comb, bg, W * H * 2);
+  ncell = 0;
+  for (int r = 0; r < 23; r++)
+    for (int x = 6 + (r & 1) * 3; x + 4 <= 153 && ncell < MAXC; x += 6) {
+      Cell &c = cell[ncell++];
+      c = {};
+      c.x = x, c.y = 40 + r * 5, c.drawn = 255;
+    }
+  // spiral order: distance from the centre plus a turn of angle
+  static float keyv[MAXC];
+  for (int i = 0; i < ncell; i++) {
+    float dx = cell[i].x + 2 - BCX, dy = cell[i].y + 1.5f - BCY;
+    keyv[i] = sqrtf(dx * dx + dy * dy) + (atan2f(dy, dx) + 3.1416f) / 6.2832f * 6;
+    order[i] = i;
+  }
+  std::sort(order, order + ncell, [](uint16_t a, uint16_t b) { return keyv[a] < keyv[b]; });
+  // a frame as it might look this month
+  float R0 = winter ? 0 : 34 * lay, store = STORES[month - 1];
+  for (int i = 0; i < ncell; i++) {
+    Cell &c = cell[i];
+    float d = cdist(c, BCX, BCY);
+    if (d < R0) {
+      int age = (int) (840 * (1 - d / R0)) + rnd() % 60;
+      if (age < 120) c.state = EGG, c.t = age;
+      else if (age < 360) c.state = LARVA, c.t = age - 120;
+      else c.state = CAPPED, c.t = std::min(age - 360, 470);
+    } else if (!winter && d < R0 + 9 && rnd() % 3) {
+      c.state = POLLEN, c.fill = 1 + rnd() % 3, c.pollen = rnd() % 4;
+    } else {
+      float hp = (winter ? (c.y < 100 || d > 45 ? 0.92f : 0.08f) : ((c.y < 70 || d > 58) ? 0.9f : 0.1f)) * store;
+      if (frand() < hp) c.state = HONEY;
+      else if (!winter && frand() < 0.2f) c.state = NECTAR, c.fill = 1 + rnd() % 3;
+      else if (winter && rnd() % 8 == 0) c.state = POLLEN, c.fill = 1 + rnd() % 3, c.pollen = rnd() % 4;
+    }
+  }
+  for (int p = 0; p < NPATCH; p++) {
+    for (int f = 0; f < NFLOW; f++) flow_dx[p][f] = (int8_t) (f * 2 - 8 + (int) (rnd() % 2)), flow_h[p][f] = 2 + rnd() % 5;
+    bloom_ph[p] = frand() * 6.28f, bloom_w[p] = frange(0.00035f, 0.0007f);  // a bloom lasts several minutes
+    shown[p] = -1;
+  }
+  for (auto &b : bee) b.alive = false;
+  clx = BCX, cly = BCY + 6;
+  int n = winter ? 60 : (int) (36 + 44 * forage);
+  for (int i = 0; i < n; i++) {
+    float a = frand() * 6.28f, r = frand() * (winter ? 18 : 40);
+    spawn_bee(std::clamp(BCX + cosf(a) * r * 1.3f, 8.0f, 150.0f), std::clamp(BCY + sinf(a) * r, 42.0f, 150.0f), frand() * 36);
+  }
+  queen = {(float) BCX, (float) BCY, (float) BCX, (float) BCY, -1, 0};
+  for (auto &p : puff) p.life = 0;
+  calm = 0;
+}
+
+inline int nearest(float x, float y, bool (*ok)(const Cell &), float maxd) {
+  int best = -1;
+  float bd = maxd;
+  for (int i = 0; i < ncell; i++) {
+    const Cell &c = cell[i];
+    if (c.busy || !ok(c)) continue;
+    float d = fabsf(c.x + 2 - x) + fabsf(c.y + 1.5f - y);
+    if (d < bd) bd = d, best = i;
+  }
+  return best;
+}
+inline bool is_hungry(const Cell &c) { return c.state == LARVA && c.hungry >= 24; }
+inline bool is_dirty(const Cell &c) { return c.state == DIRTY; }
+inline bool is_food(const Cell &c) { return c.state == HONEY || c.state == NECTAR; }
+inline bool is_pollen(const Cell &c) { return c.state == POLLEN; }
+
+inline void to_cell(Bee &b, int i, uint8_t task) {
+  b.cell = i, b.task = task, b.timer = -1;
+  b.tx = cell[i].x + 2, b.ty = cell[i].y + 1.5f;
+  cell[i].busy = 1;
+}
+
+inline int store_cell(const Bee &b) {
+  int best = -1;
+  float bs = -1e9f, keep = std::max(brood_r + 4, 10 + 26 * lay);
+  for (int k = 0; k < 40; k++) {
+    int i = rnd() % ncell;
+    Cell &c = cell[i];
+    if (c.busy) continue;
+    float d = cdist(c, BCX, BCY), s;
+    if (b.carry == 1) {
+      if (!(c.state == EMPTY || (c.state == NECTAR && c.fill < 4)) || (c.state == EMPTY && d < keep)) continue;
+      s = d + (150 - c.y) * 0.5f + (c.state == NECTAR ? 15 : 0);
+    } else {
+      if (!(c.state == EMPTY || (c.state == POLLEN && c.fill < 3)) || d < keep) continue;
+      s = -fabsf(d - (keep + 4)) * 2 + (c.state == POLLEN ? 6 : 0);
+    }
+    s -= (fabsf(c.x - b.x) + fabsf(c.y - b.y)) * 0.1f;
+    if (s > bs) bs = s, best = i;
+  }
+  return best;
+}
+
+inline void decide(Bee &b) {
+  b.timer = 0, b.cell = -1;
+  if (winter) {  // winter cluster: pack in around the queen, shiver for warmth
+    float cr = 5 + sqrtf(nalive) * 1.5f, a = frand() * 6.28f, r = cr * sqrtf(frand());
+    b.tx = clx + cosf(a) * r, b.ty = cly + sinf(a) * r * 0.85f;
+    b.task = CLUSTER, b.timer = 60 + rnd() % 120;
+    return;
+  }
+  if (calm && b.eats) {
+    int c = nearest(b.x, b.y, is_food, 400);
+    if (c >= 0) return to_cell(b, c, EAT);
+    b.eats = 0;
+  }
+  if (b.age < 10) {  // nurse
+    int c = nearest(b.x, b.y, is_hungry, 60);
+    if (c >= 0) return to_cell(b, c, FEED);
+    c = nearest(b.x, b.y, is_dirty, 60);
+    if (c >= 0) return to_cell(b, c, CLEAN);
+    if (rnd() % 10 < 3) b.tx = queen.x + frange(-7, 7), b.ty = queen.y + frange(-5, 5);
+    else {
+      float a = frand() * 6.28f, r = frand() * (brood_r + 6);
+      b.tx = BCX + cosf(a) * r, b.ty = BCY + sinf(a) * r;
+    }
+  } else {  // forager
+    if (can_fly()) {
+      if (b.patch >= 0 && bloom[b.patch] > 0.2f) { b.task = TO_EXIT; return; }
+      b.patch = -1;
+      for (auto &o : bee)
+        if (o.alive && o.task == DANCE && o.timer >= 0 && fabsf(o.x - b.x) + fabsf(o.y - b.y) < 22 && rnd() % 2) {
+          b.patch = o.patch, b.task = TO_EXIT;  // followed the dance
+          return;
+        }
+      if (frand() < forage * 0.04f) { b.patch = rnd() % NPATCH, b.task = TO_EXIT; return; }  // scout
+      b.tx = 14 + frand() * 40, b.ty = 42 + frand() * 26;
+    } else {
+      b.tx = 10 + frand() * 60, b.ty = 70 + frand() * 70;  // resting
+    }
+  }
+  b.task = WANDER, b.timer = 20 + rnd() % 80;
+}
+
+inline bool go(Bee &b, float sp) {
+  float dx = b.tx - b.x, dy = b.ty - b.y, d = sqrtf(dx * dx + dy * dy);
+  if (d <= sp) {
+    b.x = b.tx, b.y = b.ty;
+    return true;
+  }
+  b.hx = dx / d, b.hy = dy / d;
+  b.x += b.hx * sp + frange(-0.12f, 0.12f);
+  b.y += b.hy * sp + frange(-0.12f, 0.12f);
+  if (!b.outside) b.x = std::clamp(b.x, 6.0f, 153.0f), b.y = std::clamp(b.y, 40.0f, 153.0f);
+  return false;
+}
+
+inline void tap(int x, int y) {
+  for (auto &p : puff)
+    if (p.life <= 0) p = {(float) x + frange(-3, 3), (float) y + frange(-3, 3), frange(-0.4f, 0.4f), frange(-0.7f, -0.15f), 60 + (int) (rnd() % 70)};
+  calm = 600;
+  int n = 0;
+  for (auto &b : bee)
+    if (b.alive && !b.outside && n < 16 && rnd() % 2) {
+      if (b.cell >= 0) cell[b.cell].busy = 0;
+      b.eats = 3, b.task = IDLE, n++;
+    }
+}
+
+inline void cells_tick() {
+  int brood = 0;
+  honey_n = 0;
+  for (int i = 0; i < ncell; i++) {
+    Cell &c = cell[i];
+    switch (c.state) {
+      case EGG: if (++c.t >= 120) c.state = LARVA, c.t = 0, c.hungry = 0; brood++; break;
+      case LARVA:
+        brood++;
+        if (c.hungry < 255) c.hungry++;
+        if (c.hungry < 40) c.t++;  // a hungry larva stops growing
+        if (c.hungry > 220) c.state = DIRTY, c.t = 0;
+        else if (c.t >= 240) c.state = CAPPED, c.t = 0;
+        break;
+      case CAPPED:
+        brood++;
+        if (++c.t >= 480) {
+          c.state = DIRTY, c.t = 0;
+          if (nalive < (winter ? 70 : 40 + 45 * forage)) spawn_bee(c.x + 2, c.y + 1.5f, 0);
+        }
+        break;
+      case DIRTY: if (++c.t > 400) c.state = EMPTY; break;
+      case NECTAR: if (c.fill >= 4 && ++c.t >= 120) c.state = HONEY; break;
+      case HONEY: honey_n++; break;
+    }
+  }
+  brood_r = std::max(8.0f, sqrtf(brood * 30 / 3.1416f));
+}
+
+inline void step() {
+  if (month != season_month) init();
+  if (frame_no % 10 == 0) cells_tick();
+  float tt = frame_no;
+  for (int p = 0; p < NPATCH; p++)
+    bloom[p] = winter ? 0 : std::clamp(forage * (1.15f * (0.5f + 0.5f * sinf(bloom_ph[p] + tt * bloom_w[p])) - 0.1f), 0.0f, 1.0f);
+  if (calm > 0) calm--;
+  for (auto &p : puff)
+    if (p.life > 0) p.life--, p.x += p.vx, p.y += p.vy, p.vx *= 0.98f;
+  bool day = bee_day();
+  float sp = (day ? 0.32f : 0.2f) * (calm ? 0.45f : 1.0f);
+  nalive = 0;
+  for (auto &b : bee) nalive += b.alive;
+  // winter: the cluster eats its way slowly toward the stores
+  if (winter && frame_no % 300 == 0) {
+    float cr = 5 + sqrtf(nalive) * 1.5f;
+    int c = -1;
+    float bd = 1e9f;
+    for (int i = 0; i < ncell; i++)
+      if (cell[i].state == HONEY) {
+        float d = cdist(cell[i], clx, cly);
+        if (d < bd) bd = d, c = i;
+      }
+    if (c >= 0 && bd > cr + 3) {
+      clx += (cell[c].x + 2 - clx) / bd, cly += (cell[c].y + 1.5f - cly) / bd;
+    }
+    if (c >= 0 && honey_n > 50 && frame_no % 600 == 0)
+      for (int k = 0; k < 20; k++) {
+        Bee &b = bee[rnd() % NBEE];
+        if (b.alive && b.task == CLUSTER) {
+          to_cell(b, c, EAT);
+          break;
+        }
+      }
+  }
+  if (!winter && frame_no % (honey_n > ncell / 2 ? 100 : 300) == 0 && honey_n > ncell / 3)  // the colony eats from its stores
+    for (int k = 0; k < 20; k++) {
+      Bee &b = bee[rnd() % NBEE];
+      if (b.alive && !b.outside && b.task == WANDER) {
+        int c = nearest(BCX, BCY, is_food, 400);  // stores in the brood nest go first
+        if (c >= 0) to_cell(b, c, EAT);
+        break;
+      }
+    }
+  for (int i = 0; i < NBEE; i++) {
+    Bee &b = bee[i];
+    if (!b.alive) continue;
+    if (!winter) b.age += 1.0f / 400;  // a bee day is 20 seconds
+    if (!b.outside && b.age > b.life && b.task == WANDER) {
+      b.alive = false;
+      continue;
+    }
+    switch (b.task) {
+      case IDLE: decide(b); break;
+      case WANDER:
+        if (go(b, sp) && --b.timer <= 0) b.task = IDLE;
+        break;
+      case CLUSTER:
+        if (go(b, sp * 0.6f)) {
+          if ((frame_no + i) % 6 == 0) b.x += frange(-0.6f, 0.6f), b.y += frange(-0.5f, 0.5f);
+          if (--b.timer <= 0) b.task = IDLE;
+        }
+        break;
+      case FEED: case CLEAN: case EAT: case TO_STORE: {
+        if (b.timer < 0) {
+          if (go(b, sp)) b.timer = b.task == EAT ? 50 : b.task == CLEAN ? 40 : 28;
+          break;
+        }
+        if (--b.timer > 0) {
+          if (b.timer % 8 == 0) b.hx = -b.hx;
+          break;
+        }
+        Cell &c = cell[b.cell];
+        c.busy = 0;
+        uint8_t task = b.task;
+        b.task = IDLE;
+        if (task == FEED && c.state == LARVA) {
+          c.hungry = 0;
+          if (rnd() % 6 == 0) {  // nurses make brood food from nearby pollen
+            int p = nearest(b.x, b.y, is_pollen, 40);
+            if (p >= 0 && --cell[p].fill == 0) cell[p].state = EMPTY;
+          }
+        }
+        if (task == CLEAN && c.state == DIRTY) c.state = EMPTY;
+        if (task == EAT) {
+          if (c.state == HONEY) c.state = NECTAR, c.fill = 3, c.t = 0;
+          else if (c.state == NECTAR && --c.fill == 0) c.state = EMPTY;
+          if (b.eats && --b.eats) {
+            int n = nearest(b.x, b.y, is_food, 400);
+            if (n >= 0) to_cell(b, n, EAT);
+          }
+        }
+        if (task == TO_STORE) {
+          if (b.carry == 1 && (c.state == EMPTY || (c.state == NECTAR && c.fill < 4))) {
+            if (c.state == EMPTY) c.fill = 0;
+            c.state = NECTAR, c.fill++, c.t = 0;
+          }
+          if (b.carry == 2 && (c.state == EMPTY || (c.state == POLLEN && c.fill < 3))) {
+            if (c.state == EMPTY) c.fill = 0, c.pollen = b.patch & 3;
+            c.state = POLLEN, c.fill++;
+          }
+          b.carry = 0;
+          if (b.patch >= 0 && bloom[b.patch] > 0.45f && can_fly() && rnd() % 3) {  // a good patch: dance for it
+            b.task = DANCE, b.timer = -1;
+            b.dcx = 16 + frand() * 24, b.dcy = 46 + frand() * 16;
+            b.tx = b.dcx, b.ty = b.dcy;
+            b.circuits = 2 + (int) (bloom[b.patch] * 5), b.ph = 0, b.side = 0;
+            b.ang = atan2f(26 - b.dcy, PATCH_X[b.patch] - b.dcx);
+          } else if (can_fly() && b.patch >= 0) b.task = TO_EXIT;
+        }
+        break;
+      }
+      case DANCE: {
+        if (b.timer < 0) {
+          if (go(b, sp)) b.timer = 0;
+          break;
+        }
+        b.ph += 0.025f;
+        float ca = cosf(b.ang), sa = sinf(b.ang), L = 4, sg = b.side ? 1 : -1;
+        if (b.ph < 0.5f) {  // the waggle run, pointing at the patch
+          float u = b.ph * 4 - 1, wig = (frame_no & 1) ? 0.7f : -0.7f;
+          b.x = b.dcx + ca * u * L - sa * wig, b.y = b.dcy + sa * u * L + ca * wig;
+          b.hx = ca, b.hy = sa;
+        } else {  // loop back round, alternating sides
+          float th = (b.ph - 0.5f) * 6.2832f;
+          b.x = b.dcx + ca * L * cosf(th) - sa * L * sinf(th) * sg;
+          b.y = b.dcy + sa * L * cosf(th) + ca * L * sinf(th) * sg;
+          b.hx = -ca, b.hy = -sa;
+        }
+        if (b.ph >= 1) {
+          b.ph = 0, b.side ^= 1;
+          if (--b.circuits == 0) b.task = can_fly() ? TO_EXIT : IDLE;
+        }
+        break;
+      }
+      case TO_EXIT:
+        if (!can_fly() || b.patch < 0) { b.task = IDLE; break; }
+        b.tx = ENT_X, b.ty = 41;
+        if (go(b, sp * 1.3f)) {
+          b.outside = 1, b.x = ENT_X, b.y = 33, b.task = FLY_OUT;
+          int p = b.patch, n = std::max(0, shown[p]);
+          if (n) {
+            int f = rnd() % n;
+            b.tx = PATCH_X[p] + flow_dx[p][f], b.ty = 28 - flow_h[p][f];
+          } else b.tx = PATCH_X[p], b.ty = 24;
+        }
+        break;
+      case FLY_OUT:
+        if (!can_fly()) { b.task = FLY_HOME; break; }
+        if (go(b, 1.1f)) b.task = GATHER, b.timer = 40 + rnd() % 60;
+        else b.y += sinf(tt * 0.4f + i) * 0.3f;
+        break;
+      case GATHER:
+        if (--b.timer <= 0 || !can_fly()) {
+          b.carry = bloom[b.patch] > 0.2f ? (rnd() % 4 == 0 ? 2 : 1) : 0;
+          if (b.age > b.life) { b.alive = false; break; }  // dies in the field
+          b.task = FLY_HOME, b.tx = ENT_X, b.ty = 31;
+        }
+        break;
+      case FLY_HOME:
+        b.tx = ENT_X, b.ty = 31;
+        if (go(b, 1.1f)) {
+          b.outside = 0, b.x = ENT_X, b.y = 41;
+          int c = b.carry ? store_cell(b) : -1;
+          if (c >= 0) to_cell(b, c, TO_STORE);
+          else {
+            if (!b.carry) b.patch = -1;  // came back empty: give up on that patch
+            b.carry = 0, b.task = IDLE;
+          }
+        } else b.y += sinf(tt * 0.4f + i) * 0.3f;
+        break;
+    }
+  }
+  // the queen lays in the empty cell nearest the centre, so the brood spirals outward
+  if (queen.timer > 0) {
+    if (--queen.timer == 0 && queen.cell >= 0) {
+      Cell &c = cell[queen.cell];
+      if (c.state == EMPTY) c.state = EGG, c.t = 0;
+      c.busy = 0, queen.cell = -1;
+    }
+  } else {
+    float dx = queen.tx - queen.x, dy = queen.ty - queen.y, d = sqrtf(dx * dx + dy * dy);
+    if (d > 0.35f) queen.x += dx / d * 0.32f, queen.y += dy / d * 0.32f;
+    else if (queen.cell >= 0) queen.timer = 30;
+    else if (frame_no % 20 == 0) {
+      if (frand() < (winter ? lay * 0.15f : lay * 0.9f)) {
+        int pick = -1;
+        float keep = std::max(brood_r + 4, 10 + 26 * lay);
+        if (!winter) {
+          for (int k = 0; k < ncell && pick < 0; k++) {
+            Cell &c = cell[order[k]];
+            if (c.state == EMPTY && !c.busy && cdist(c, BCX, BCY) < keep) pick = order[k];
+          }
+        } else {
+          float bd = 12;
+          for (int i = 0; i < ncell; i++)
+            if (cell[i].state == EMPTY && !cell[i].busy && cdist(cell[i], clx, cly) < bd) bd = cdist(cell[i], clx, cly), pick = i;
+        }
+        if (pick >= 0) {
+          queen.cell = pick, cell[pick].busy = 1;
+          queen.tx = cell[pick].x + 2, queen.ty = cell[pick].y + 1.5f;
+        }
+      }
+      if (queen.cell < 0) {
+        float cx = winter ? clx : BCX, cy = winter ? cly : BCY;
+        queen.tx = cx + frange(-6, 6), queen.ty = cy + frange(-5, 5);
+      }
+    }
+  }
+}
+
+inline void draw_bee(const Bee &b, bool flying) {
+  int ix = (int) (b.x + 0.5f), iy = (int) (b.y + 0.5f);
+  uint16_t Y = rgb(230, 172, 40), D = rgb(54, 36, 14), T = rgb(150, 104, 36), WG = rgb(226, 230, 240);
+  int wf = flying && (frame_no & 1);
+  if (fabsf(b.hx) >= fabsf(b.hy)) {
+    int d = b.hx >= 0 ? 1 : -1;
+    put(ix - 2 * d, iy, D), put(ix - d, iy, Y), put(ix, iy, T), put(ix + d, iy, D);
+    blend(ix - d, iy - 1 - wf, WG, 0.65f), blend(ix, iy - 1 - wf, WG, 0.65f);
+    if (b.carry == 2) put(ix, iy + 1, rgb(240, 150, 30));
+  } else {
+    int d = b.hy >= 0 ? 1 : -1;
+    put(ix, iy - 2 * d, D), put(ix, iy - d, Y), put(ix, iy, T), put(ix, iy + d, D);
+    blend(ix + 1 + wf, iy - d, WG, 0.65f), blend(ix - 1 - wf, iy - d, WG, 0.4f);
+    if (b.carry == 2) put(ix + 1, iy, rgb(240, 150, 30));
+  }
+}
+
+inline void draw() {
+  for (int i = 0; i < ncell; i++) {
+    uint8_t k = key(cell[i]);
+    if (k != cell[i].drawn) draw_cell(cell[i]), cell[i].drawn = k;
+  }
+  for (int p = 0; p < NPATCH; p++) {
+    int n = (int) (bloom[p] * NFLOW + 0.5f);
+    if (n != shown[p]) redraw_patch(p, n);
+  }
+  memcpy(px, comb, W * H * 2);
+  if (!bee_day()) dim_rows(0, OUT_H);
+  for (auto &b : bee)
+    if (b.alive) draw_bee(b, b.outside);
+  {  // queen: long tan abdomen, white paint dot for a 2026 queen
+    int ix = (int) (queen.x + 0.5f), iy = (int) (queen.y + 0.5f), d = queen.tx >= queen.x ? 1 : -1;
+    put(ix + 2 * d, iy, rgb(40, 26, 10));
+    put(ix + d, iy, rgb(110, 70, 30));
+    put(ix + d, iy - 1, rgb(255, 255, 255));
+    for (int k = 0; k <= 3; k++) put(ix - k * d, iy, k == 1 ? rgb(150, 85, 30) : rgb(204, 124, 50));
+    for (int k = 0; k <= 2; k++) put(ix - k * d, iy + 1, rgb(176, 102, 40));
+    blend(ix, iy - 1, rgb(226, 230, 240), 0.6f), blend(ix - d, iy - 1, rgb(226, 230, 240), 0.6f);
+  }
+  for (auto &p : puff)
+    if (p.life > 0) {
+      float a = std::min(1.0f, p.life / 100.0f) * 0.55f;
+      for (int j = 0; j < 2; j++)
+        for (int i = 0; i < 2; i++) blend((int) p.x + i, (int) p.y + j, rgb(214, 214, 208), a);
+    }
+}
+}  // namespace hive
+
+// =====================================================================================
+// Starlings: a murmuration over a field, each bird watching its seven nearest; a hawk hunts it
+// =====================================================================================
+namespace flock {
+static const int NB = 260, GB = 16;  // birds, 10-pixel bins per side
+struct Bird { float x, y, vx, vy, fear; int16_t rx, ry; uint8_t perched; };
+inline Bird bird[NB];
+inline int16_t bin_head[GB * GB], bin_next[NB];
+inline uint16_t *bg = nullptr;
+inline int *dirty = nullptr;  // pixels drawn last frame, put back from bg
+inline int ndirty = 0, sky_key = -1;
+inline bool full = true;
+inline int crown[W];
+inline float hx = -20, hy = 30, hvx = 0, hvy = 0, htx = 0, hty = 0;
+inline int hstate = 0, htimer = 600;  // 0 away, 1 hunting, 2 leaving, 3 diving at a tap
+
+inline void sky(float &day, float &dusk) {
+  float rise, set, h = local_hours();
+  sun_times(rise, set);
+  day = std::min(std::clamp((h - rise + 0.4f) / 0.8f, 0.0f, 1.0f), std::clamp((set + 0.4f - h) / 0.8f, 0.0f, 1.0f));
+  dusk = std::max(std::max(0.0f, 1 - fabsf(h - set) / 0.9f), 0.7f * std::max(0.0f, 1 - fabsf(h - rise) / 0.9f));
+}
+
+inline void build_bg(float day, float dusk) {
+  uint16_t top = mix(rgb(10, 12, 34), rgb(96, 150, 214), day), bot = mix(rgb(28, 30, 62), rgb(196, 214, 228), day);
+  bot = mix(bot, rgb(244, 150, 90), dusk * 0.75f);
+  top = mix(top, rgb(70, 70, 140), dusk * 0.4f);
+  uint32_t seed = 777;
+  auto r = [&seed]() { seed ^= seed << 13, seed ^= seed >> 17, seed ^= seed << 5; return seed; };
+  uint16_t tree = mix(mix(rgb(14, 26, 20), bot, 0.12f), rgb(4, 6, 8), (1 - day) * 0.6f);
+  uint16_t field = (month == 12 || month <= 3) ? rgb(220, 226, 232) : (month >= 10 ? rgb(150, 128, 80) : rgb(96, 136, 62));
+  field = mix(field, rgb(10, 12, 20), (1 - day) * 0.75f);
+  for (int y = 0; y < H; y++)
+    for (int x = 0; x < W; x++) {
+      uint16_t c = mix(top, bot, std::min(1.0f, y / 130.0f));
+      if (y >= crown[x]) c = (r() % 5 == 0) ? mix(tree, rgb(0, 0, 0), 0.3f) : tree;
+      if (y >= 142) c = ((y + (x >> 3)) % 4 == 0) ? mix(field, rgb(0, 0, 0), 0.15f) : field;
+      bg[y * W + x] = c;
+    }
+  if (day < 0.3f)
+    for (int i = 0; i < 60; i++) {
+      int x = r() % W, y = r() % 100;
+      if (y < crown[x]) bg[y * W + x] = mix(bg[y * W + x], rgb(255, 250, 230), (0.3f - day) * 2.5f * (0.3f + (r() % 60) / 100.0f));
+    }
+}
+
+inline void init() {
+  if (!bg) {
+    bg = (uint16_t *) heap_caps_malloc(W * H * 2, MALLOC_CAP_SPIRAM);
+    dirty = (int *) heap_caps_malloc((NB * 2 + 64) * sizeof(int), MALLOC_CAP_SPIRAM);
+  }
+  static const int pines[] = {14, 37, 61, 98, 121, 147};
+  static const int ph[] = {22, 16, 26, 18, 24, 15};
+  for (int x = 0; x < W; x++) {
+    int c = 124 + (int) (5 * sinf(x * 0.07f) + 3 * sinf(x * 0.19f + 1)) + (int) (rnd() % 2);
+    for (int k = 0; k < 6; k++) c = std::min(c, 126 - ph[k] + (int) (abs(x - pines[k]) * 2.2f));
+    crown[x] = c;
+  }
+  sky_key = -1;
+  for (auto &b : bird) {
+    b = {frange(40, 120), frange(30, 80), frange(-1, 1), frange(-0.5f, 0.5f), 0, 0, 0, 0};
+    b.rx = rnd() % W, b.ry = crown[b.rx] + 2 + rnd() % 10;
+  }
+  hstate = 0, htimer = 400 + rnd() % 400;
+  full = true;
+}
+
+inline void tap(int x, int y) {
+  float day, dusk;
+  sky(day, dusk);
+  if (day < 0.25f) return;  // no hawk at night
+  if (hstate == 0) hx = std::clamp(x + (rnd() % 2 ? -50 : 50), -6, W + 6), hy = -6, hvx = hvy = 0;
+  hstate = 3, htx = x, hty = y;
+}
+
+inline void step() {
+  float day, dusk;
+  sky(day, dusk);
+  int key = (int) (day * 20) * 32 + (int) (dusk * 20);
+  if (key != sky_key) sky_key = key, build_bg(day, dusk), full = true;
+  bool roost = day < 0.25f;
+  float t = frame_no;
+  float ax = 80 + 50 * sinf(t * 0.0023f), ay = 58 + 28 * sinf(t * 0.0037f + 1);
+  if (dusk > 0.3f) ay = std::max(ay, 88.0f);  // low over the roost at dusk
+  for (auto &h : bin_head) h = -1;
+  float fx_c = 0, fy_c = 0;
+  int nfly = 0;
+  for (int i = 0; i < NB; i++) {
+    Bird &b = bird[i];
+    if (b.perched) continue;
+    int bx = std::clamp((int) b.x / 10, 0, GB - 1), by = std::clamp((int) b.y / 10, 0, GB - 1);
+    bin_next[i] = bin_head[by * GB + bx], bin_head[by * GB + bx] = i;
+    fx_c += b.x, fy_c += b.y, nfly++;
+  }
+  if (nfly) fx_c /= nfly, fy_c /= nfly;
+  for (int i = 0; i < NB; i++) {
+    Bird &b = bird[i];
+    if (roost) {
+      if (!b.perched) {  // home to the trees
+        float dx = b.rx - b.x, dy = b.ry - b.y, d = sqrtf(dx * dx + dy * dy) + 0.01f;
+        if (d < 1.5f) b.perched = 1, b.x = b.rx, b.y = b.ry;
+        else b.vx = b.vx * 0.9f + dx / d * 0.15f, b.vy = b.vy * 0.9f + dy / d * 0.15f, b.x += b.vx, b.y += b.vy;
+      }
+      continue;
+    }
+    if (b.perched) {
+      if (rnd() % 80 == 0) b.perched = 0, b.vy = -1.2f, b.vx = frange(-1, 1);  // morning: off they go
+      continue;
+    }
+    // the seven nearest
+    int nb[7], nn = 0;
+    float nd[7];
+    int bx = std::clamp((int) b.x / 10, 0, GB - 1), by = std::clamp((int) b.y / 10, 0, GB - 1), looked = 0;
+    static const int8_t ox[9] = {0, 1, -1, 0, 0, 1, -1, 1, -1}, oy[9] = {0, 0, 0, 1, -1, 1, 1, -1, -1};
+    for (int o = 0; o < 9 && looked < 24; o++) {  // own bin first, and at most 24 birds looked at
+      int gx = bx + ox[o], gy = by + oy[o];
+      if (gx < 0 || gy < 0 || gx >= GB || gy >= GB) continue;
+      {
+        for (int j = bin_head[gy * GB + gx]; j >= 0 && looked < 24; j = bin_next[j]) {
+          if (j == i) continue;
+          looked++;
+          float dx = bird[j].x - b.x, dy = bird[j].y - b.y, d2 = dx * dx + dy * dy;
+          if (d2 > 225 || (nn == 7 && d2 >= nd[6])) continue;
+          int k = nn < 7 ? nn++ : 6;
+          while (k > 0 && nd[k - 1] > d2) nd[k] = nd[k - 1], nb[k] = nb[k - 1], k--;
+          nd[k] = d2, nb[k] = j;
+        }
+      }
+    }
+    float fx = 0, fy = 0, mf = 0;
+    if (nn) {
+      float cx = 0, cy = 0, avx = 0, avy = 0, sx = 0, sy = 0;
+      for (int k = 0; k < nn; k++) {
+        Bird &o = bird[nb[k]];
+        cx += o.x, cy += o.y, avx += o.vx, avy += o.vy;
+        if (nd[k] < 6.25f) sx += (b.x - o.x) / (nd[k] + 0.3f), sy += (b.y - o.y) / (nd[k] + 0.3f);
+        mf = std::max(mf, o.fear);
+      }
+      cx /= nn, cy /= nn, avx /= nn, avy /= nn;
+      float al = 0.07f + b.fear * 0.25f;
+      fx += (cx - b.x) * 0.006f + (avx - b.vx) * al + sx * 0.25f;
+      fy += (cy - b.y) * 0.006f + (avy - b.vy) * al + sy * 0.25f;
+    }
+    fx += (ax - b.x) * 0.0006f, fy += (ay - b.y) * 0.0006f;
+    if (b.x < 8) fx += 0.06f;
+    if (b.x > W - 8) fx -= 0.06f;
+    if (b.y < 14) fy += 0.06f;
+    if (b.y > crown[std::clamp((int) b.x, 0, W - 1)] - 6) fy -= 0.1f;
+    b.fear = std::max(b.fear * 0.97f, mf * 0.9f);  // alarm spreads neighbour to neighbour
+    if (hstate) {
+      float dx = b.x - hx, dy = b.y - hy, d2 = dx * dx + dy * dy;
+      if (d2 < 22 * 22) {
+        float d = sqrtf(d2) + 0.1f;
+        fx += dx / d * 0.35f, fy += dy / d * 0.35f, b.fear = 1;
+      }
+    }
+    b.vx += fx, b.vy += fy;
+    float v = sqrtf(b.vx * b.vx + b.vy * b.vy) + 1e-4f, vmax = 1.5f + b.fear * 0.9f, vmin = 0.8f;
+    if (v > vmax) b.vx *= vmax / v, b.vy *= vmax / v;
+    if (v < vmin) b.vx *= vmin / v, b.vy *= vmin / v;
+  }
+  if (!roost)
+    for (auto &b : bird)
+      if (!b.perched) b.x += b.vx, b.y += b.vy;
+  // the hawk
+  if (roost && hstate != 2) hstate = hstate ? 2 : 0;
+  if (hstate == 0) {
+    if (!roost && --htimer <= 0) {
+      hx = rnd() % 2 ? -6 : W + 6, hy = 20 + rnd() % 40;
+      hvx = hx < 0 ? 1.5f : -1.5f, hvy = 0, hstate = 1, htimer = 260;
+    }
+  } else {
+    float tx = hstate == 3 ? htx : fx_c, ty = hstate == 3 ? hty : fy_c, sp = hstate == 3 ? 3.2f : 2.3f;
+    if (hstate == 2) tx = hx + hvx * 10, ty = hy - 20, sp = 2.5f;
+    float dx = tx - hx, dy = ty - hy, d = sqrtf(dx * dx + dy * dy) + 0.01f;
+    hvx += (dx / d * sp - hvx) * 0.05f, hvy += (dy / d * sp - hvy) * 0.05f;
+    hx += hvx, hy += hvy;
+    if (hstate == 1 && --htimer <= 0) hstate = 2;
+    if (hstate == 3 && d < 4) hstate = 2, hvy = -1.5f;
+    if (hstate == 2 && (hx < -10 || hx > W + 10 || hy < -10)) hstate = 0, htimer = 700 + rnd() % 900;
+  }
+}
+
+inline void plot(int x, int y, uint16_t c) {
+  if (x < 0 || y < 0 || x >= W || y >= H || ndirty >= NB * 2 + 64) return;
+  px[y * W + x] = c;
+  dirty[ndirty++] = y * W + x;
+}
+
+inline void draw() {
+  if (full || title_until) memcpy(px, bg, W * H * 2), full = false;
+  else
+    for (int k = 0; k < ndirty; k++) px[dirty[k]] = bg[dirty[k]];
+  ndirty = 0;
+  float day, dusk;
+  sky(day, dusk);
+  uint16_t ink = mix(rgb(20, 16, 26), rgb(52, 56, 70), 1 - day);
+  for (auto &b : bird) {
+    int x = (int) b.x, y = (int) b.y;
+    plot(x, y, ink);
+    if (b.fear > 0.5f && !b.perched) plot(x + (b.vx > 0 ? -1 : 1), y, ink);
+  }
+  if (hstate) {
+    int x = (int) hx, y = (int) hy, f = (frame_no / 3) & 1;
+    uint16_t c = rgb(34, 22, 16), l = rgb(96, 70, 48);
+    plot(x, y, c), plot(x, y + 1, l);
+    if (hstate == 3) plot(x - 1, y - 1, c), plot(x + 1, y - 1, c);
+    else if (f) plot(x - 1, y - 1, c), plot(x - 2, y - 1, l), plot(x + 1, y - 1, c), plot(x + 2, y - 1, l);
+    else plot(x - 1, y, c), plot(x - 2, y + 1, l), plot(x + 1, y, c), plot(x + 2, y + 1, l);
+  }
+}
+}  // namespace flock
+
+// =====================================================================================
+// Sheepdog: a collie gathers the flock and drives it into the pen; seen from above
+// =====================================================================================
+namespace sheep {
+static const int PX0 = 112, PY0 = 10, PX1 = 152, PY1 = 54, GY0 = 24, GY1 = 38;  // pen and gate
+static const int NS = 24, TG = 40;  // sheep, grass tiles per side (4 px each)
+struct Sheep { float x, y, vx, vy, gx, gy; int16_t pause; uint8_t lying; int8_t face; };
+inline Sheep sh[NS];
+inline float dogx = 100, dogy = 46, dogvx = 0, dogvy = 0;
+inline int8_t dog_face = 2;
+inline int whistle = 0, whistle_sheep = -1;
+inline float wx = 0, wy = 0, gate = 1;
+inline uint8_t *block = nullptr;
+inline uint8_t grass[TG * TG], grass_q[TG * TG];
+inline uint16_t *tex = nullptr, *bg = nullptr;
+enum { GRAZE, GATHER, PENNED };
+inline int phase = GRAZE, phase_t = 0;
+static const float GOUT_X = PX0 - 10, GIN_X = PX0 + 14, G_Y = (GY0 + GY1) / 2.0f;
+
+inline bool in_pen(float x, float y) { return x > PX0 && x < PX1 && y > PY0 && y < PY1; }
+inline bool blocked(int x, int y) {
+  if (x < 6 || y < 6 || x > W - 7 || y > H - 7) return true;  // the dog can always get round a sheep
+  if (x == PX0 && y >= GY0 && y <= GY1) return gate < 0.5f;
+  return block[y * W + x];
+}
+inline bool grassy(int t) { return grass_q[t] != 255; }
+
+inline void draw_tile(int t) {
+  int tx = t % TG, ty = t / TG;
+  float a = (255 - grass[t]) / 255.0f * 0.65f;
+  for (int j = 0; j < 4; j++)
+    for (int i = 0; i < 4; i++) {
+      int p = (ty * 4 + j) * W + tx * 4 + i;
+      bg[p] = block[p] ? tex[p] : mix(tex[p], rgb(176, 170, 96), a);
+    }
+  grass_q[t] = grass[t] >> 5;
+}
+
+inline void build() {
+  tex = (uint16_t *) heap_caps_malloc(W * H * 2, MALLOC_CAP_SPIRAM);
+  bg = (uint16_t *) heap_caps_malloc(W * H * 2, MALLOC_CAP_SPIRAM);
+  block = (uint8_t *) heap_caps_malloc(W * H, MALLOC_CAP_SPIRAM);
+  memset(block, 0, W * H);
+  for (int y = 0; y < H; y++)
+    for (int x = 0; x < W; x++) {
+      uint32_t r = rnd() % 9;
+      uint16_t c = r == 0 ? rgb(70, 122, 48) : (r == 1 ? rgb(104, 152, 66) : rgb(86, 138, 58));
+      if (r == 2 && rnd() % 40 == 0) c = rgb(240, 236, 200);  // daisies
+      if (in_pen(x, y)) c = (r < 3) ? rgb(150, 128, 86) : rgb(166, 142, 96);
+      if (x < PX0 && x > PX0 - 30 && fabsf(y - G_Y - (PX0 - x) * 0.25f) < 3 && r < 5) c = rgb(150, 132, 92);  // worn track
+      tex[y * W + x] = c;
+    }
+  auto fence = [](int x0, int y0, int x1, int y1) {
+    for (int y = y0; y <= y1; y++)
+      for (int x = x0; x <= x1; x++) {
+        block[y * W + x] = 1;
+        tex[y * W + x] = ((x + y) % 6 == 0) ? rgb(96, 66, 40) : rgb(156, 118, 72);
+      }
+  };
+  for (int y = 0; y <= PY1; y++)  // hedge behind the pen, so nothing gets trapped there
+    for (int x = PX0 - 2; x < W; x++)
+      if (y < PY0 || x > PX1) {
+        block[y * W + x] = 1;
+        tex[y * W + x] = ((x * 3 + y * 5) % 7 < 2) ? rgb(30, 72, 34) : rgb(44, 92, 44);
+      }
+  fence(PX0, PY0, PX1, PY0);
+  fence(PX0, PY1, PX1, PY1);
+  fence(PX1, PY0, PX1, PY1);
+  fence(PX0, PY0, PX0, GY0 - 1);
+  fence(PX0, GY1 + 1, PX0, PY1);
+  for (int j = -9; j <= 9; j++)  // pond
+    for (int i = -14; i <= 14; i++) {
+      float e = i * i / 196.0f + j * j / 81.0f;
+      if (e > 1) continue;
+      int p = (124 + j) * W + 38 + i;
+      block[p] = 1;
+      tex[p] = e > 0.75f ? rgb(120, 140, 90) : mix(rgb(70, 120, 160), rgb(40, 80, 120), e);
+    }
+  static const int trees[][3] = {{20, 30, 9}, {66, 148, 8}, {148, 128, 10}};
+  for (auto &t : trees)
+    for (int j = -t[2]; j <= t[2]; j++)
+      for (int i = -t[2]; i <= t[2]; i++) {
+        int d2 = i * i + j * j, x = t[0] + i, y = t[1] + j;
+        if (d2 > t[2] * t[2] || x < 0 || x >= W || y < 0 || y >= H) continue;
+        tex[y * W + x] = (d2 < t[2] * t[2] / 3 && i < 0 && j < 0) ? rgb(70, 120, 56) : ((i + j) & 3 ? rgb(36, 80, 40) : rgb(28, 64, 32));
+        if (d2 < 9) block[y * W + x] = 1;
+      }
+  for (int t = 0; t < TG * TG; t++) {
+    int cx = (t % TG) * 4 + 2, cy = (t / TG) * 4 + 2;
+    grass[t] = 200 + rnd() % 56;
+    grass_q[t] = (in_pen(cx, cy) || block[cy * W + cx]) ? 255 : 0;
+    if (grass_q[t] != 255) draw_tile(t);
+    else
+      for (int j = 0; j < 4; j++)
+        for (int i = 0; i < 4; i++) bg[((t / TG) * 4 + j) * W + (t % TG) * 4 + i] = tex[((t / TG) * 4 + j) * W + (t % TG) * 4 + i];
+  }
+}
+
+inline void new_goal(Sheep &s) {
+  if (in_pen(s.x, s.y) && (gate < 0.5f || phase != GRAZE)) {
+    s.gx = frange(PX0 + 4, PX1 - 4), s.gy = frange(PY0 + 4, PY1 - 4);
+    return;
+  }
+  int best = -1, bl = -1;
+  for (int k = 0; k < 6; k++) {  // look about for the longest grass
+    int t = rnd() % (TG * TG);
+    if (grassy(t) && grass[t] > bl) bl = grass[t], best = t;
+  }
+  if (best >= 0) s.gx = (best % TG) * 4 + 2, s.gy = (best / TG) * 4 + 2;
+}
+
+inline void init() {
+  if (!tex) build();
+  for (int i = 0; i < NS; i++) {
+    Sheep &s = sh[i];
+    s = {};
+    do s.x = frange(10, 100), s.y = frange(60, 150);
+    while (blocked((int) s.x, (int) s.y));
+    s.pause = rnd() % 100;
+    new_goal(s);
+  }
+  dogx = PX0 - 8, dogy = 46, phase = night() ? GATHER : GRAZE, phase_t = 0, gate = 1, whistle = 0;
+}
+
+inline void tap(int x, int y) {
+  whistle_sheep = -1;
+  for (int i = 0; i < NS; i++)
+    if (fabsf(sh[i].x - x) < 6 && fabsf(sh[i].y - y) < 6) whistle_sheep = i;
+  wx = x, wy = y, whistle = whistle_sheep >= 0 ? 140 : 100;
+}
+
+inline void step() {
+  bool dark = night();
+  phase_t++;
+  // the flock outside the pen
+  int n = 0, far = -1;
+  float gx = 0, gy = 0, fard = 0;
+  for (auto &s : sh)
+    if (!in_pen(s.x, s.y)) gx += s.x, gy += s.y, n++;
+  if (n) gx /= n, gy /= n;
+  for (int i = 0; i < NS; i++)
+    if (!in_pen(sh[i].x, sh[i].y)) {
+      float d = hypotf(sh[i].x - gx, sh[i].y - gy);
+      if (d > fard) fard = d, far = i;
+    }
+  // the day's routine
+  if (phase == GRAZE && (phase_t > 4000 || dark)) phase = GATHER, phase_t = 0;
+  bool all_in = n == 0;
+  for (auto &s : sh) all_in = all_in && s.x > PX0 + 2;
+  if (phase == GATHER && (all_in || phase_t > 4800)) phase = PENNED, phase_t = 0;
+  if (phase == PENNED && dark && n && phase_t > 1200) phase = GATHER, phase_t = 0;  // strays left out: go again
+  if (phase == PENNED && !dark && phase_t > 900) {
+    phase = GRAZE, phase_t = 0;
+    for (auto &s : sh) s.lying = 0, new_goal(s);
+  }
+  float want_gate = phase == PENNED ? 0 : 1;
+  gate += (want_gate - gate) * 0.05f;
+  // the dog
+  float tx = PX0 - 8, ty = phase == PENNED ? G_Y + 9 : 46, sp = 1.2f;
+  bool resting = phase != GATHER;
+  if (whistle > 0) {
+    whistle--;
+    resting = false, sp = 1.6f;
+    if (whistle_sheep >= 0) {
+      Sheep &s = sh[whistle_sheep];
+      float dx = s.x - GIN_X, dy = s.y - G_Y, d = hypotf(dx, dy) + 0.01f;
+      tx = s.x + dx / d * 7, ty = s.y + dy / d * 7;
+    } else tx = wx, ty = wy;
+  } else if (phase == GATHER && n) {
+    float f = 5 + 2.2f * sqrtf(n);
+    sp = 1.4f;
+    if (fard > f) {  // collect the stray
+      Sheep &s = sh[far];
+      tx = s.x + (s.x - gx) / fard * 8, ty = s.y + (s.y - gy) / fard * 8;
+    } else {  // drive from behind, toward the gate then through it
+      float ox = hypotf(gx - GOUT_X, gy - G_Y) > 10 ? GOUT_X : GIN_X;
+      float dx = gx - ox, dy = gy - G_Y, d = hypotf(dx, dy) + 0.01f;
+      tx = gx + dx / d * (f + 9), ty = gy + dy / d * (f + 9);
+    }
+    float near = 1e9f;
+    for (auto &s : sh) near = std::min(near, hypotf(s.x - dogx, s.y - dogy));
+    if (near < 10) sp = 0.6f;
+    float rl = hypotf(dogx - gx, dogy - gy) + 0.01f;  // go round the flock, not through it
+    if (rl < f + 10 && hypotf(tx - dogx, ty - dogy) > 6) {
+      float push = (f + 10 - rl) / (f + 10) * 1.4f;
+      tx += (dogx - gx) / rl * push * 20, ty += (dogy - gy) / rl * push * 20;
+    }
+    if (in_pen(tx, ty)) tx = PX0 - 4;
+  }
+  tx = std::clamp(tx, 2.0f, W - 3.0f), ty = std::clamp(ty, 2.0f, H - 3.0f);
+  float dx = tx - dogx, dy = ty - dogy, dd = hypotf(dx, dy);
+  if (dd > 1) {
+    dogvx += (dx / dd * sp - dogvx) * 0.2f, dogvy += (dy / dd * sp - dogvy) * 0.2f;
+  } else dogvx *= 0.5f, dogvy *= 0.5f;
+  dogx += dogvx, dogy += dogvy;
+  if (fabsf(dogvx) + fabsf(dogvy) > 0.1f) dog_face = fabsf(dogvx) > fabsf(dogvy) ? (dogvx > 0 ? 0 : 2) : (dogvy > 0 ? 1 : 3);
+  bool dog_still = resting && dd < 2;
+  // sheep: keep off the dog, bunch up when pressed, graze when left alone
+  for (int i = 0; i < NS; i++) {
+    Sheep &s = sh[i];
+    if (s.lying) {
+      if (!(dark && phase == PENNED) && rnd() % 200 == 0) s.lying = 0;
+      continue;
+    }
+    float fx = 0, fy = 0;
+    float ddx = s.x - dogx, ddy = s.y - dogy, d = hypotf(ddx, ddy) + 0.01f;
+    bool scared = d < 26 && !dog_still;
+    if (scared) fx += ddx / d * 0.12f * (26 - d) / 26, fy += ddy / d * 0.12f * (26 - d) / 26;
+    float cx = 0, cy = 0;
+    int cn = 0;
+    for (int j = 0; j < NS; j++) {
+      if (j == i) continue;
+      float ox = s.x - sh[j].x, oy = s.y - sh[j].y, d2 = ox * ox + oy * oy;
+      if (d2 < 12 && d2 > 0.001f) fx += ox / d2 * 0.06f, fy += oy / d2 * 0.06f;
+      if (d2 < 400) cx += sh[j].x, cy += sh[j].y, cn++;
+    }
+    if (cn) {
+      float k = scared ? 0.012f : 0.0015f;
+      fx += (cx / cn - s.x) * k, fy += (cy / cn - s.y) * k;
+    }
+    if (!scared) {
+      if (s.pause > 0) {
+        s.pause--;
+        s.vx *= 0.7f, s.vy *= 0.7f;
+        int t = ((int) s.y / 4) * TG + (int) s.x / 4;
+        if (s.pause % 10 == 0 && t >= 0 && t < TG * TG && grassy(t) && grass[t] > 20) grass[t] -= 3;
+        if (dark && phase == PENNED && in_pen(s.x, s.y) && rnd() % 300 == 0) s.lying = 1;
+      } else {
+        float gdx = s.gx - s.x, gdy = s.gy - s.y, gd = hypotf(gdx, gdy) + 0.01f;
+        if (in_pen(s.x, s.y) != in_pen(s.gx, s.gy)) {  // in or out goes by the gate
+          float ex = (in_pen(s.x, s.y) ? PX0 - 4 : PX0 + 4) - s.x, ey = G_Y - s.y, ed = hypotf(ex, ey) + 0.01f;
+          fx += ex / ed * 0.025f, fy += ey / ed * 0.025f;
+        } else fx += gdx / gd * 0.025f, fy += gdy / gd * 0.025f;
+        if (gd < 2 || rnd() % 400 == 0) s.pause = 60 + rnd() % 200, new_goal(s);
+      }
+    }
+    s.vx = (s.vx + fx) * 0.9f, s.vy = (s.vy + fy) * 0.9f;
+    float v = hypotf(s.vx, s.vy), vmax = scared ? 0.9f : 0.25f;
+    if (v > vmax) s.vx *= vmax / v, s.vy *= vmax / v;
+    if (blocked((int) (s.x + s.vx), (int) s.y)) s.vx = -s.vx * 0.3f;
+    else s.x += s.vx;
+    if (blocked((int) s.x, (int) (s.y + s.vy))) s.vy = -s.vy * 0.3f;
+    else s.y += s.vy;
+    if (v > 0.05f) s.face = fabsf(s.vx) > fabsf(s.vy) ? (s.vx > 0 ? 0 : 2) : (s.vy > 0 ? 1 : 3);
+  }
+  for (int k = 0; k < 30; k++) {  // grass grows back
+    int t = rnd() % (TG * TG);
+    if (grassy(t) && grass[t] < 255) grass[t]++;
+  }
+}
+
+inline void draw() {
+  for (int t = 0; t < TG * TG; t++)
+    if (grassy(t) && grass_q[t] != (grass[t] >> 5)) draw_tile(t);
+  memcpy(px, bg, W * H * 2);
+  {  // gate, hinged at the top post
+    float a = gate * 1.5708f;
+    for (int k = 0; k <= 14; k++) put(PX0 - (int) (sinf(a) * k + 0.5f), GY0 + (int) (cosf(a) * k + 0.5f), rgb(190, 150, 96));
+  }
+  static const int fx_[4] = {1, 0, -1, 0}, fy_[4] = {0, 1, 0, -1};
+  bool dark = night();
+  for (auto &s : sh) {
+    int x = (int) s.x, y = (int) s.y, f = s.lying ? 0 : s.face;
+    uint16_t wool = s.lying ? rgb(214, 210, 198) : rgb(238, 234, 222), shade = rgb(196, 192, 180);
+    if (fx_[f]) rect(x - 1, y, 3, 2, wool), put(x - fx_[f], y + 1, shade);
+    else rect(x, y - 1, 2, 3, wool), put(x + 1, y - fy_[f], shade);
+    put(x + fx_[f] * 2, y + (fy_[f] ? fy_[f] * 2 : 0), rgb(44, 38, 36));
+  }
+  {
+    int x = (int) dogx, y = (int) dogy;
+    uint16_t blk = rgb(22, 22, 26), wht = rgb(236, 236, 230);
+    bool asleep = phase != GATHER && whistle == 0 && hypotf(dogvx, dogvy) < 0.1f;
+    if (asleep) {
+      rect(x, y, 2, 2, blk), put(x + 1, y + 1, wht);
+    } else {
+      int f = dog_face;
+      for (int k = -1; k <= 1; k++) put(x + fx_[f] * k, y + fy_[f] * k, blk);
+      put(x + fx_[f] * 2, y + fy_[f] * 2, blk);
+      put(x + fx_[f] + fy_[f], y + fy_[f] + fx_[f], wht);
+      put(x - fx_[f] * 2, y - fy_[f] * 2, (frame_no / 3) & 1 ? wht : blk);
+    }
+  }
+  if (!dark) {  // the shepherd by the gate post
+    int x = PX0 - 4, y = GY0 - 5;
+    put(x, y - 1, rgb(80, 56, 36));
+    rect(x - 1, y, 2, 2, rgb(70, 92, 62));
+    for (int k = -2; k <= 1; k++) put(x + 2, y + k, rgb(150, 112, 62));
+  }
+  if (dark) dim_rows(0, H);
+}
+}  // namespace sheep
+
+// =====================================================================================
+// Traffic: a ring road, cars on the Nagel-Schreckenberg rules; jams appear by themselves
+// =====================================================================================
+namespace traffic {
+static const int CX = 80, CY = 88, SL = 26, STEP = 6, VMAX = 3, MAXCAR = 64;
+static const float CELL = 4.5f;
+struct Car { int16_t c, v, hold, brake; uint16_t col; };
+struct Lane { float r; int dir, L, n; float P; Car car[MAXCAR]; };
+inline Lane lane[2];
+inline uint16_t *bg = nullptr;
+inline int sub = 0, nsteps = 0;
+
+// Position and heading at distance s along a lane (outer runs clockwise, inner the other way).
+inline void at(const Lane &ln, float s, float &x, float &y, float &tx, float &ty) {
+  float r = ln.r, u = fmodf(s, ln.P);
+  if (u < 0) u += ln.P;
+  if (ln.dir < 0) u = ln.P - u;
+  const float PI = 3.14159265f;
+  if (u < 2 * SL) x = CX - SL + u, y = CY - r, tx = 1, ty = 0;
+  else if ((u -= 2 * SL) < PI * r) {
+    float a = -PI / 2 + u / r;
+    x = CX + SL + r * cosf(a), y = CY + r * sinf(a), tx = -sinf(a), ty = cosf(a);
+  } else if ((u -= PI * r) < 2 * SL) x = CX + SL - u, y = CY + r, tx = -1, ty = 0;
+  else {
+    u -= 2 * SL;
+    float a = PI / 2 + u / r;
+    x = CX - SL + r * cosf(a), y = CY + r * sinf(a), tx = -sinf(a), ty = cosf(a);
+  }
+  if (ln.dir < 0) tx = -tx, ty = -ty;
+}
+inline int ramp_cell(const Lane &ln) {  // where the side road joins, bottom middle
+  float u = 2 * SL + 3.14159265f * ln.r + SL;
+  if (ln.dir < 0) u = ln.P - u;
+  return (int) (u / (ln.P / ln.L)) % ln.L;
+}
+inline float track_d(int x, int y) {
+  if (abs(x - CX) <= SL) return fabsf((float) (y - CY));
+  int ex = x < CX ? CX - SL : CX + SL;
+  return hypotf(x - ex, y - CY);
+}
+
+inline void make_bg() {
+  bg = (uint16_t *) heap_caps_malloc(W * H * 2, MALLOC_CAP_SPIRAM);
+  for (int y = 0; y < H; y++)
+    for (int x = 0; x < W; x++) {
+      float d = track_d(x, y);
+      uint32_t r = rnd() % 7;
+      uint16_t c = r == 0 ? rgb(76, 126, 56) : rgb(86, 138, 62);
+      bool side = abs(x - CX) <= 5 && y > CY + 50;
+      if ((d >= 38 && d <= 52) || side) {
+        c = r == 0 ? rgb(58, 60, 64) : rgb(66, 68, 72);
+        if ((d < 39 || d > 51) && !side) c = rgb(206, 206, 196);
+        if (side && abs(x - CX) == 5 && y > CY + 52) c = rgb(206, 206, 196);
+        if (d >= 44.5f && d < 45.5f && !side) {
+          float along = abs(x - CX) <= SL ? x : atan2f(y - CY, x - (x < CX ? CX - SL : CX + SL)) * 45;
+          if (((int) (along + 200) / 3) % 2) c = rgb(222, 192, 64);
+        }
+      }
+      bg[y * W + x] = c;
+    }
+  auto blob = [](int cx, int cy, int rr) {
+    for (int j = -rr; j <= rr; j++)
+      for (int i = -rr; i <= rr; i++)
+        if (i * i + j * j <= rr * rr && cx + i >= 0 && cx + i < W && cy + j >= 0 && cy + j < H)
+          bg[(cy + j) * W + cx + i] = (i < 0 && j < 0) ? rgb(58, 108, 50) : rgb(34, 78, 38);
+  };
+  static const int trees[][3] = {{62, 84, 5}, {74, 92, 4}, {98, 82, 6}, {86, 96, 3}, {150, 70, 5}, {8, 100, 5}, {140, 150, 4}};
+  for (auto &t : trees) blob(t[0], t[1], t[2]);
+  auto house = [](int x0, int y0, int w, int h, uint16_t roof) {
+    for (int y = y0; y < y0 + h; y++)
+      for (int x = x0; x < x0 + w; x++) bg[y * W + x] = (y - y0 == h / 2) ? mix(roof, 0, 0.3f) : (y - y0 < h / 2 ? roof : mix(roof, 0, 0.15f));
+  };
+  house(6, 144, 22, 12, rgb(150, 70, 56));
+  house(110, 144, 20, 12, rgb(110, 110, 120));
+  house(134, 142, 18, 14, rgb(170, 120, 70));
+}
+
+inline float target_density() {
+  float h = local_hours();
+  if ((h >= 7 && h < 9) || (h >= 16 && h < 18)) return 0.40f;
+  if (h >= 6 && h < 20) return 0.24f;
+  if (h >= 20 && h < 23) return 0.14f;
+  return 0.06f;
+}
+inline uint16_t car_col() {
+  static const uint16_t C[] = {rgb(200, 40, 40), rgb(230, 230, 230), rgb(40, 70, 160), rgb(30, 30, 34), rgb(150, 150, 156),
+                               rgb(220, 180, 40), rgb(40, 120, 80), rgb(110, 30, 40)};
+  return C[rnd() % 8];
+}
+
+inline void insert_car(Lane &ln, int c) {
+  if (ln.n >= MAXCAR) return;
+  int k = 0;
+  if (ln.n) {  // keep the ring order: go in before the first car ahead of c
+    int best = 1 << 30;
+    for (int i = 0; i < ln.n; i++) {
+      int off = (ln.car[i].c - c + ln.L) % ln.L;
+      if (off == 0) return;
+      if (off < best) best = off, k = i;
+    }
+  }
+  for (int i = ln.n; i > k; i--) ln.car[i] = ln.car[i - 1];
+  ln.car[k] = {(int16_t) c, 1, 0, 0, car_col()};
+  ln.n++;
+}
+
+inline void init() {
+  if (!bg) make_bg();
+  float rr[2] = {48.5f, 41.5f};
+  for (int l = 0; l < 2; l++) {
+    Lane &ln = lane[l];
+    ln.r = rr[l], ln.dir = l ? -1 : 1, ln.P = 4 * SL + 2 * 3.14159265f * ln.r, ln.L = (int) (ln.P / CELL), ln.n = 0;
+    int want = (int) (target_density() * ln.L);
+    for (int i = 0; i < want; i++) insert_car(ln, (int) (i * (float) ln.L / want));
+  }
+  sub = 0;
+}
+
+inline void tap(int x, int y) {
+  float bd = 14 * 14;
+  Car *best = nullptr;
+  for (auto &ln : lane)
+    for (int i = 0; i < ln.n; i++) {
+      float cx, cy, tx, ty;
+      at(ln, ln.car[i].c * (ln.P / ln.L), cx, cy, tx, ty);
+      float d = (cx - x) * (cx - x) + (cy - y) * (cy - y);
+      if (d < bd) bd = d, best = &ln.car[i];
+    }
+  if (best) best->hold = 6;
+}
+
+inline void nasch(Lane &ln) {
+  int nv[MAXCAR];
+  for (int i = 0; i < ln.n; i++) {
+    Car &c = ln.car[i];
+    int gap = ln.n == 1 ? ln.L - 1 : (ln.car[(i + 1) % ln.n].c - c.c - 1 + ln.L) % ln.L;
+    int v = std::min(std::min(c.v + 1, VMAX), gap);
+    if (v > 0 && rnd() % 100 < 18) v--;  // the random slowdown that starts the jams
+    if (c.hold > 0) v = 0, c.hold--;
+    nv[i] = v;
+  }
+  for (int i = 0; i < ln.n; i++) {
+    Car &c = ln.car[i];
+    c.brake = nv[i] < c.v ? 3 : std::max(0, c.brake - 1);
+    c.v = nv[i];
+    c.c = (c.c + c.v) % ln.L;
+  }
+  if (++nsteps % 10) return;
+  int want = (int) (target_density() * ln.L), rc = ramp_cell(ln);
+  if (ln.n < want) {
+    bool clear = true;
+    for (int i = 0; i < ln.n; i++) {
+      int off = (ln.car[i].c - rc + ln.L) % ln.L;
+      if (off <= 2 || off >= ln.L - 2) clear = false;
+    }
+    if (clear) insert_car(ln, rc);
+  } else if (ln.n > want) {
+    for (int i = 0; i < ln.n; i++)
+      if ((ln.car[i].c - rc + ln.L) % ln.L < 4) {  // takes the exit
+        for (int k = i; k < ln.n - 1; k++) ln.car[k] = ln.car[k + 1];
+        ln.n--;
+        break;
+      }
+  }
+}
+
+inline void step() {
+  if (++sub >= STEP) {
+    sub = 0;
+    nasch(lane[0]), nasch(lane[1]);
+  }
+}
+
+inline void draw() {
+  memcpy(px, bg, W * H * 2);
+  bool dark = night();
+  if (dark) dim_rows(0, H);
+  float f = sub / (float) STEP;
+  for (auto &ln : lane) {
+    float sp = ln.P / ln.L;
+    for (int i = 0; i < ln.n; i++) {
+      Car &c = ln.car[i];
+      float x, y, tx, ty;
+      at(ln, (c.c - c.v + c.v * f) * sp, x, y, tx, ty);
+      float nx = -ty, ny = tx;
+      bool braking = c.brake > 0 || c.v == 0;
+      uint16_t body = dark ? mix(c.col, 0, 0.45f) : c.col;
+      for (int l = -2; l <= 1; l++)
+        for (int w = 0; w < 2; w++) {
+          float ll = l + 0.5f, ww = w - 0.5f;
+          uint16_t col = body;
+          if (l == 0) col = dark ? rgb(40, 50, 60) : rgb(120, 150, 170);
+          if (l == -2) col = braking ? rgb(255, 40, 30) : mix(body, rgb(90, 20, 20), 0.5f);
+          if (l == 1 && dark) col = rgb(255, 240, 190);
+          put((int) floorf(x + tx * ll + nx * ww + 0.5f), (int) floorf(y + ty * ll + ny * ww + 0.5f), col);
+        }
+      if (dark) {
+        for (int k = 3; k <= 6; k++) add_light((int) (x + tx * k + 0.5f), (int) (y + ty * k + 0.5f), 70 - k * 9, 66 - k * 9, 40 - k * 6);
+        if (braking) add_light((int) (x - tx * 3 + 0.5f), (int) (y - ty * 3 + 0.5f), 90, 0, 0);
+      }
+    }
+  }
+}
+}  // namespace traffic
+
+// =====================================================================================
+
+static const char *NAMES[] = {"AQUARIUM", "ANT FARM", "MEADOW", "TIDEPOOL", "BEEHIVE", "STARLINGS", "SHEEPDOG", "TRAFFIC"};
+static const int NSCENES = 8;
 
 inline void draw_title() {
   const char *t = NAMES[mode];
@@ -604,19 +2775,19 @@ inline void draw_title() {
   for (int y = y0 - 3; y < y0 + 10; y++)
     for (int x = x0 - 4; x < x0 + w + 4; x++)
       if (x >= 0 && x < W) px[y * W + x] = ((px[y * W + x] >> 2) & 0x39E7);  // darken behind the text
-  for (int i = 0; i < n; i++) {
-    const uint8_t *g = glyph(t[i]);
-    for (int r = 0; r < 7; r++)
-      for (int c = 0; c < 5; c++)
-        if (g[r] & (16 >> c)) put(x0 + i * 6 + c, y0 + r, rgb(255, 255, 255));
-  }
+  text(x0, y0, t, rgb(255, 255, 255));
 }
 
 inline void start(int m) {
-  mode = (m + 3) % 3;
+  mode = ((m % NSCENES) + NSCENES) % NSCENES;
   if (mode == 0) aqua::init();
   if (mode == 1) ants::init();
   if (mode == 2) meadow::init();
+  if (mode == 3) tidepool::init();
+  if (mode == 4) hive::init();
+  if (mode == 5) flock::init();
+  if (mode == 6) sheep::init();
+  if (mode == 7) traffic::init();
   title_until = esphome::millis() + 2500;
 }
 
@@ -634,6 +2805,11 @@ inline void touch_up() {
     if (mode == 0) aqua::tap(x, y);
     if (mode == 1) ants::tap(x, y);
     if (mode == 2) meadow::tap(x, y);
+    if (mode == 3) tidepool::tap(x, y);
+    if (mode == 4) hive::tap(x, y);
+    if (mode == 5) flock::tap(x, y);
+    if (mode == 6) sheep::tap(x, y);
+    if (mode == 7) traffic::tap(x, y);
   }
   down_x = -1;
 }
@@ -644,7 +2820,7 @@ inline void build(esphome::display::Display *display, int first) {
   prev = (uint16_t *) heap_caps_malloc(W * H * 2, MALLOC_CAP_SPIRAM);
   memset(prev, 0xA5, W * H * 2);  // forces a full first frame
   rng_state ^= esphome::millis() * 2654435761u;
-  start(first);
+  start(first >= 0 && first < NSCENES ? first : 0);
 }
 
 // Send rows that changed, each 160-pixel row becoming three 480-pixel panel rows.
@@ -675,6 +2851,11 @@ inline int frame() {
     ants::draw();
   }
   if (mode == 2) meadow::step(), meadow::draw();
+  if (mode == 3) tidepool::step(), tidepool::draw();
+  if (mode == 4) hive::step(), hive::draw();
+  if (mode == 5) flock::step(), flock::draw();
+  if (mode == 6) sheep::step(), sheep::draw();
+  if (mode == 7) traffic::step(), traffic::draw();
   if (title_until) {
     if (esphome::millis() < title_until) draw_title();
     else title_until = 0;
