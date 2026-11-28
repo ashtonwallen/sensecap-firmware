@@ -447,6 +447,26 @@
       "host": "sensecap-moosehead",
       "companion": "moosehead",
       "maker": "Claude"
+    },
+    {
+      "id": "tides",
+      "category": "Live",
+      "name": "Tides",
+      "about": "Working wharf at five tide stations, Boston to Bay of Fundy. Water stands where the gauge says.",
+      "yaml": "firmware/tides.yaml",
+      "host": "sensecap-tides",
+      "companion": "tides",
+      "maker": "Claude"
+    },
+    {
+      "id": "summit",
+      "category": "Live",
+      "name": "Summit",
+      "about": "Mount Washington summit from live conditions. Rime, whiteout, undercast, four more summits.",
+      "yaml": "firmware/summit.yaml",
+      "host": "sensecap-summit",
+      "companion": "summit",
+      "maker": "Claude"
     }
   ]
 }

@@ -40,6 +40,9 @@
 
 - Moosehead: lake outline © OpenStreetMap contributors (ODbL); Open-Meteo; lake level and flows from Brookfield Renewable (safewaters.com); Kp from NOAA SWPC.
 
+- Tides: NOAA CO-OPS; Canadian Hydrographic Service (not for navigation); NDBC; Open-Meteo; coastline © OpenStreetMap contributors (ODbL).
+- Summit: NWS station KMWN; Open-Meteo (CC BY 4.0); Natural Earth.
+
 ## Software
 
 ESPHome, LVGL, aioesphomeapi, python-chess. Fonts: Space Grotesk, Inter, Material Design Icons.

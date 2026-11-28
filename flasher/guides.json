@@ -2844,5 +2844,123 @@
         ]
       ]
     }
+  ],
+  "tides": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap, or swipe left / right",
+          "Next / previous station: Portland, Bar Harbor, Eastport, Boston, Saint John."
+        ],
+        [
+          "Swipe up",
+          "Today's tide curve. Swipe up again for the coast map; tap a station there to pick it."
+        ],
+        [
+          "Swipe down",
+          "Back one view."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Water level",
+          "Stands where the real gauge says; the tide staff's numbers go under as it rises."
+        ],
+        [
+          "Gangway and boats",
+          "The ramp steepens as the float drops; lines go slack near high and tight at low; the skiff grounds on the flats."
+        ],
+        [
+          "Low water",
+          "Mudflat and ledge uncover, with clammers, gulls, a heron and a hauled-out seal."
+        ],
+        [
+          "Current",
+          "Wakes behind the pilings point toward shore on the flood and seaward on the ebb; glassy at slack."
+        ],
+        [
+          "Surge",
+          "When the water runs above prediction the sea roughens, and slops over the deck if it gets that high."
+        ],
+        [
+          "Strip",
+          "Height now, predicted and the difference, rise or fall rate, SPRING or NEAP range, next high and low."
+        ],
+        [
+          "NOT FOR NAVIGATION",
+          "It's a picture, not a tide table to steer by."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "NOAA tide gauges, Canadian Hydrographic Service for Saint John, weather from Open-Meteo."
+        ]
+      ]
+    }
+  ],
+  "summit": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap, or swipe left / right",
+          "Next / previous summit: Mount Washington, Katahdin, Mansfield, Whiteface, Mauna Kea."
+        ],
+        [
+          "Swipe up",
+          "48-hour charts of temperature, wind and gusts. Swipe up again for the map; tap a summit there to pick it."
+        ],
+        [
+          "Swipe down",
+          "Back one view."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "In cloud",
+          "Buildings fade with distance and fog streams across at the real wind speed."
+        ],
+        [
+          "Rime",
+          "Ice feathers grow into the wind after hours of freezing fog and drop off when it clears."
+        ],
+        [
+          "Snow",
+          "Streaks flat with the wind; an observer leans into it to knock ice off the instruments."
+        ],
+        [
+          "Undercast",
+          "A sea of cloud below with ridge tops poking through."
+        ],
+        [
+          "MODEL",
+          "That summit's numbers come from a weather model, not a station. Mount Washington is a real station."
+        ],
+        [
+          "Strip",
+          "Temperature, wind and gust, wind chill, visibility, today's peak gust, and percent of the 231 mph record on Mount Washington."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "National Weather Service station on Mount Washington, Open-Meteo for the rest."
+        ]
+      ]
+    }
   ]
 }
