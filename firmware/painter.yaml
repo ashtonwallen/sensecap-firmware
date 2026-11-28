@@ -1,0 +1,39 @@
+# Painter: a generative painting that paints itself stroke by stroke over each hour, a new canvas
+# and style every hour, with the hour worked in as large soft numerals; minutes = how far along.
+# Tap shows the time for a few seconds, swipe left/right paints this hour in the next style,
+# swipe up shows the last eight finished hours.
+# No LVGL: painter.h draws through pixels.h straight to the panel. Gallery seeds are saved to flash.
+substitutions:
+  name: sensecap-painter
+  friendly: Painter
+
+esphome:
+  includes:
+    - pixels.h
+    - painter.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          painter::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+
+interval:
+  - interval: 50ms
+    then:
+      - lambda: painter::frame();
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          if (t.is_valid()) painter::set_time(t.timestamp, t.hour, t.minute, t.second);

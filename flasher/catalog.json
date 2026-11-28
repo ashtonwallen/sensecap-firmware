@@ -104,6 +104,22 @@
       "yaml": "firmware/planes.yaml",
       "host": "sensecap-planes",
       "companion": "planes"
+    },
+    {
+      "id": "adventure",
+      "name": "Adventure",
+      "about": "Four adventurers delve a dungeon in real time over days. Fights, loot, camps at night, rivalries, a coward, a thief, permadeath and a journal.",
+      "yaml": "firmware/adventure.yaml",
+      "host": "sensecap-adventure",
+      "companion": null
+    },
+    {
+      "id": "painter",
+      "name": "Painter",
+      "about": "Painting that paints itself each hour in a new style, the hour hidden in the picture and the minutes in how far along it is.",
+      "yaml": "firmware/painter.yaml",
+      "host": "sensecap-painter",
+      "companion": null
     }
   ]
 }

@@ -1,0 +1,40 @@
+# Adventure: a party of four delves a procedurally generated dungeon in real time, over days.
+# Fights, loot, levels, town trips, night camps (real clock), bosses every fifth floor, rivalries,
+# a coward and a greedy one, permadeath with a memorial and a recruit from town.
+# Tap during a fight drops a potion on the most hurt hero (2 min cooldown); swipe up = journal,
+# swipe down = party / fallen, left/right pages, tap closes.
+# No LVGL: adventure.h draws through pixels.h straight to the panel. The party is saved to flash.
+substitutions:
+  name: sensecap-adventure
+  friendly: Adventure
+
+esphome:
+  includes:
+    - pixels.h
+    - adventure.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          adv::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+
+interval:
+  - interval: 50ms
+    then:
+      - lambda: adv::frame();
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          if (t.is_valid()) adv::set_time(t.hour, t.minute, t.second);
