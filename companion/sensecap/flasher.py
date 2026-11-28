@@ -7,6 +7,7 @@ It builds the firmware if its source changed, uploads it over Wi-Fi (USB if the 
 can't be found), records it as active, and makes sure the login service runs its PC side.
 """
 import argparse
+import ctypes
 import json
 import os
 import queue
@@ -258,6 +259,10 @@ def app():
 
     root = tk.Tk()
     root.title("SenseCAP Flasher")
+    try:
+        root.iconbitmap(default=str(ROOT / "flasher" / "icon.ico"))
+    except Exception:
+        pass
     root.geometry("800x600")
     root.minsize(640, 420)
     msgs: queue.Queue = queue.Queue()
