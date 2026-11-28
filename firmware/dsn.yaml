@@ -1,15 +1,24 @@
+# Deep Space Network: which NASA dish at Goldstone, Madrid and Canberra is talking to which spacecraft now.
+# Earth view (from above the north pole, turning in real time, spacecraft in their real directions at a
+# log-scaled distance), Scale view (one distance ruler with light time) and Dishes view (every dish at its
+# real elevation). Swipe left/right or tap the view name for the next view; tap a spacecraft, a strip row
+# or a dish for its card.
+# No LVGL: dsn.h draws at full 480x480 through pixels.h. Data comes from companion/sensecap/dsn.py.
 substitutions:
   name: sensecap-dsn
   friendly: Deep Space Network
 
 esphome:
   includes:
-    - dsn.h
+    - dsn.h  # first: it sets the 480x480 canvas before pixels.h
+    - dsn_earth.h
     - pixels.h
   on_boot:
     priority: -100
     then:
-      - lambda: px::begin(id(screen));
+      - lambda: |-
+          px::begin(id(screen));
+          dsn::init();
 
 packages:
   common: !include common.yaml
@@ -28,6 +37,11 @@ api:
         - lambda: dsn::update(data);
 
 interval:
-  - interval: 250ms
+  - interval: 120ms
     then:
       - lambda: dsn::frame();
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          dsn::set_time(t.is_valid(), t.hour, t.minute, (long) t.timestamp);

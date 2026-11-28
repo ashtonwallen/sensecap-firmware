@@ -312,21 +312,21 @@
       "id": "dsn",
       "category": "Live",
       "name": "Deep Space Network",
-      "about": "The spacecraft linked to NASA tracking dishes at Goldstone, Madrid and Canberra, with uplink and downlink activity.",
+      "about": "NASA dishes at Goldstone, Madrid and Canberra and the spacecraft they are talking to now. Real directions, distances, light time and data rates.",
       "yaml": "firmware/dsn.yaml",
       "host": "sensecap-dsn",
       "companion": "dsn",
-      "maker": "Codex"
+      "maker": "Codex, reworked by Claude"
     },
     {
       "id": "oceanprofiles",
       "category": "Live",
       "name": "Ocean Profiles",
-      "about": "North Atlantic Argo floats. Replay an ascent and compare its temperature profile against the previous dive.",
+      "about": "Argo robot floats in the western North Atlantic. Where each last surfaced, how long ago, and the temperature and salinity profile it sent.",
       "yaml": "firmware/oceanprofiles.yaml",
       "host": "sensecap-oceanprofiles",
       "companion": "oceanprofiles",
-      "maker": "Codex"
+      "maker": "Codex, reworked by Claude"
     },
     {
       "id": "nightwindow",

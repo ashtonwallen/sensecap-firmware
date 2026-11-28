@@ -1,15 +1,25 @@
+# Ocean Profiles: Argo robot floats in the western North Atlantic. A float drifts 1000 m down, dives to
+# 2000 m, rises measuring temperature and salinity, and reports from the surface about every 10 days.
+# Map view (every float at its latest reported position, fresh reports highlighted, drift tracks, and where
+# the selected float probably is in its dive cycle now), Profile view (its latest temperature and salinity
+# against depth, with the dive before) and Reports view (newest reports as a list).
+# Swipe left/right or tap the view name for the next view; tap a float or a list row to select it.
+# No LVGL: oceanprofiles.h draws at full 480x480 through pixels.h. Data: companion/sensecap/oceanprofiles.py.
 substitutions:
   name: sensecap-oceanprofiles
   friendly: Ocean Profiles
 
 esphome:
   includes:
-    - oceanprofiles.h
+    - oceanprofiles.h  # first: it sets the 480x480 canvas before pixels.h
+    - oceanprofiles_map.h
     - pixels.h
   on_boot:
     priority: -100
     then:
-      - lambda: px::begin(id(screen));
+      - lambda: |-
+          px::begin(id(screen));
+          oceanprofiles::init();
 
 packages:
   common: !include common.yaml
@@ -28,6 +38,11 @@ api:
         - lambda: oceanprofiles::update(data);
 
 interval:
-  - interval: 250ms
+  - interval: 120ms
     then:
       - lambda: oceanprofiles::frame();
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          oceanprofiles::set_time(t.is_valid(), t.hour, t.minute, (long) t.timestamp);

@@ -2027,8 +2027,20 @@
       "title": "Touch",
       "items": [
         [
-          "Tap a station row",
-          "Shows that site's next active link now."
+          "Swipe left / right, or tap the view name",
+          "Next view: Earth, Scale, Dishes."
+        ],
+        [
+          "Tap a spacecraft or a strip row",
+          "Opens its card; tap again to close."
+        ],
+        [
+          "Tap a dish (Dishes view)",
+          "Card for its spacecraft, or for the dish if idle."
+        ],
+        [
+          "Tap a complex on the Earth",
+          "Goes to Dishes."
         ]
       ]
     },
@@ -2036,24 +2048,24 @@
       "title": "On screen",
       "items": [
         [
-          "Three rows",
-          "Goldstone, Madrid and Canberra; each cycles through its active links every seven seconds."
+          "Earth",
+          "Seen from above the north pole, Sun to the left, turning in real time."
         ],
         [
-          "Link lines",
-          "Spacecraft, then dish, direction (TX or RX) and band, then data rate."
+          "Spacecraft",
+          "Real direction, log-scaled distance; dim ones were heard in the last 12 hours."
         ],
         [
-          "Dish icon",
-          "Tilts to the dish's elevation."
+          "Pulses",
+          "Orange out is uplink, teal in is downlink; faster and denser means a higher data rate."
         ],
         [
-          "NO ACTIVE LINK / WAITING FOR DATA",
-          "The site is idle, or nothing has arrived yet."
+          "Strip",
+          "Distance, round-trip light time, downlink bits per second."
         ],
         [
-          "Bottom time",
-          "When NASA observed it, in UTC; STALE after two minutes."
+          "OFF / IDLE dish",
+          "Under maintenance, or not tracking."
         ]
       ]
     },
@@ -2061,8 +2073,8 @@
       "title": "Needs",
       "items": [
         [
-          "PC companion",
-          "Reads NASA's public Deep Space Network feed."
+          "PC side",
+          "Reads NASA's public DSN Now feed every 15 seconds."
         ]
       ]
     }
@@ -2072,12 +2084,24 @@
       "title": "Touch",
       "items": [
         [
-          "Tap or swipe left",
+          "Swipe left / right, or tap the view name",
+          "Next view: Map, Profile, Reports."
+        ],
+        [
+          "Tap a float",
+          "Selects it."
+        ],
+        [
+          "Tap below the map",
+          "Opens that float's profile."
+        ],
+        [
+          "Tap the profile",
           "Next float."
         ],
         [
-          "Swipe right",
-          "Previous float."
+          "Tap a report row",
+          "Selects it and returns to the map; swipe up / down for more rows."
         ]
       ]
     },
@@ -2085,29 +2109,28 @@
       "title": "On screen",
       "items": [
         [
-          "Counter",
-          "Which float, out of how many in the set."
+          "What a float is",
+          "A robot that drifts at 1000 m, dives to 2000 m and surfaces about every 10 days to report."
+        ],
+        [
+          "Yellow pulsing float",
+          "Surfaced in the last 24 hours; teal this week; grey earlier."
+        ],
+        [
+          "Line behind a float",
+          "Its drift between reports."
+        ],
+        [
+          "Dive strip",
+          "Where the float probably is in its cycle now, estimated from its own rhythm."
+        ],
+        [
+          "Profile",
+          "Latest temperature and salinity by depth, the dive before in orange, thermocline dashed."
         ],
         [
           "Replay",
-          "The latest dive's temperature profile is drawn from the bottom up as it was measured; the previous dive stays as a second line."
-        ],
-        [
-          "Marker readout",
-          "Depth and temperature at the moving point."
-        ],
-        [
-          "DIVE and PREV",
-          "Cycle number and date of the latest and previous dives."
-        ]
-      ]
-    },
-    {
-      "title": "Over time",
-      "items": [
-        [
-          "Auto advance",
-          "Moves to the next float every 32 seconds."
+          "Re-enacts the dated dive that measured the profile; it is history, not live."
         ]
       ]
     },
@@ -2115,8 +2138,8 @@
       "title": "Needs",
       "items": [
         [
-          "PC companion",
-          "Fetches Argo float profiles for the North Atlantic from the Ifremer public server."
+          "PC side",
+          "Reads Argo data from Ifremer; one small check every 30 minutes."
         ]
       ]
     }
