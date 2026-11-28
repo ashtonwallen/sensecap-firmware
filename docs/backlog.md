@@ -6,7 +6,17 @@ Approved work, in build order. Updated 2026-11-28.
 
 - Wind, Migration, Mountains
 - Grid, Sharks and Whales, Engine Room
-- Scanner (BC75XLT, local transcripts)
+- Guides for every firmware (flasher/guides.json)
+- Polish pass 1: Deep Space Network, Ocean Profiles
+
+## Polish queue
+
+Firmwares built quickly by Codex. Bring each up to the Plane Spotter standard, two at a time.
+
+1. MBTA, Seismograph
+2. Rivers, New Websites
+3. Arctic Ice, Rankings
+4. Night Window, River Delta, Elevators
 
 ## Next
 
