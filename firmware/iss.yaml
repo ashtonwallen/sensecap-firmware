@@ -1,0 +1,46 @@
+# ISS: the International Space Station now, on a world map with day and night, and its next visible pass
+# over Portland, Maine, with a sky view that follows it across during the pass. Bright satellites and fresh
+# Starlink trains passing over in the next hours.
+# Tap the ISS for its card, the pass line for the sky preview, a satellite row for its path on the sky;
+# swipe left/right (or tap the view name) for World / Sky.
+# No LVGL: iss.h draws at full 480x480 through pixels.h. Data comes from companion/sensecap/iss.py.
+substitutions:
+  name: sensecap-iss
+  friendly: ISS
+
+esphome:
+  includes:
+    - iss.h  # first: it sets the 480x480 canvas before pixels.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          iss::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_iss
+      variables:
+        data: string
+      then:
+        - lambda: iss::update(data);
+
+interval:
+  - interval: 150ms
+    then:
+      - lambda: iss::frame();
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          iss::set_time(t.is_valid(), t.hour, t.minute, (long) t.timestamp);

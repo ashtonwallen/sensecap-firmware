@@ -1,0 +1,45 @@
+# Balloon: National Weather Service radiosonde flights from Gray, Maine (about 11:00 and 23:00 UTC), live
+# from SondeHub. Map of southern Maine with the flight path coloured by altitude, burst point and predicted
+# landing; altitude / temperature profile; countdown to the next launch between flights.
+# Tap the balloon for its card; swipe left/right (or tap the view name) for Map / Profile.
+# No LVGL: sonde.h draws at full 480x480 through pixels.h. Data comes from companion/sensecap/sonde.py.
+substitutions:
+  name: sensecap-sonde
+  friendly: Balloon
+
+esphome:
+  includes:
+    - sonde.h  # first: it sets the 480x480 canvas before pixels.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          sonde::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_sonde
+      variables:
+        data: string
+      then:
+        - lambda: sonde::update(data);
+
+interval:
+  - interval: 150ms
+    then:
+      - lambda: sonde::frame();
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          sonde::set_time(t.is_valid(), t.hour, t.minute, (long) t.timestamp);

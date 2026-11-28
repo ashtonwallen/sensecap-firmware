@@ -143,6 +143,24 @@
       "companion": "planes"
     },
     {
+      "id": "iss",
+      "category": "Live",
+      "name": "ISS",
+      "about": "Space station live on world map with day and night. Countdown to next visible pass over Portland, sky view that follows it across. Bright satellites and Starlink trains passing soon.",
+      "yaml": "firmware/iss.yaml",
+      "host": "sensecap-iss",
+      "companion": "iss"
+    },
+    {
+      "id": "sonde",
+      "category": "Live",
+      "name": "Balloon",
+      "about": "Weather balloons from Gray tracked live from SondeHub. Path coloured by altitude, burst, predicted landing, altitude and temperature profile. Countdown to next launch between flights.",
+      "yaml": "firmware/sonde.yaml",
+      "host": "sensecap-sonde",
+      "companion": "sonde"
+    },
+    {
       "id": "radar",
       "category": "Live",
       "name": "Radar",
