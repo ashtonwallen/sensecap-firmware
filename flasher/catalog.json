@@ -377,6 +377,36 @@
       "host": "sensecap-scanner",
       "companion": "scanner",
       "maker": "Claude"
+    },
+    {
+      "id": "wind",
+      "category": "Live",
+      "name": "Wind",
+      "about": "Real 10 m wind over New England and North Atlantic as flowing particle streams, coloured by speed, with forecast steps to +24 h.",
+      "yaml": "firmware/wind.yaml",
+      "host": "sensecap-wind",
+      "companion": "wind",
+      "maker": "Claude"
+    },
+    {
+      "id": "migration",
+      "category": "Live",
+      "name": "Migration",
+      "about": "Night bird migration over Cumberland County, Maine and Northeast estimated from NEXRAD: streams, birds aloft, heading, height, tonight's curve.",
+      "yaml": "firmware/migration.yaml",
+      "host": "sensecap-migration",
+      "companion": "migration",
+      "maker": "Claude"
+    },
+    {
+      "id": "mountains",
+      "category": "Live",
+      "name": "Mountains",
+      "about": "Sunday River, Sugarloaf and Saddleback trail maps with lifts and trails lit when open, snow, base, summit weather.",
+      "yaml": "firmware/mountains.yaml",
+      "host": "sensecap-mountains",
+      "companion": "mountains",
+      "maker": "Claude"
     }
   ]
 }

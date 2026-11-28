@@ -1,0 +1,41 @@
+# Mountains: Sunday River, Sugarloaf and Saddleback: a trail map of each with lifts and trails lit when open,
+# counts, new snow, base depth, surface, summit and base weather, plus a page comparing the three.
+# Swipe left/right for the next page; tap a lift or trail for its name and status.
+# No LVGL: mountains.h draws at full 480x480 through pixels.h, trail maps from mountains_map.h
+# (OpenStreetMap, ODbL). Data comes from companion/sensecap/mountains.py.
+substitutions:
+  name: sensecap-mountains
+  friendly: Mountains
+
+esphome:
+  includes:
+    - mountains.h  # first: it sets the 480x480 canvas before pixels.h
+    - pixels.h
+    - mountains_map.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          mountains::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_mountains
+      variables:
+        data: string
+      then:
+        - lambda: mountains::update(data);
+
+interval:
+  - interval: 100ms
+    then:
+      - lambda: mountains::frame();

@@ -1,0 +1,194 @@
+// Wind: the real 10 m wind over New England and the North Atlantic as flowing particle streams.
+// A few thousand particles ride the forecast wind field and leave fading trails, coloured by speed (slow blue
+// through green and yellow to red and violet); gusty air makes them surge. Dark map with land, coast, state
+// and country lines and towns, drawn on the PC (flow.h). Top: forecast step and its time, view name.
+// Bottom strip: step bar, wind at Portland (speed, direction, gust), strongest wind in view.
+// Touch: tap = next view (150 mi, Northeast, North Atlantic); swipe left/right = later/earlier forecast step
+// (now, +3, +6, +12, +24 h); swipe up/down = back to now (also after 3 min).
+// Full 480x480 through pixels.h (no LVGL). Data: companion/sensecap/wind.py through the set_wind action
+// (tab-separated lines: base, places, view, slot, field, meta, info; see wind.py).
+#pragma once
+
+#define PX_W 480
+#define PX_H 480
+#define PX_SCALE 1
+#define FLOW_MAP_H 420
+#define FLOW_PARTICLES 2600
+#include "pixels.h"
+#include "flow.h"
+
+namespace wind {
+
+static_assert(px::W == 480 && px::H == 480 && px::SCALE == 1, "wind.h must be included before pixels.h");
+
+static const int MAP_H = flow::MAP_H, NS = 5;
+static const uint32_t RESUME_MS = 180000;
+// speed classes in mph and their colours
+static const float BREAK[7] = {6, 12, 18, 25, 33, 42, 55};
+static const uint32_t RAMP[8] = {0x3A6EA8, 0x35A9D6, 0x3FD9B4, 0x9BE35A, 0xF4DA4A, 0xFF9838, 0xFF4B55, 0xF58CFF};
+
+inline uint16_t C_TXT, C_DIM, C_FAINT, C_PANEL, C_RULE, C_SHADOW, C_BAR, C_BARON, C_NONE, C_STEP;
+inline flow::Field *fields = nullptr;        // [view][step]
+inline std::string view_name[flow::NV], slot_label[NS], line1[flow::NV][NS], line2[flow::NV][NS];
+inline std::string status = "WAITING";
+inline int view = 0, slot = 0, shown_view = -1;
+inline uint32_t touch_ms = 0, rx_ms = 0, tick = 0;
+inline float pulse_lut[64], k_lut[128];
+
+inline flow::Field &fld(int v, int s) { return fields[v * NS + s]; }
+inline int tw(const std::string &s, int sc) { return s.empty() ? 0 : px::text_width(s.c_str(), sc); }
+inline void txt(int x, int y, const std::string &s, uint16_t c, int sc) { px::text(x, y, s.c_str(), c, sc); }
+inline void txt_sh(int x, int y, const std::string &s, uint16_t c, int sc) {
+  px::text(x + 1, y + 1, s.c_str(), C_SHADOW, sc);
+  px::text(x, y, s.c_str(), c, sc);
+}
+inline std::string fit(const std::string &s, int sc, int width) {
+  int n = width / (6 * sc);
+  return (int) s.size() <= n ? s : s.substr(0, n);
+}
+
+inline int speed_class(float mph) {
+  int c = 0;
+  while (c < 7 && mph >= BREAK[c]) c++;
+  return c;
+}
+
+// ---- data from the PC ---------------------------------------------------------------------------
+inline void update(const std::string &data) {
+  std::string f[6];
+  size_t p = 0;
+  while (p < data.size()) {
+    size_t end = data.find('\n', p);
+    if (end == std::string::npos) end = data.size();
+    std::string line = data.substr(p, end - p);
+    p = end + 1;
+    int n = px::split(line, f, 6);
+    int a = n > 1 ? atoi(f[1].c_str()) : 0, b = n > 2 ? atoi(f[2].c_str()) : 0;
+    if (n >= 4 && f[0] == "base") {
+      flow::take_base(a, b, f[3]);
+      if (a == view && flow::cls_ok[a]) shown_view = -1;
+    } else if (n >= 3 && f[0] == "places") {
+      flow::take_places(a, f[2]);
+      if (a == view) shown_view = -1;
+    } else if (n >= 3 && f[0] == "view" && a >= 0 && a < flow::NV) {
+      view_name[a] = f[2];
+    } else if (n >= 3 && f[0] == "slot" && a >= 0 && a < NS) {
+      slot_label[a] = f[2];
+    } else if (n >= 4 && f[0] == "field" && a >= 0 && a < flow::NV && b >= 0 && b < NS) {
+      flow::take_field(fld(a, b), f[3]);
+    } else if (n >= 5 && f[0] == "meta" && a >= 0 && a < flow::NV && b >= 0 && b < NS) {
+      line1[a][b] = f[3], line2[a][b] = f[4];
+    } else if (n >= 2 && f[0] == "info") {
+      status = f[1];
+    }
+  }
+  rx_ms = esphome::millis();
+}
+
+// ---- drawing ------------------------------------------------------------------------------------
+inline void legend() {
+  // bottom-right corner of the map: the speed ramp with its mph marks
+  int x0 = 306, y0 = MAP_H - 30, sw = 19;
+  for (int j = y0; j < MAP_H - 2; j++)
+    for (int i = x0; i < px::W - 4; i++) px::buf[j * px::W + i] = px::quarter(px::buf[j * px::W + i]);
+  for (int c = 0; c < 8; c++) px::rect(x0 + 8 + c * sw, y0 + 5, sw - 1, 5, px::hex(RAMP[c]));
+  static const char *marks[4] = {"12", "25", "42", "MPH"};
+  static const int at[3] = {2, 4, 6};
+  for (int m = 0; m < 3; m++) px::text(x0 + 8 + at[m] * sw - 5, y0 + 14, marks[m], C_DIM, 1);
+  px::text(x0 + 8 + 7 * sw - 2, y0 + 14, marks[3], C_FAINT, 1);
+}
+
+inline void draw_top() {
+  bool none = status == "NO DATA" || status == "WAITING";
+  if (none) txt_sh(8, 8, status, status == "WAITING" ? C_DIM : C_NONE, 2);
+  else txt_sh(8, 8, fit(slot_label[slot], 2, 300), slot == 0 ? C_TXT : C_STEP, 2);
+  const std::string &vn = view_name[view];
+  txt_sh(px::W - 8 - tw(vn, 2), 8, vn, C_TXT, 2);
+}
+
+inline void draw_strip() {
+  px::rect(0, MAP_H, px::W, px::H - MAP_H, C_PANEL);
+  px::hline(0, MAP_H, px::W, C_RULE);
+  float sw = (px::W - 24) / (float) NS;
+  for (int i = 0; i < NS; i++)
+    px::rect(12 + (int) (i * sw) + 1, MAP_H + 5, (int) sw - 2, 4,
+             i == slot ? (slot == 0 ? C_BARON : C_STEP) : fld(view, i).ok ? C_BAR : C_PANEL);
+  int c = 0;
+  // colour the Portland line by its own speed: the number after "PORTLAND "
+  const std::string &l1 = line1[view][slot];
+  if (l1.size() > 9) c = speed_class((float) atoi(l1.c_str() + 9));
+  if (l1.empty()) txt(12, MAP_H + 15, "WAITING FOR PC", C_DIM, 3);
+  else txt(12, MAP_H + 15, fit(l1, 3, px::W - 24), px::mix(px::hex(RAMP[c]), C_TXT, 0.35f), 3);
+  txt(12, MAP_H + 42, fit(line2[view][slot], 2, px::W - 24), C_DIM, 2);
+}
+
+// ---- touch ----------------------------------------------------------------------------------
+inline void handle_touch(uint32_t now) {
+  px::Event e = px::poll();
+  if (e == px::NONE || e == px::HOLD) return;
+  touch_ms = now;
+  if (e == px::TAP) view = (view + 1) % flow::NV;
+  else if (e == px::SWIPE_LEFT) slot = std::min(NS - 1, slot + 1);
+  else if (e == px::SWIPE_RIGHT) slot = std::max(0, slot - 1);
+  else slot = 0;
+}
+
+// ---- entry points ---------------------------------------------------------------------------------
+inline void init() {
+  C_TXT = px::hex(0xEEF2F6), C_DIM = px::hex(0x8A9BB0), C_FAINT = px::hex(0x50627A);
+  C_PANEL = px::hex(0x0D1925), C_RULE = px::hex(0x233649), C_SHADOW = px::hex(0x02060A);
+  C_BAR = px::hex(0x1B2D40), C_BARON = px::hex(0xEEF2F6), C_NONE = px::hex(0xFF6B5E), C_STEP = px::hex(0xFFB547);
+  flow::init();
+  flow::set_ramp(RAMP, 1.35f);
+  flow::decay = 1;
+  fields = (flow::Field *) heap_caps_malloc(sizeof(flow::Field) * flow::NV * NS, MALLOC_CAP_SPIRAM);
+  if (fields)
+    for (int i = 0; i < flow::NV * NS; i++) fields[i].ok = false;
+  for (int i = 0; i < 128; i++) k_lut[i] = 0.20f * powf(i + 0.5f, -0.3f);
+  for (int i = 0; i < 64; i++) {
+    float s = sinf(i * 6.28318f / 64);
+    pulse_lut[i] = s > 0 ? s * s * s : 0;
+  }
+}
+
+inline void frame() {
+  if (!flow::base || !fields) return;
+  uint32_t now = esphome::millis();
+  handle_touch(now);
+  if (slot && now - touch_ms > RESUME_MS) slot = 0;
+  if (rx_ms && now - rx_ms > 6 * 3600000u) status = "NO DATA";
+  if (view != shown_view) {
+    flow::compose_base(view);
+    uint16_t *save = px::buf;
+    px::buf = flow::base;
+    legend();
+    px::buf = save;
+    flow::clear_trails();
+    shown_view = view;
+  }
+  tick++;
+  const flow::Field &f = fld(view, slot);
+  const uint32_t t = tick;
+  flow::step(f, flow::NP, [t](const flow::Sample &s, const flow::Particle &p, float &dx, float &dy, int &c) {
+    float sp = sqrtf(s.u * s.u + s.v * s.v);
+    c = speed_class(sp);
+    if (sp < 0.5f) {
+      dx = dy = 0;
+      return true;
+    }
+    // gusts: now and then a particle runs at the gust speed for a moment
+    float g = s.a > sp ? (s.a - sp) / sp : 0;
+    if (g > 1.5f) g = 1.5f;
+    float boost = 1 + g * pulse_lut[((t >> 1) + p.phase) & 63];
+    // pixels per frame: slower than linear so light air still drifts and gales stay readable
+    float k = k_lut[sp < 127 ? (int) sp : 127] * boost;
+    dx = s.u * k, dy = -s.v * k;
+    return true;
+  });
+  flow::render();
+  draw_top();
+  draw_strip();
+  px::present();
+}
+
+}  // namespace wind

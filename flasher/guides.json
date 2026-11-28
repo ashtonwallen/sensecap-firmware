@@ -1,2378 +1,2517 @@
 {
- "perch": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap a bird",
-     "Wakes the screen for 8 seconds; if its session is needs you or unread it is marked seen."
-    ],
-    [
-     "Touch anywhere",
-     "Wakes the screen to normal brightness for 30 seconds."
-    ],
-    [
-     "Tap the sleeping bird",
-     "With no sessions open, one resident bird sleeps; a tap wakes it for a few seconds."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "One bird per session",
-     "Up to five birds on the wire; extra sessions show as +N more."
-    ],
-    [
-     "Bird under-text",
-     "State word and time in that state: working, needs you, seen, unread, done, error, ready, quiet."
-    ],
-    [
-     "Orange bird, needs you",
-     "A session is waiting on you; the bottom line also names the first one (and Codex if it is one)."
-    ],
-    [
-     "Small dot by the name",
-     "Orange is a Claude Code session, white is Codex."
-    ],
-    [
-     "Summary line",
-     "Counts of working, waiting and unread sessions, or bridge offline, waiting for bridge, no agents."
-    ],
-    [
-     "Sky",
-     "Colour follows the hour: night, dawn, day, dusk; stars show at night."
-    ]
-   ]
-  },
-  {
-   "title": "Over time",
-   "items": [
-    [
-     "Brightness",
-     "Full when a session needs you, 0.7 by day, dim at night (very dim when nothing is working)."
-    ]
-   ]
-  },
-  {
-   "title": "Needs",
-   "items": [
-    [
-     "PC bridge",
-     "Perch's bridge (D:\\Projects\\Simulations\\Perch\\bridge) must be running; the flasher service starts it. It listens for Claude Code (Halo's forwarder) and Codex hook events, and for Runwatch's waiting and unread status."
-    ],
-    [
-     "Without the bridge",
-     "The screen says waiting for bridge, then bridge offline after 90 seconds without a roster."
-    ]
-   ]
-  }
- ],
- "desk": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Swipe left / right",
-     "Next / previous page; it wraps around between Main, Services, Week, Agents and Markets."
-    ],
-    [
-     "Tap Focus",
-     "Starts a 25 minute countdown with a progress bar."
-    ],
-    [
-     "Tap +5",
-     "Adds five minutes to the running Focus timer."
-    ],
-    [
-     "Tap Stop",
-     "Cancels the Focus timer."
-    ],
-    [
-     "Tap Time's up",
-     "Dismisses the orange alarm; it stops itself after ten minutes."
-    ],
-    [
-     "Tap Door",
-     "Opens a still from the door camera; tap it to close, otherwise it closes after 60 seconds."
-    ],
-    [
-     "Swipes while a card is open",
-     "Ignored while the camera or the alarm is showing."
-    ],
-    [
-     "Idle",
-     "Any other page returns to Main after three minutes without a touch."
-    ]
-   ]
-  },
-  {
-   "title": "Pages",
-   "items": [
-    [
-     "Main",
-     "Clock, date, weather, next calendar event, today's tasks and upkeep (up to five), agent summary, Focus and Door buttons."
-    ],
-    [
-     "Services",
-     "PC load bars and a status dot per service: green ok, amber warn, red down, grey unknown."
-    ],
-    [
-     "Week",
-     "Seven days of weather with events."
-    ],
-    [
-     "Agents",
-     "Every Claude Code and Codex session with its state."
-    ],
-    [
-     "Markets",
-     "Index and watchlist prices with percent change."
-    ],
-    [
-     "Dots at the bottom",
-     "Show which page you are on."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "Task colours",
-     "Done is green, overdue is amber, otherwise grey."
-    ],
-    [
-     "Agent words",
-     "needs you (amber), working (blue), error, done, unread, quiet, ready."
-    ],
-    [
-     "PC companion offline",
-     "Shown when nothing has arrived for five minutes."
-    ]
-   ]
-  },
-  {
-   "title": "Over time",
-   "items": [
-    [
-     "Brightness",
-     "0.6 by day, 0.08 from 10 pm to 7 am, 0.8 for 30 seconds after a touch, brighter when an agent needs you; full while the alarm or camera is up."
-    ],
-    [
-     "Focus timer",
-     "Counts on the device only; it is lost if the device restarts and nothing is sent back to the PC."
-    ]
-   ]
-  },
-  {
-   "title": "Needs",
-   "items": [
-    [
-     "PC companion",
-     "Sends dashboard data (calendar, tasks, upkeep, weather, markets) and agent sessions; the flasher service starts it."
-    ],
-    [
-     "Door camera",
-     "Needs the home hub (Homebase) reachable from the PC; otherwise the card says why the camera is unavailable."
-    ]
-   ]
-  }
- ],
- "ticker": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap anywhere",
-     "Next headline now."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "Headline",
-     "One story at a time, changing by itself every 14 seconds."
-    ],
-    [
-     "BREAKING / DEVELOPING",
-     "Red or amber tag above a story; normal stories have no tag and a blue accent."
-    ],
-    [
-     "Counter",
-     "Position of the story, such as 3 / 20."
-    ],
-    [
-     "Crawl along the bottom",
-     "All current headlines scrolling, separated by dots."
-    ],
-    [
-     "Top line",
-     "Where the headlines came from; it reads PC companion is offline after ten minutes with no update."
-    ]
-   ]
-  },
-  {
-   "title": "Needs",
-   "items": [
-    [
-     "PC companion",
-     "Uses Situation Room (port 4317) when it is running, otherwise the Personal Dashboard's news feeds."
-    ]
-   ]
-  }
- ],
- "diorama": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Swipe left",
-     "Next scene; the list wraps around."
-    ],
-    [
-     "Swipe right",
-     "Previous scene."
-    ],
-    [
-     "Swipe up",
-     "Clock band over the bottom of the scene: time, date, sunrise and sunset, plus the next tide on the tide pool."
-    ],
-    [
-     "Swipe down",
-     "Hides the clock band."
-    ],
-    [
-     "Tap",
-     "Interacts with the scene; what it does is listed under Scenes. A tap must stay under about 45 pixels of movement."
-    ],
-    [
-     "Scene name",
-     "Shown across the top for two and a half seconds after a change."
-    ]
-   ]
-  },
-  {
-   "title": "Over time",
-   "items": [
-    [
-     "Remembered",
-     "The scene you were on and whether the clock band was showing survive a restart."
-    ],
-    [
-     "Real clock",
-     "Several scenes follow real time: tide pool and salt marsh follow the Portland tide, the beehive follows the month, and the bakery, airport, construction site and diner follow the hour of day."
-    ],
-    [
-     "Construction",
-     "The site stays where it got to while another scene is on screen."
-    ]
-   ]
-  },
-  {
-   "title": "Scenes",
-   "items": [
-    [
-     "AQUARIUM",
-     "Fish school and wander, bubbles rise, a snail crawls. Tap drops food flakes."
-    ],
-    [
-     "ANT FARM",
-     "Ants dig tunnels over hours and pile dirt on the surface. Tap drops a few crumbs."
-    ],
-    [
-     "MEADOW",
-     "Fireflies blink and slowly fall into sync. Tap flashes; fireflies nearby answer."
-    ],
-    [
-     "TIDEPOOL",
-     "A Maine tide pool on the real Portland tide. Tap casts a shadow: crabs bolt, anemones and hermit crabs hide."
-    ],
-    [
-     "BEEHIVE",
-     "An observation hive: queen, nurses, dancing foragers, honey; winter cluster from the real month. Tap puffs smoke that calms the bees."
-    ],
-    [
-     "STARLINGS",
-     "A murmuration chased by a hawk; at night they roost. Tap sends the hawk diving there, or stirs the roost."
-    ],
-    [
-     "SHEEPDOG",
-     "A collie keeps the flock gathered and beds down with it at night. Tap whistles; a tap right on a sheep whistles longer."
-    ],
-    [
-     "TRAFFIC",
-     "A ring road where phantom jams form by themselves, busier at rush hour. Tap brakes the car nearest."
-    ],
-    [
-     "PENGUINS",
-     "An emperor huddle in a blizzard. Tap sends a gust blowing from there toward the huddle."
-    ],
-    [
-     "INTERSECTION",
-     "Signals, mixed traffic and crowds on the crosswalks. Tap presses the crossing button for a longer walk."
-    ],
-    [
-     "SPIDER",
-     "An orb weaver builds, mends and rebuilds her web and catches insects. Tap flicks the web, breaking a strand there or shaking a caught bug free."
-    ],
-    [
-     "LEAFCUTTERS",
-     "Scent trails to plants, leaves carried to the fungus garden. Tap above the floor drops leaves."
-    ],
-    [
-     "SANDPILE",
-     "Coloured sand poured into a glass, avalanches of every size. Tap drops a handful at that column."
-    ],
-    [
-     "BEAVER DAM",
-     "Beavers fell trees and build the dam where it leaks; the pond floods the valley. Tap drops a log there."
-    ],
-    [
-     "BACTERIA",
-     "Four colony habits race for food on agar, mutants resist. Tap on the dish drops antibiotic."
-    ],
-    [
-     "SKI SLOPE",
-     "A lift, a queue, skiers carving moguls, a groomer at night. Tap a skier to make them fall, or tap the run to drop one who falls."
-    ],
-    [
-     "TUGBOATS",
-     "Ships come in, tugs push them to the berths, cranes work them. Tap the nearest ship to sound its horn and send free tugs to it."
-    ],
-    [
-     "PORCH LIGHT",
-     "Moths and beetles circle the lamp, geckos and a spider eat them, a bat swoops. Tap the lamp to switch it off for a moment; tap elsewhere to scare bugs near it."
-    ],
-    [
-     "CLOUD CHAMBER",
-     "Alpha, electron and muon tracks, V decays and showers in vapour. Tap inside the chamber places a source."
-    ],
-    [
-     "SNAIL WALL",
-     "Snails graze a garden wall when wet and hide when dry; a thrush hunts them. Tap makes a rain shower there and wakes hiding snails."
-    ],
-    [
-     "BALLOONS",
-     "Hot-air balloons lay out, inflate, launch at dawn and dusk and drift on layered winds. Tap fires the burner of the nearest balloon that is up or inflating."
-    ],
-    [
-     "DANDELIONS",
-     "Flowers open by day, go to seed, and the wind carries seeds to sprout. Tap blows the seeds off a seed head close to the tap."
-    ],
-    [
-     "FIREWORKS",
-     "Shows in waves over a lake with nine shell kinds, reflections and smoke. Tap bursts a shell there."
-    ],
-    [
-     "SALT MARSH",
-     "The real Portland tide floods creeks and grass; crabs, snails, fish, herons and ducks. Tap sends a heron flying to that spot."
-    ],
-    [
-     "BAKERY",
-     "A two-storey cutaway: bakers and ovens upstairs, shelves, tills and customers downstairs; night crew, early van and a shop that opens around 6:30. Tap brings a tray out of the oven now and keeps the kitchen busy for a while."
-    ],
-    [
-     "AIRPORT",
-     "An apron from above with four gates; planes land, are serviced and push back; morning and evening banks follow the real clock. Tap gives the nearest parked plane its pushback now."
-    ],
-    [
-     "CONSTRUCTION",
-     "A building lot from the side: excavator, trucks, tower crane, crews, floors going up, then demolition and a new building. Tap makes the crane lift the next load now."
-    ],
-    [
-     "DINER",
-     "An all-night diner cutaway with booths, counter, kitchen and servers; rushes by the real clock. Tap sends a new party in the door."
-    ]
-   ]
-  }
- ],
- "aquarium": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap",
-     "Drops a few food flakes at that spot."
-    ],
-    [
-     "Hold a fish",
-     "Shows its name, generation, colour, tail, pattern, sex and age (or fry, or gravid) for six seconds."
-    ],
-    [
-     "Swipe up",
-     "Bottom line changes to FISH, FRY and GEN counts."
-    ],
-    [
-     "Swipe down",
-     "Back to just GEN on the gravel."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "GEN n",
-     "Highest generation reached in the tank."
-    ],
-    [
-     "GRAVID",
-     "A female carrying young."
-    ],
-    [
-     "FRY",
-     "A young fish that has not grown up yet."
-    ]
-   ]
-  },
-  {
-   "title": "Over time",
-   "items": [
-    [
-     "Growing up",
-     "Fry become adults after 12 hours; pregnancy lasts about 4 hours; fish live roughly 4 to 7 days."
-    ],
-    [
-     "Genes",
-     "Fry take one gene of each pair from each parent, with rare mutation, so colours, tails and patterns pass down."
-    ],
-    [
-     "Feeding",
-     "An auto feeder drops flakes at 8:30, 13:00 and 18:00; hungry fish stop courting and starving fish age faster."
-    ],
-    [
-     "Replacements",
-     "If one sex dies out, a new wild fish arrives after about 20 minutes."
-    ],
-    [
-     "Saved",
-     "The whole tank is saved to flash every few minutes and survives power off."
-    ]
-   ]
-  }
- ],
- "ecosystem": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap",
-     "A flash of extra light for four seconds; resting shrimp wake up."
-    ],
-    [
-     "Hold",
-     "Shakes the jar and stirs up the detritus."
-    ],
-    [
-     "Swipe up",
-     "Shows SHRIMP, SNAILS and DAY counts."
-    ],
-    [
-     "Swipe down",
-     "Hides the stats line."
-    ]
-   ]
-  },
-  {
-   "title": "Over time",
-   "items": [
-    [
-     "Daylight",
-     "Algae grows with the real clock's daylight; shrimp graze it and breed when well fed."
-    ],
-    [
-     "Too much of anything",
-     "Too many nutrients or too much algae turn the water green, which can suffocate shrimp at night; too many shrimp strip the algae and starve."
-    ],
-    [
-     "Life spans",
-     "Shrimp and snails take about three days to become adults; berried shrimp carry eggs about 30 hours."
-    ],
-    [
-     "Saved",
-     "Populations and the day count are saved to flash."
-    ]
-   ]
-  }
- ],
- "hatchling": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap the pet",
-     "Plays with it and raises its mood, with a limited amount of petting per stretch; a shy pet hides after several quick taps."
-    ],
-    [
-     "Tap the egg",
-     "Warms it and makes it wobble."
-    ],
-    [
-     "Tap the floor",
-     "The pet looks toward that spot."
-    ],
-    [
-     "Hold the pet",
-     "Shows its stage, form, quirk and day number for six seconds."
-    ],
-    [
-     "Bottom row, first icon",
-     "Feed; when the pet is sick it gives medicine instead. It refuses when full."
-    ],
-    [
-     "Bottom row, second icon",
-     "Clean: wipes it and clears messes."
-    ],
-    [
-     "Bottom row, third icon",
-     "Light: turns the lights on or off; it works for eggs and sleepers too."
-    ],
-    [
-     "Bottom row, fourth icon",
-     "Play; it refuses when sick or tired."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "Status word",
-     "HAPPY, CONTENT, HUNGRY, MESSY, TIRED, GRUMPY, RESTLESS, SICK, ASLEEP or NAP; red words need care."
-    ],
-    [
-     "Notes",
-     "HATCHED, GREW, CURED, the adult form name, RAN AWAY or MOVED OUT appear for a while after the event."
-    ],
-    [
-     "Portraits on the wall",
-     "Past pets."
-    ]
-   ]
-  },
-  {
-   "title": "Over time",
-   "items": [
-    [
-     "Growing",
-     "Egg hatches in about 15 minutes; baby, kid on day 1, adult on day 3; the adult form depends on how well it was cared for."
-    ],
-    [
-     "Needs",
-     "Food, mood, energy and cleanliness drift with the real clock, also while the screen is off (catch-up is capped at 12 hours)."
-    ],
-    [
-     "Sleep and mess",
-     "It sleeps at night and makes messes."
-    ],
-    [
-     "Neglect",
-     "Two serious problems for about 24 hours and it runs away and leaves a new egg."
-    ],
-    [
-     "Moving out",
-     "An adult moves out after two weeks and leaves an egg."
-    ],
-    [
-     "Saved",
-     "Everything survives restarts."
-    ]
-   ]
-  }
- ],
- "village": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap a villager (or the cat)",
-     "Shows their name and what they are doing for five seconds."
-    ],
-    [
-     "Tap a house",
-     "Shows who is inside, or EMPTY."
-    ],
-    [
-     "Tap elsewhere",
-     "Clears the label."
-    ],
-    [
-     "Swipe up",
-     "Opens the village log of feuds, weddings, arrivals and so on; it closes by itself after 12 seconds."
-    ],
-    [
-     "Swipe left / right in the log",
-     "Older / newer entries; each swipe restarts the 12 second timer."
-    ],
-    [
-     "Swipe down",
-     "Closes the log."
-    ]
-   ]
-  },
-  {
-   "title": "Over time",
-   "items": [
-    [
-     "Daily life",
-     "Villagers wake, work, eat, wander, chat and sleep by the real clock; the innkeeper lights the lamps at dusk."
-    ],
-    [
-     "Saturdays",
-     "A festival on the green."
-    ],
-    [
-     "Events over days",
-     "Feuds, a lost cat, newcomers, engagements and weddings happen and are kept in flash with the relationships."
-    ]
-   ]
-  },
-  {
-   "title": "Needs",
-   "items": [
-    [
-     "PC companion",
-     "Sends real Portland, Maine weather every 10 minutes; without it, or after 3 hours with nothing, the sky stays clear."
-    ]
-   ]
-  }
- ],
- "lighthouse": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap a ship",
-     "Shows its name and type, with speed in knots when it is moving."
-    ],
-    [
-     "Tap the keeper",
-     "Shows what he is doing."
-    ],
-    [
-     "Tap the house or tower",
-     "Shows what the keeper is doing if he is inside, otherwise the building name and LAMP LIT."
-    ],
-    [
-     "Tap the sky",
-     "Shows temperature, wind direction and speed, and the sky word."
-    ],
-    [
-     "Tap the water",
-     "Shows how many ships are in Casco Bay."
-    ],
-    [
-     "Swipe up",
-     "Opens the log book; tap, hold or swipe down closes it, and it closes by itself after 30 seconds."
-    ]
-   ]
-  },
-  {
-   "title": "Over time",
-   "items": [
-    [
-     "The keeper's day",
-     "Lights the lamp at sunset, keeps watch and logs the weather at night, runs the fog horn in fog, puts the lamp out after dawn, sleeps, then paints, fishes and has coffee on the bench in the afternoon."
-    ]
-   ]
-  },
-  {
-   "title": "Needs",
-   "items": [
-    [
-     "PC companion",
-     "Sends Portland weather, sunrise and sunset, and the ships really in Casco Bay from aisstream.io, using the key Situation Room already has."
-    ],
-    [
-     "Without it",
-     "Weather stays calm and two lobster boats work the water."
-    ]
-   ]
-  }
- ],
- "feeder": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap a bird",
-     "Shows its name and how many of that species came today."
-    ],
-    [
-     "Tap the squirrel",
-     "Names it and shoos it off."
-    ],
-    [
-     "Tap the perched hawk",
-     "Names it."
-    ],
-    [
-     "Tap anywhere else",
-     "Refills the feeder."
-    ],
-    [
-     "Swipe up",
-     "Opens today's tally; tap, hold or swipe down closes it, and it closes after 30 seconds."
-    ]
-   ]
-  },
-  {
-   "title": "Over time",
-   "items": [
-    [
-     "Visitors",
-     "Species are chosen by how often they were really seen near Portland in the last 30 days; without the PC a built-in list by month is used."
-    ],
-    [
-     "Behaviour",
-     "Birds wait on the birch, take the ports, tray and suet, squabble (jays and cardinals push small birds off), and ground birds pick up spills; a squirrel raids now and then and a hawk sometimes clears the yard."
-    ],
-    [
-     "Sky",
-     "Light, rain and snow follow the real clock and Portland's weather."
-    ],
-    [
-     "Saved",
-     "The tally and the seed level survive reboots."
-    ]
-   ]
-  },
-  {
-   "title": "Needs",
-   "items": [
-    [
-     "PC companion",
-     "Sends iNaturalist bird sightings hourly and Open-Meteo weather every 10 minutes."
-    ]
-   ]
-  }
- ],
- "crab": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap the food dish, or first icon",
-     "Feeds the crab."
-    ],
-    [
-     "Tap the water on the left, or second icon",
-     "Mists the tank to raise humidity."
-    ],
-    [
-     "Tap the shell mat, or third icon",
-     "Puts a new shell out on the mat."
-    ],
-    [
-     "Fourth icon",
-     "Gives it a toy to climb and dig."
-    ],
-    [
-     "Tap the crab",
-     "Startles it."
-    ],
-    [
-     "Hold the crab",
-     "Shows its name, day count and shells owned for six seconds."
-    ],
-    [
-     "Swipe up",
-     "Shell collection; tap or swipe to close, otherwise it closes after 25 seconds."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "Four meters at the top",
-     "Food, humidity, fun and shell fit."
-    ],
-    [
-     "Status word",
-     "HUNGRY, DRY, BORED, CRAMPED, SOFT SHELL, SHOPPING, MOLTING, SULKING, DECORATING, NEW SHELL, UPGRADE, NEW SKIN, ASLEEP, HAPPY or CONTENT."
-    ],
-    [
-     "CRAMPED",
-     "It outgrew its shell; put out another one."
-    ]
-   ]
-  },
-  {
-   "title": "Over time",
-   "items": [
-    [
-     "Needs",
-     "Food, humidity and fun drift with the real clock, also while the screen is off (catch-up capped at 12 hours)."
-    ],
-    [
-     "Molting",
-     "Every few days it buries itself for hours, comes out bigger and pale with a soft shell, and is too big for its shell."
-    ],
-    [
-     "Shopping",
-     "A cramped crab inspects the mat shells and tries them on; it keeps the best or sulks and decorates its old shell. It has a favourite colour and shape and one it hates."
-    ]
-   ]
-  }
- ],
- "dragon": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap the floor or air",
-     "Drops a trinket there; the dragon carries it to its pile."
-    ],
-    [
-     "Tap the dragon",
-     "Praises it."
-    ],
-    [
-     "Tap the candle on the left",
-     "Lights a new candle."
-    ],
-    [
-     "Hold the dragon",
-     "Shows its details for six seconds."
-    ],
-    [
-     "Swipe up on the pile",
-     "Steals one trinket."
-    ],
-    [
-     "Bottom row, left",
-     "Drops food."
-    ],
-    [
-     "Bottom row, middle",
-     "New candle."
-    ],
-    [
-     "Bottom row, right",
-     "Drops a random trinket."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "Meters at the top",
-     "Food, warmth (flame) and praise (heart)."
-    ],
-    [
-     "Status word",
-     "HUNGRY, CHILLY, MOPEY, GRUMPY, ASLEEP, NAP, COUNTING, OUT, PROUD, CONTENT; also HATCHED, ROBBED, CANDLE LIT, PILE FULL, SOOTY or a trinket name plus BACK."
-    ],
-    [
-     "ROBBED",
-     "You stole a trinket; the dragon sulks and fetches it back some hours later."
-    ]
-   ]
-  },
-  {
-   "title": "Over time",
-   "items": [
-    [
-     "Growth",
-     "Egg hatches in about 20 minutes; whelp at day 3, drake at day 8, adult at day 21 curled around the whole den."
-    ],
-    [
-     "Needs",
-     "Food, warmth and praise drift with the real clock, also while the screen is off (catch-up capped at 12 hours)."
-    ],
-    [
-     "Hoard",
-     "It rearranges and counts the pile every night and sleeps on it; it naps by the candle when cold."
-    ],
-    [
-     "Fire",
-     "It sneezes smoke or flame now and then, which can singe the wall or a trinket or relight the candle."
-    ]
-   ]
-  }
- ],
- "roommate": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap the roommate",
-     "They wave and a heart floats up; a sleeping roommate only gets a small mark."
-    ],
-    [
-     "Tap the window",
-     "Opens or closes the blinds for three hours."
-    ],
-    [
-     "Tap a plant",
-     "Waters it."
-    ],
-    [
-     "Tap the fridge",
-     "Shows the latest sticky note for nine seconds; tap again for older ones."
-    ],
-    [
-     "Hold the roommate",
-     "Shows name, mood and what they are doing for six seconds."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "Activity",
-     "SLEEPING, COFFEE, WORKING, COOKING, EATING, GUITAR, READING, WATERING, OUT, FRIEND OVER, DANCING, ICE CREAM and more."
-    ],
-    [
-     "Weather outside",
-     "Invented but plausible for the month; it is not real weather."
-    ]
-   ]
-  },
-  {
-   "title": "Over time",
-   "items": [
-    [
-     "Schedule",
-     "Each day's plan comes from the date: wake, coffee, work, cook, eat, hobbies, errands; weekends are lazy and a friend visits some Saturdays."
-    ],
-    [
-     "Mood days",
-     "Some days are bad (rain cloud, ice cream on the couch), some great (dancing)."
-    ],
-    [
-     "Notes",
-     "Sticky notes appear on the fridge, such as OUT OF MILK or PLANT LOOKS SAD."
-    ],
-    [
-     "Plants and milk",
-     "Plants dry out with real time; milk runs out and gets bought."
-    ],
-    [
-     "Downtime",
-     "Catch-up after being off is capped."
-    ]
-   ]
-  }
- ],
- "chess": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap the board",
-     "Next channel, in the order Top rated, Bullet, Blitz, Rapid, Classical, Chess960, Bot, Classics; the screen says Switching... until the new game arrives."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "Heading",
-     "Current channel and its source."
-    ],
-    [
-     "Both players",
-     "Names, titles and ratings (or the year for classic games), clocks, and material."
-    ],
-    [
-     "Highlighted squares",
-     "The last move; a king in check is marked."
-    ],
-    [
-     "Board flipped",
-     "Black is at the bottom when the game's orientation says so."
-    ],
-    [
-     "Result banner",
-     "Shows the score and reason when the game ends."
-    ]
-   ]
-  },
-  {
-   "title": "Over time",
-   "items": [
-    [
-     "Between games or offline",
-     "Replays historical classic games; the Classics channel always does."
-    ],
-    [
-     "PC companion offline",
-     "Shows PC companion is offline after three minutes without an update and stops the clocks."
-    ]
-   ]
-  },
-  {
-   "title": "Needs",
-   "items": [
-    [
-     "PC companion",
-     "Reads Lichess TV (public, no account) and follows the channel you choose on the screen."
-    ]
-   ]
-  }
- ],
- "nowplaying": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap the album art",
-     "Saves the current track to your Spotify library; a heart shows on the art, outline while pending and filled once saved. Nothing happens if it is already saved or nothing is playing."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "Spinning record",
-     "Turns while playing; the album art sits on it and the label colour comes from the cover."
-    ],
-    [
-     "Progress bar",
-     "Position in the track."
-    ],
-    [
-     "Next up and device",
-     "The next track and the Spotify device playing it."
-    ],
-    [
-     "Idle / paused",
-     "The screen says so when nothing is playing."
-    ],
-    [
-     "Spotify not set up",
-     "Shown until the one-time login is done."
-    ]
-   ]
-  },
-  {
-   "title": "Needs",
-   "items": [
-    [
-     "One-time setup",
-     "Make a Spotify developer app, then run `uv run python -m sensecap.nowplaying --login` from the companion folder and enter its Client ID."
-    ],
-    [
-     "PC companion",
-     "Polls Spotify; saving a track is its only write."
-    ],
-    [
-     "Offline",
-     "The note says PC companion is offline after two minutes without an update."
-    ]
-   ]
-  }
- ],
- "planes": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap an aircraft",
-     "Opens its card with type, route and altitude."
-    ],
-    [
-     "Tap a row in the bottom list",
-     "Opens that aircraft's card."
-    ],
-    [
-     "Tap the card",
-     "Closes it; it also closes after 90 seconds."
-    ],
-    [
-     "Swipe left / right on a card",
-     "Next / previous aircraft."
-    ],
-    [
-     "Tap the range, top right",
-     "Cycles 10, 25 and 50 nautical miles."
-    ],
-    [
-     "Swipe up / down",
-     "Zooms out to a larger range or in to a smaller one."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "Green plane",
-     "Arriving."
-    ],
-    [
-     "Amber plane",
-     "Departing."
-    ],
-    [
-     "Grey plane",
-     "On the ground (GND)."
-    ],
-    [
-     "Pink plane",
-     "Something interesting."
-    ],
-    [
-     "Blinking red plane",
-     "Emergency squawk."
-    ],
-    [
-     "Arrow in the list",
-     "Climbing or descending faster than 300 ft/min."
-    ],
-    [
-     "SDR / NET / SDR+NET",
-     "Where positions come from: your own receiver (green), the internet feed (blue) or both."
-    ],
-    [
-     "NO DATA",
-     "No update for 90 seconds; the planes are dropped after five minutes."
-    ]
-   ]
-  },
-  {
-   "title": "Needs",
-   "items": [
-    [
-     "PC companion",
-     "Uses SDR Multitool's plane service when it runs, plus adsb.fi over the internet; route and aircraft details come from lookups cached on the PC."
-    ]
-   ]
-  }
- ],
- "buoys": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap or swipe left",
-     "Next station; the sea re-tunes to its readings."
-    ],
-    [
-     "Swipe right",
-     "Previous station."
-    ],
-    [
-     "Swipe up",
-     "Map of the Gulf of Maine with every station's wave height and wind."
-    ],
-    [
-     "Tap a station on the map",
-     "Picks it and returns to the sea view."
-    ],
-    [
-     "Swipe down",
-     "Closes the map."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "Bottom strip",
-     "Station name, waves, wind, pressure trend, sea and air temperature, visibility and the age of the reading."
-    ],
-    [
-     "The view",
-     "A still camera 9 m above the water looking south; swell, whitecaps, fog, rain or snow, sky and light follow the live readings and the real sun and moon."
-    ],
-    [
-     "Wildlife",
-     "Eiders raft on calm water and leave when it blows; gulls perch on the buoy in calm weather and go when it is rough."
-    ],
-    [
-     "NO DATA",
-     "The PC has stopped sending readings."
-    ]
-   ]
-  },
-  {
-   "title": "Needs",
-   "items": [
-    [
-     "PC companion",
-     "Fetches NDBC buoy readings every 10 minutes and Open-Meteo weather; no keys."
-    ]
-   ]
-  }
- ],
- "quakes": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap a quake",
-     "Opens a card with magnitude, depth, time, felt reports, alert level, tsunami flag and position; tap the card to close it, and it closes after two minutes."
-    ],
-    [
-     "Tap a row in the list",
-     "Opens that quake's card."
-    ],
-    [
-     "Swipe left / right on a card",
-     "Next quake by size, biggest first."
-    ],
-    [
-     "Swipe left / right or up / down with no card",
-     "Cycles 24 hours, 7 days M2.5+ and significant (30 days)."
-    ],
-    [
-     "Hold a quake",
-     "Replays its seismic waves across the globe."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "Ring colour",
-     "Shallow is red, intermediate amber, deep blue; size is magnitude and it fades with age."
-    ],
-    [
-     "White ring",
-     "A New England quake; it is listed first."
-    ],
-    [
-     "Waves",
-     "A new M5+ cuts the globe to it and sends P, S and surface waves around at their real relative speeds, 40 times faster."
-    ],
-    [
-     "Bottom list",
-     "The New England quake if any, the biggest, the latest and the next biggest."
-    ],
-    [
-     "Globe",
-     "Turns slowly with real day and night and faint plate boundaries; it stops while a card is open."
-    ]
-   ]
-  },
-  {
-   "title": "Needs",
-   "items": [
-    [
-     "PC companion",
-     "Reads USGS earthquake feeds (no key); the last good lists are cached on the PC."
-    ]
-   ]
-  }
- ],
- "harbor": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap a blip",
-     "Opens its card with name, type, speed and destination."
-    ],
-    [
-     "Tap a row in the bottom list",
-     "Opens that ship's card."
-    ],
-    [
-     "Tap the card",
-     "Closes it; it also closes after 90 seconds."
-    ],
-    [
-     "Swipe left / right on a card",
-     "Next / previous ship."
-    ],
-    [
-     "Tap the range, top right",
-     "Cycles 2, 5 and 12 nautical miles."
-    ],
-    [
-     "Swipe with no card",
-     "Up or left for a larger range, down or right for a smaller one."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "Sweep line",
-     "Turns every four seconds; land and ships light up as it passes and fade."
-    ],
-    [
-     "Amber diamond with a ring",
-     "A Casco Bay Lines ferry."
-    ],
-    [
-     "Blip shapes by type",
-     "Ferry, passenger, tanker, cargo, tug, fishing, sailing, pleasure and special; each has a six-minute course vector and trail."
-    ],
-    [
-     "Bottom corners",
-     "Next scheduled ferry from Portland and the last ferry movement seen."
-    ],
-    [
-     "NO AIS KEY / NO DATA",
-     "The PC has no aisstream key, or nothing has arrived for 90 seconds."
-    ]
-   ]
-  },
-  {
-   "title": "Needs",
-   "items": [
-    [
-     "aisstream.io key",
-     "The PC companion uses the key Situation Room already has; ferry times come from the Casco Bay Lines timetable."
-    ]
-   ]
-  }
- ],
- "downeaster": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap a train",
-     "Opens its card with delay and next stop."
-    ],
-    [
-     "Tap a row in the bottom list",
-     "Opens that train's card."
-    ],
-    [
-     "Swipe left / right on a card",
-     "Next train."
-    ],
-    [
-     "Tap a station",
-     "Shows its next two trains each way."
-    ],
-    [
-     "Tap the card",
-     "Closes it; it also closes after 90 seconds."
-    ],
-    [
-     "Tap the view name, top right",
-     "Switches between the map and the Portland board."
-    ],
-    [
-     "Swipe",
-     "Switches between the map and the board when no train card is open."
-    ]
-   ]
-  },
-  {
-   "title": "Pages",
-   "items": [
-    [
-     "Map",
-     "Brunswick to Boston North Station with the track, twelve stations and moving trains."
-    ],
-    [
-     "Board",
-     "Portland departures, both directions; the board is read-only."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "Train colour",
-     "Follows lateness; the label shows train number, minutes late and speed."
-    ],
-    [
-     "Dim Old Orchard Beach",
-     "Seasonal; dims when no train calls there today."
-    ],
-    [
-     "Bottom strip",
-     "Running trains, then the next ones to leave."
-    ],
-    [
-     "RUN / STOP / PRE",
-     "Moving, at a station, not left yet."
-    ]
-   ]
-  },
-  {
-   "title": "Needs",
-   "items": [
-    [
-     "PC companion",
-     "Polls the free Amtraker feed once a minute and uses Amtrak's published timetable."
-    ]
-   ]
-  }
- ],
- "iss": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap the ISS",
-     "Opens a card with sunlit or in shadow, altitude, speed, crew and position; tap to close, and it closes after a minute."
-    ],
-    [
-     "Tap the pass line",
-     "Previews the next pass on the sky view."
-    ],
-    [
-     "Tap a satellite row",
-     "Shows that satellite's pass on the sky view."
-    ],
-    [
-     "Tap the bottom panel in sky view",
-     "Goes back from a satellite to the ISS."
-    ],
-    [
-     "Swipe left / right, or tap the view name",
-     "Switches between World and Sky."
-    ]
-   ]
-  },
-  {
-   "title": "Pages",
-   "items": [
-    [
-     "World",
-     "Equirectangular map with day and night, the ISS and its footprint, ground track one orbit back (dim) and one ahead, and Portland's visibility circle."
-    ],
-    [
-     "Sky",
-     "Looking up from Portland with north at the top: horizon, 30 and 60 degree rings and the pass path with minute ticks; bright where the ISS is sunlit against a dark sky, dim in Earth's shadow."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "Below the map",
-     "Countdown to the next visible pass, then bright satellites and Starlink trains passing over in the next hours."
-    ],
-    [
-     "OLD TLE / NO DATA",
-     "The orbit data on the PC is stale, or nothing arrived for two minutes."
-    ]
-   ]
-  },
-  {
-   "title": "Over time",
-   "items": [
-    [
-     "Auto sky view",
-     "From a minute before a visible pass until shortly after it, the screen switches to Sky by itself and back afterwards, unless you changed views."
-    ]
-   ]
-  },
-  {
-   "title": "Needs",
-   "items": [
-    [
-     "PC companion",
-     "Computes orbits from CelesTrak data (no key), fetched every 8 hours and cached."
-    ]
-   ]
-  }
- ],
- "sonde": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap the balloon",
-     "Opens a card with ascending or descending, altitude, climb rate, temperature, humidity, wind and landing; tap to close, and it closes after a minute."
-    ],
-    [
-     "Tap the profile chart",
-     "Opens the card there too."
-    ],
-    [
-     "Swipe left / right, or tap the view name",
-     "Switches between Map and Profile."
-    ]
-   ]
-  },
-  {
-   "title": "Pages",
-   "items": [
-    [
-     "Map",
-     "Southern Maine and New England with range rings, the flight path coloured by altitude, the burst point, the parachute after burst and the predicted path and landing."
-    ],
-    [
-     "Profile",
-     "Altitude against time since launch beside the temperature sounding of the ascent, with the tropopause marked."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "Bottom strip",
-     "Altitude, rate, temperature, humidity, wind and landing; between flights it shows the countdown to the next launch and a summary of the last flight."
-    ],
-    [
-     "Path thickness",
-     "Thick going up, thin coming down."
-    ],
-    [
-     "LIVE / LAST / WAITING / NO DATA",
-     "A flight in progress, the last flight kept, waiting for one, or no data."
-    ]
-   ]
-  },
-  {
-   "title": "Over time",
-   "items": [
-    [
-     "Launches",
-     "Gray, Maine launches about 11:00 and 23:00 UTC; the last flight's track stays on the map between flights."
-    ]
-   ]
-  },
-  {
-   "title": "Needs",
-   "items": [
-    [
-     "PC companion",
-     "Reads SondeHub (no key); an own receiver can be added on the PC side."
-    ]
-   ]
-  }
- ],
- "radar": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap",
-     "Switches between the 60 mile and 250 mile views."
-    ],
-    [
-     "Swipe left / right",
-     "Pauses and steps one frame: left is newer, right is older."
-    ],
-    [
-     "Swipe up / down",
-     "Plays again; a pause also ends by itself after two minutes."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "Echo colours",
-     "Rain is green to red, snow blues to white, hail violet; brighter means heavier."
-    ],
-    [
-     "Top line",
-     "Time of the frame shown, PAUSED, and the view width."
-    ],
-    [
-     "Bottom strip",
-     "Frame bar, a plain summary for Portland such as RAIN 12 MI NW, MOVING E, and speed and timing."
-    ],
-    [
-     "Portland",
-     "Ringed in white on the map."
-    ]
-   ]
-  },
-  {
-   "title": "Over time",
-   "items": [
-    [
-     "Loop",
-     "Plays the last hour on repeat and holds the newest frame a little longer."
-    ]
-   ]
-  },
-  {
-   "title": "Needs",
-   "items": [
-    [
-     "PC companion",
-     "Fetches NEXRAD reflectivity and precipitation type (no keys) and caches the frames."
-    ]
-   ]
-  }
- ],
- "lightning": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap anywhere",
-     "Cycles the range 50, 150 and 400 miles."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "Strike colours",
-     "A new strike flashes white with a widening ring, then fades yellow, orange, red and plum over the hour."
-    ],
-    [
-     "Amber ring",
-     "30 miles, about as far as thunder carries."
-    ],
-    [
-     "Thunder countdown",
-     "When a strike is inside 30 miles, the bottom strip counts down to its thunder."
-    ],
-    [
-     "NO STRIKES WITHIN 300 MI",
-     "Quiet; it shows the time and place of the last one."
-    ],
-    [
-     "Sparkline",
-     "Strikes per minute."
-    ],
-    [
-     "GLM / NO DATA",
-     "Source is the GOES-19 lightning mapper, or no data for three minutes."
-    ]
-   ]
-  },
-  {
-   "title": "Needs",
-   "items": [
-    [
-     "PC companion",
-     "Reads the public GOES-19 lightning data (no key) and keeps an hour of it cached."
-    ]
-   ]
-  }
- ],
- "adventure": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap in a fight",
-     "Drops a potion on the most hurt hero, healing 40 percent; the flask in the top strip is lit when it is ready again (2 minute cooldown)."
-    ],
-    [
-     "Tap an open panel",
-     "Closes it."
-    ],
-    [
-     "Swipe up",
-     "Journal, newest entries first; swipe left for older pages, right for newer."
-    ],
-    [
-     "Swipe down",
-     "Party sheet; swipe left or right switches between the party and the fallen; swipe down again closes."
-    ],
-    [
-     "Panels",
-     "Close by themselves after 45 seconds."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "Top strip",
-     "Floor, gold, potion count, the helping flask, then four hero health bars in class colours."
-    ],
-    [
-     "Bar colours",
-     "Green is healthy, red under 30 percent, dark red is down, grey has fled."
-    ],
-    [
-     "Cairn and graveyard",
-     "Fallen heroes stay dead; a stone goes in the town graveyard and a recruit joins from town."
-    ]
-   ]
-  },
-  {
-   "title": "Over time",
-   "items": [
-    [
-     "Real time",
-     "The party fights, loots and walks on, shops in town and goes deeper; every fifth floor ends in a boss."
-    ],
-    [
-     "Camps",
-     "They camp at night, 22:00 to 07:00 by the real clock."
-    ],
-    [
-     "Temperaments",
-     "A coward sometimes flees, a greedy one pockets loot, rivals argue and friends look out for each other."
-    ],
-    [
-     "Saved",
-     "Party, floor, gold, journal tail and graveyard are saved to flash, at most every five minutes."
-    ]
-   ]
-  }
- ],
- "painter": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap",
-     "Shows the time plainly for four seconds."
-    ],
-    [
-     "Swipe left / right",
-     "Repaints this hour in the next style."
-    ],
-    [
-     "Swipe up",
-     "Gallery of the last eight finished hours; tap or swipe down closes it, and it closes after 30 seconds."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "Hour",
-     "Worked into the painting as large soft numerals."
-    ],
-    [
-     "Minutes",
-     "Shown by how far along the painting is; it is finished at :56."
-    ],
-    [
-     "Palette and brush",
-     "A small palette and brush move around the canvas while it paints."
-    ]
-   ]
-  },
-  {
-   "title": "Over time",
-   "items": [
-    [
-     "Every hour",
-     "A new canvas in a different style and palette; the finished one goes to the gallery."
-    ],
-    [
-     "Catch-up",
-     "After a restart it repaints up to where the clock says."
-    ],
-    [
-     "Saved",
-     "The gallery survives a reboot."
-    ]
-   ]
-  }
- ],
- "mbta": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap a train",
-     "Selects it and shows route, number, destination, stop and how old the position is; tap elsewhere to clear."
-    ],
-    [
-     "Tap the title bar, or swipe left / right",
-     "Switches between the subway map and the commuter rail map."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "Dot colours",
-     "Red (Red and Mattapan), orange, blue, green lines and purple for commuter rail."
-    ],
-    [
-     "Grey dot",
-     "Its position is more than 90 seconds old; positions older than ten minutes are dropped."
-    ],
-    [
-     "Bottom line",
-     "Train count and feed age; it turns amber with STALE after 90 seconds, and says POSITIONS EXPIRED after ten minutes."
-    ]
-   ]
-  },
-  {
-   "title": "Needs",
-   "items": [
-    [
-     "PC companion",
-     "Reads the MBTA V3 API."
-    ]
-   ]
-  }
- ],
- "seismograph": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap a row",
-     "Zooms that ten-minute row to full size."
-    ],
-    [
-     "Tap while zoomed",
-     "Back to six rows."
-    ],
-    [
-     "Swipe left / right while zoomed",
-     "Next / previous ten-minute row."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "Six rows",
-     "The most recent hour, ten minutes per row, with UTC times at the left; gaps mean missing samples."
-    ],
-    [
-     "+/- counts",
-     "The vertical scale of the zoomed trace."
-    ],
-    [
-     "LAST SAMPLE",
-     "Time of the newest data; the age turns amber after ten minutes."
-    ],
-    [
-     "WAITING FOR STATION",
-     "No data yet."
-    ]
-   ]
-  },
-  {
-   "title": "Needs",
-   "items": [
-    [
-     "PC companion",
-     "Backfills once from FDSN, then listens to EarthScope SeedLink for the Harvard, MA station (IU.HRV)."
-    ]
-   ]
-  }
- ],
- "rankings": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap",
-     "On What the World Reads, steps to the next day now."
-    ],
-    [
-     "Swipe left / right",
-     "Switches between What the World Reads and Hacker News Race."
-    ]
-   ]
-  },
-  {
-   "title": "Pages",
-   "items": [
-    [
-     "What the World Reads",
-     "Replays up to a week of top English Wikipedia articles by daily views, one day at a time, changing every 12 seconds."
-    ],
-    [
-     "Hacker News Race",
-     "Live front page with points and comments; it does not step through days."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "Number at the right of a row",
-     "Places gained (+) or lost (-) compared with the previous day or snapshot."
-    ],
-    [
-     "Bars",
-     "Length is relative to the top item on the page."
-    ]
-   ]
-  },
-  {
-   "title": "Needs",
-   "items": [
-    [
-     "PC companion",
-     "Reads Wikimedia pageview data and the Hacker News API; no keys."
-    ]
-   ]
-  }
- ],
- "newwebsites": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "None",
-     "This screen has no touch controls."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "FIRST SEEN IN SAMPLE",
-     "The newest domain names with the UTC time the companion first saw them."
-    ],
-    [
-     "DOMAINS / LAST 24H",
-     "Total names seen in the last day, with counts by suffix below."
-    ],
-    [
-     "LOG SAMPLE",
-     "How long ago the companion last sampled the certificate logs."
-    ]
-   ]
-  },
-  {
-   "title": "Over time",
-   "items": [
-    [
-     "Not registration dates",
-     "A name counts as new when this companion first sees it in the sample, not when it was registered."
-    ],
-    [
-     "Counts build up",
-     "The companion remembers names in a local database, so the 24 hour counts fill in as it keeps running."
-    ]
-   ]
-  },
-  {
-   "title": "Needs",
-   "items": [
-    [
-     "PC companion",
-     "Samples public certificate transparency logs."
-    ]
-   ]
-  }
- ],
- "rivers": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap a river or its name on the map",
-     "Selects that gauge."
-    ],
-    [
-     "Swipe left / right",
-     "Next / previous gauge."
-    ],
-    [
-     "Tap the bottom strip",
-     "Opens the detail page for the selected gauge."
-    ],
-    [
-     "Tap on the detail page",
-     "Back to the map."
-    ]
-   ]
-  },
-  {
-   "title": "Pages",
-   "items": [
-    [
-     "Map",
-     "Seven Maine river gauges; river width and moving marks follow measured discharge. The bottom strip shows flow in CFS, age and a 24 hour trace."
-    ],
-    [
-     "Detail",
-     "Discharge in CFS, gauge height in feet, and the 24 hour discharge chart."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "Age text",
-     "Time since the reading; the map strip turns amber when it is over two hours old, and NO DATA shows when missing."
-    ],
-    [
-     "USGS PROVISIONAL",
-     "The data is not yet reviewed."
-    ]
-   ]
-  },
-  {
-   "title": "Needs",
-   "items": [
-    [
-     "PC companion",
-     "Reads USGS water data for the seven gauges."
-    ]
-   ]
-  }
- ],
- "dsn": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap a station row",
-     "Shows that site's next active link now."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "Three rows",
-     "Goldstone, Madrid and Canberra; each cycles through its active links every seven seconds."
-    ],
-    [
-     "Link lines",
-     "Spacecraft, then dish, direction (TX or RX) and band, then data rate."
-    ],
-    [
-     "Dish icon",
-     "Tilts to the dish's elevation."
-    ],
-    [
-     "NO ACTIVE LINK / WAITING FOR DATA",
-     "The site is idle, or nothing has arrived yet."
-    ],
-    [
-     "Bottom time",
-     "When NASA observed it, in UTC; STALE after two minutes."
-    ]
-   ]
-  },
-  {
-   "title": "Needs",
-   "items": [
-    [
-     "PC companion",
-     "Reads NASA's public Deep Space Network feed."
-    ]
-   ]
-  }
- ],
- "oceanprofiles": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap or swipe left",
-     "Next float."
-    ],
-    [
-     "Swipe right",
-     "Previous float."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "Counter",
-     "Which float, out of how many in the set."
-    ],
-    [
-     "Replay",
-     "The latest dive's temperature profile is drawn from the bottom up as it was measured; the previous dive stays as a second line."
-    ],
-    [
-     "Marker readout",
-     "Depth and temperature at the moving point."
-    ],
-    [
-     "DIVE and PREV",
-     "Cycle number and date of the latest and previous dives."
-    ]
-   ]
-  },
-  {
-   "title": "Over time",
-   "items": [
-    [
-     "Auto advance",
-     "Moves to the next float every 32 seconds."
-    ]
-   ]
-  },
-  {
-   "title": "Needs",
-   "items": [
-    [
-     "PC companion",
-     "Fetches Argo float profiles for the North Atlantic from the Ifremer public server."
-    ]
-   ]
-  }
- ],
- "nightwindow": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "None",
-     "This screen has no touch controls."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "Three bars",
-     "Sunlight, forecast cloud cover and Moon altitude across the night, with hour ticks."
-    ],
-    [
-     "CLEAR DARK WINDOW",
-     "The longest remaining clear, dark observing window, with conditions under it."
-    ],
-    [
-     "FORECAST",
-     "Age of the forecast."
-    ]
-   ]
-  },
-  {
-   "title": "Needs",
-   "items": [
-    [
-     "PC companion",
-     "Samples every 15 minutes of Portland's night from Open-Meteo forecast data; sun and moon are computed on the PC."
-    ]
-   ]
-  }
- ],
- "delta": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap",
-     "Toggles the bank outline: bright dots mark where the shores were yesterday (or FIRST BANKS until a day has passed)."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "Flow word",
-     "BASE FLOW, FRESHET or FLOOD for the current discharge; floods spread across saddles and cut new paths."
-    ],
-    [
-     "Specks",
-     "Water and silt carried down the channels."
-    ],
-    [
-     "BANKS",
-     "The bank outline is off."
-    ]
-   ]
-  },
-  {
-   "title": "Over time",
-   "items": [
-    [
-     "Slow change",
-     "Channels compete for water, scour new paths and build sandbars over days."
-    ],
-    [
-     "Saved",
-     "The land is saved to flash every five minutes."
-    ]
-   ]
-  }
- ],
- "elevators": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap a shaft",
-     "Inspects that car: the bottom line shows its letter and riders out of five."
-    ],
-    [
-     "Tap the same shaft or outside the shafts",
-     "Back to the whole building."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "Top",
-     "The traffic period: MORNING, LUNCH, EVENING, OFFICE HOURS or NIGHT."
-    ],
-    [
-     "QUEUE n",
-     "People waiting on floors, with the longest wait in seconds."
-    ],
-    [
-     "L",
-     "The lobby floor."
-    ]
-   ]
-  },
-  {
-   "title": "Over time",
-   "items": [
-    [
-     "Workday",
-     "Passengers arrive in rushes through an office day; queues grow at busy times."
-    ],
-    [
-     "Saved",
-     "The building is saved every five minutes."
-    ]
-   ]
-  }
- ],
- "arcticice": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap",
-     "Pauses or resumes the replay; HOLD shows when paused."
-    ],
-    [
-     "Swipe left / right",
-     "Step one day forward / back and pause."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "Daily map",
-     "Arctic sea ice for each of the latest thirty days, with the date and extent."
-    ],
-    [
-     "Dashed line",
-     "The 1981-2010 median ice edge for that date."
-    ],
-    [
-     "DAY n/N or HOLD n/N",
-     "Position in the thirty day replay."
-    ]
-   ]
-  },
-  {
-   "title": "Over time",
-   "items": [
-    [
-     "Replay",
-     "Plays a day every second or so, rests longer on the newest day, then loops."
-    ]
-   ]
-  },
-  {
-   "title": "Needs",
-   "items": [
-    [
-     "PC companion",
-     "Downloads NSIDC Sea Ice Index maps; the screen says WAITING FOR NSIDC until they arrive."
-    ]
-   ]
-  }
- ],
- "scanner": [
-  {
-   "title": "Touch",
-   "items": [
-    [
-     "Tap a transmission",
-     "Opens its full transcript; tap to close, and it closes after two minutes."
-    ],
-    [
-     "Swipe left / right",
-     "Filters the list by category, stepping through each one and back to ALL."
-    ],
-    [
-     "Swipe up / down",
-     "Switches between recent transmissions and today's busiest channels."
-    ],
-    [
-     "Tap HOLD",
-     "Presses the scanner's own Hold key; the button then reads SCAN and returns to scanning."
-    ],
-    [
-     "Tap SKIP",
-     "Skips the channel the scanner is stopped on; only shown while it is receiving."
-    ]
-   ]
-  },
-  {
-   "title": "On screen",
-   "items": [
-    [
-     "Big channel line",
-     "The channel the scanner is stopped on, with category colour and icon, group, frequency, talk time, signal bars and audio level."
-    ],
-    [
-     "SCANNING",
-     "Scanner is sweeping; the ten bank squares show which banks are scanned, with the last hit below."
-    ],
-    [
-     "HOLD",
-     "Shown beside the category when the scanner is held on a channel."
-    ],
-    [
-     "NO SCANNER",
-     "The PC cannot reach the scanner; the note gives the reason, NO DATA FROM PC after 30 seconds of silence."
-    ],
-    [
-     "Buttons",
-     "HOLD / SCAN / SKIP appear only when the PC can press keys on the scanner."
-    ],
-    [
-     "Categories",
-     "AIR, MARINE, RAIL, FIRE, EMS, POLICE, MUTUAL AID, WORKS, HAM, FRS and WEATHER, each with its own colour and icon."
-    ],
-    [
-     "Transcript brackets",
-     "Words the model was unsure of are in brackets with a question mark; noise gives no text."
-    ]
-   ]
-  },
-  {
-   "title": "Needs",
-   "items": [
-    [
-     "Scanner on USB",
-     "A Uniden handheld on the PC's USB port; nothing is written to its memory."
-    ],
-    [
-     "Audio",
-     "The scanner's headphone jack on a sound input (first input named Line In) for recordings and local transcripts."
-    ],
-    [
-     "Channel names",
-     "Come from SDR Multitool's plan file; the scanner itself stores none."
-    ],
-    [
-     "Sharing the port",
-     "If SDR Multitool is running with its scanner link on, the PC reads status through it instead (USB or APP in the status)."
-    ]
-   ]
-  }
- ]
+  "perch": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap a bird",
+          "Wakes the screen for 8 seconds; if its session is needs you or unread it is marked seen."
+        ],
+        [
+          "Touch anywhere",
+          "Wakes the screen to normal brightness for 30 seconds."
+        ],
+        [
+          "Tap the sleeping bird",
+          "With no sessions open, one resident bird sleeps; a tap wakes it for a few seconds."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "One bird per session",
+          "Up to five birds on the wire; extra sessions show as +N more."
+        ],
+        [
+          "Bird under-text",
+          "State word and time in that state: working, needs you, seen, unread, done, error, ready, quiet."
+        ],
+        [
+          "Orange bird, needs you",
+          "A session is waiting on you; the bottom line also names the first one (and Codex if it is one)."
+        ],
+        [
+          "Small dot by the name",
+          "Orange is a Claude Code session, white is Codex."
+        ],
+        [
+          "Summary line",
+          "Counts of working, waiting and unread sessions, or bridge offline, waiting for bridge, no agents."
+        ],
+        [
+          "Sky",
+          "Colour follows the hour: night, dawn, day, dusk; stars show at night."
+        ]
+      ]
+    },
+    {
+      "title": "Over time",
+      "items": [
+        [
+          "Brightness",
+          "Full when a session needs you, 0.7 by day, dim at night (very dim when nothing is working)."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC bridge",
+          "Perch's bridge (D:\\Projects\\Simulations\\Perch\\bridge) must be running; the flasher service starts it. It listens for Claude Code (Halo's forwarder) and Codex hook events, and for Runwatch's waiting and unread status."
+        ],
+        [
+          "Without the bridge",
+          "The screen says waiting for bridge, then bridge offline after 90 seconds without a roster."
+        ]
+      ]
+    }
+  ],
+  "desk": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Swipe left / right",
+          "Next / previous page; it wraps around between Main, Services, Week, Agents and Markets."
+        ],
+        [
+          "Tap Focus",
+          "Starts a 25 minute countdown with a progress bar."
+        ],
+        [
+          "Tap +5",
+          "Adds five minutes to the running Focus timer."
+        ],
+        [
+          "Tap Stop",
+          "Cancels the Focus timer."
+        ],
+        [
+          "Tap Time's up",
+          "Dismisses the orange alarm; it stops itself after ten minutes."
+        ],
+        [
+          "Tap Door",
+          "Opens a still from the door camera; tap it to close, otherwise it closes after 60 seconds."
+        ],
+        [
+          "Swipes while a card is open",
+          "Ignored while the camera or the alarm is showing."
+        ],
+        [
+          "Idle",
+          "Any other page returns to Main after three minutes without a touch."
+        ]
+      ]
+    },
+    {
+      "title": "Pages",
+      "items": [
+        [
+          "Main",
+          "Clock, date, weather, next calendar event, today's tasks and upkeep (up to five), agent summary, Focus and Door buttons."
+        ],
+        [
+          "Services",
+          "PC load bars and a status dot per service: green ok, amber warn, red down, grey unknown."
+        ],
+        [
+          "Week",
+          "Seven days of weather with events."
+        ],
+        [
+          "Agents",
+          "Every Claude Code and Codex session with its state."
+        ],
+        [
+          "Markets",
+          "Index and watchlist prices with percent change."
+        ],
+        [
+          "Dots at the bottom",
+          "Show which page you are on."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Task colours",
+          "Done is green, overdue is amber, otherwise grey."
+        ],
+        [
+          "Agent words",
+          "needs you (amber), working (blue), error, done, unread, quiet, ready."
+        ],
+        [
+          "PC companion offline",
+          "Shown when nothing has arrived for five minutes."
+        ]
+      ]
+    },
+    {
+      "title": "Over time",
+      "items": [
+        [
+          "Brightness",
+          "0.6 by day, 0.08 from 10 pm to 7 am, 0.8 for 30 seconds after a touch, brighter when an agent needs you; full while the alarm or camera is up."
+        ],
+        [
+          "Focus timer",
+          "Counts on the device only; it is lost if the device restarts and nothing is sent back to the PC."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC companion",
+          "Sends dashboard data (calendar, tasks, upkeep, weather, markets) and agent sessions; the flasher service starts it."
+        ],
+        [
+          "Door camera",
+          "Needs the home hub (Homebase) reachable from the PC; otherwise the card says why the camera is unavailable."
+        ]
+      ]
+    }
+  ],
+  "ticker": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap anywhere",
+          "Next headline now."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Headline",
+          "One story at a time, changing by itself every 14 seconds."
+        ],
+        [
+          "BREAKING / DEVELOPING",
+          "Red or amber tag above a story; normal stories have no tag and a blue accent."
+        ],
+        [
+          "Counter",
+          "Position of the story, such as 3 / 20."
+        ],
+        [
+          "Crawl along the bottom",
+          "All current headlines scrolling, separated by dots."
+        ],
+        [
+          "Top line",
+          "Where the headlines came from; it reads PC companion is offline after ten minutes with no update."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC companion",
+          "Uses Situation Room (port 4317) when it is running, otherwise the Personal Dashboard's news feeds."
+        ]
+      ]
+    }
+  ],
+  "diorama": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Swipe left",
+          "Next scene; the list wraps around."
+        ],
+        [
+          "Swipe right",
+          "Previous scene."
+        ],
+        [
+          "Swipe up",
+          "Clock band over the bottom of the scene: time, date, sunrise and sunset, plus the next tide on the tide pool."
+        ],
+        [
+          "Swipe down",
+          "Hides the clock band."
+        ],
+        [
+          "Tap",
+          "Interacts with the scene; what it does is listed under Scenes. A tap must stay under about 45 pixels of movement."
+        ],
+        [
+          "Scene name",
+          "Shown across the top for two and a half seconds after a change."
+        ]
+      ]
+    },
+    {
+      "title": "Over time",
+      "items": [
+        [
+          "Remembered",
+          "The scene you were on and whether the clock band was showing survive a restart."
+        ],
+        [
+          "Real clock",
+          "Several scenes follow real time: tide pool and salt marsh follow the Portland tide, the beehive follows the month, and the bakery, airport, construction site and diner follow the hour of day."
+        ],
+        [
+          "Construction",
+          "The site stays where it got to while another scene is on screen."
+        ]
+      ]
+    },
+    {
+      "title": "Scenes",
+      "items": [
+        [
+          "AQUARIUM",
+          "Fish school and wander, bubbles rise, a snail crawls. Tap drops food flakes."
+        ],
+        [
+          "ANT FARM",
+          "Ants dig tunnels over hours and pile dirt on the surface. Tap drops a few crumbs."
+        ],
+        [
+          "MEADOW",
+          "Fireflies blink and slowly fall into sync. Tap flashes; fireflies nearby answer."
+        ],
+        [
+          "TIDEPOOL",
+          "A Maine tide pool on the real Portland tide. Tap casts a shadow: crabs bolt, anemones and hermit crabs hide."
+        ],
+        [
+          "BEEHIVE",
+          "An observation hive: queen, nurses, dancing foragers, honey; winter cluster from the real month. Tap puffs smoke that calms the bees."
+        ],
+        [
+          "STARLINGS",
+          "A murmuration chased by a hawk; at night they roost. Tap sends the hawk diving there, or stirs the roost."
+        ],
+        [
+          "SHEEPDOG",
+          "A collie keeps the flock gathered and beds down with it at night. Tap whistles; a tap right on a sheep whistles longer."
+        ],
+        [
+          "TRAFFIC",
+          "A ring road where phantom jams form by themselves, busier at rush hour. Tap brakes the car nearest."
+        ],
+        [
+          "PENGUINS",
+          "An emperor huddle in a blizzard. Tap sends a gust blowing from there toward the huddle."
+        ],
+        [
+          "INTERSECTION",
+          "Signals, mixed traffic and crowds on the crosswalks. Tap presses the crossing button for a longer walk."
+        ],
+        [
+          "SPIDER",
+          "An orb weaver builds, mends and rebuilds her web and catches insects. Tap flicks the web, breaking a strand there or shaking a caught bug free."
+        ],
+        [
+          "LEAFCUTTERS",
+          "Scent trails to plants, leaves carried to the fungus garden. Tap above the floor drops leaves."
+        ],
+        [
+          "SANDPILE",
+          "Coloured sand poured into a glass, avalanches of every size. Tap drops a handful at that column."
+        ],
+        [
+          "BEAVER DAM",
+          "Beavers fell trees and build the dam where it leaks; the pond floods the valley. Tap drops a log there."
+        ],
+        [
+          "BACTERIA",
+          "Four colony habits race for food on agar, mutants resist. Tap on the dish drops antibiotic."
+        ],
+        [
+          "SKI SLOPE",
+          "A lift, a queue, skiers carving moguls, a groomer at night. Tap a skier to make them fall, or tap the run to drop one who falls."
+        ],
+        [
+          "TUGBOATS",
+          "Ships come in, tugs push them to the berths, cranes work them. Tap the nearest ship to sound its horn and send free tugs to it."
+        ],
+        [
+          "PORCH LIGHT",
+          "Moths and beetles circle the lamp, geckos and a spider eat them, a bat swoops. Tap the lamp to switch it off for a moment; tap elsewhere to scare bugs near it."
+        ],
+        [
+          "CLOUD CHAMBER",
+          "Alpha, electron and muon tracks, V decays and showers in vapour. Tap inside the chamber places a source."
+        ],
+        [
+          "SNAIL WALL",
+          "Snails graze a garden wall when wet and hide when dry; a thrush hunts them. Tap makes a rain shower there and wakes hiding snails."
+        ],
+        [
+          "BALLOONS",
+          "Hot-air balloons lay out, inflate, launch at dawn and dusk and drift on layered winds. Tap fires the burner of the nearest balloon that is up or inflating."
+        ],
+        [
+          "DANDELIONS",
+          "Flowers open by day, go to seed, and the wind carries seeds to sprout. Tap blows the seeds off a seed head close to the tap."
+        ],
+        [
+          "FIREWORKS",
+          "Shows in waves over a lake with nine shell kinds, reflections and smoke. Tap bursts a shell there."
+        ],
+        [
+          "SALT MARSH",
+          "The real Portland tide floods creeks and grass; crabs, snails, fish, herons and ducks. Tap sends a heron flying to that spot."
+        ],
+        [
+          "BAKERY",
+          "A two-storey cutaway: bakers and ovens upstairs, shelves, tills and customers downstairs; night crew, early van and a shop that opens around 6:30. Tap brings a tray out of the oven now and keeps the kitchen busy for a while."
+        ],
+        [
+          "AIRPORT",
+          "An apron from above with four gates; planes land, are serviced and push back; morning and evening banks follow the real clock. Tap gives the nearest parked plane its pushback now."
+        ],
+        [
+          "CONSTRUCTION",
+          "A building lot from the side: excavator, trucks, tower crane, crews, floors going up, then demolition and a new building. Tap makes the crane lift the next load now."
+        ],
+        [
+          "DINER",
+          "An all-night diner cutaway with booths, counter, kitchen and servers; rushes by the real clock. Tap sends a new party in the door."
+        ]
+      ]
+    }
+  ],
+  "aquarium": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap",
+          "Drops a few food flakes at that spot."
+        ],
+        [
+          "Hold a fish",
+          "Shows its name, generation, colour, tail, pattern, sex and age (or fry, or gravid) for six seconds."
+        ],
+        [
+          "Swipe up",
+          "Bottom line changes to FISH, FRY and GEN counts."
+        ],
+        [
+          "Swipe down",
+          "Back to just GEN on the gravel."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "GEN n",
+          "Highest generation reached in the tank."
+        ],
+        [
+          "GRAVID",
+          "A female carrying young."
+        ],
+        [
+          "FRY",
+          "A young fish that has not grown up yet."
+        ]
+      ]
+    },
+    {
+      "title": "Over time",
+      "items": [
+        [
+          "Growing up",
+          "Fry become adults after 12 hours; pregnancy lasts about 4 hours; fish live roughly 4 to 7 days."
+        ],
+        [
+          "Genes",
+          "Fry take one gene of each pair from each parent, with rare mutation, so colours, tails and patterns pass down."
+        ],
+        [
+          "Feeding",
+          "An auto feeder drops flakes at 8:30, 13:00 and 18:00; hungry fish stop courting and starving fish age faster."
+        ],
+        [
+          "Replacements",
+          "If one sex dies out, a new wild fish arrives after about 20 minutes."
+        ],
+        [
+          "Saved",
+          "The whole tank is saved to flash every few minutes and survives power off."
+        ]
+      ]
+    }
+  ],
+  "ecosystem": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap",
+          "A flash of extra light for four seconds; resting shrimp wake up."
+        ],
+        [
+          "Hold",
+          "Shakes the jar and stirs up the detritus."
+        ],
+        [
+          "Swipe up",
+          "Shows SHRIMP, SNAILS and DAY counts."
+        ],
+        [
+          "Swipe down",
+          "Hides the stats line."
+        ]
+      ]
+    },
+    {
+      "title": "Over time",
+      "items": [
+        [
+          "Daylight",
+          "Algae grows with the real clock's daylight; shrimp graze it and breed when well fed."
+        ],
+        [
+          "Too much of anything",
+          "Too many nutrients or too much algae turn the water green, which can suffocate shrimp at night; too many shrimp strip the algae and starve."
+        ],
+        [
+          "Life spans",
+          "Shrimp and snails take about three days to become adults; berried shrimp carry eggs about 30 hours."
+        ],
+        [
+          "Saved",
+          "Populations and the day count are saved to flash."
+        ]
+      ]
+    }
+  ],
+  "hatchling": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap the pet",
+          "Plays with it and raises its mood, with a limited amount of petting per stretch; a shy pet hides after several quick taps."
+        ],
+        [
+          "Tap the egg",
+          "Warms it and makes it wobble."
+        ],
+        [
+          "Tap the floor",
+          "The pet looks toward that spot."
+        ],
+        [
+          "Hold the pet",
+          "Shows its stage, form, quirk and day number for six seconds."
+        ],
+        [
+          "Bottom row, first icon",
+          "Feed; when the pet is sick it gives medicine instead. It refuses when full."
+        ],
+        [
+          "Bottom row, second icon",
+          "Clean: wipes it and clears messes."
+        ],
+        [
+          "Bottom row, third icon",
+          "Light: turns the lights on or off; it works for eggs and sleepers too."
+        ],
+        [
+          "Bottom row, fourth icon",
+          "Play; it refuses when sick or tired."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Status word",
+          "HAPPY, CONTENT, HUNGRY, MESSY, TIRED, GRUMPY, RESTLESS, SICK, ASLEEP or NAP; red words need care."
+        ],
+        [
+          "Notes",
+          "HATCHED, GREW, CURED, the adult form name, RAN AWAY or MOVED OUT appear for a while after the event."
+        ],
+        [
+          "Portraits on the wall",
+          "Past pets."
+        ]
+      ]
+    },
+    {
+      "title": "Over time",
+      "items": [
+        [
+          "Growing",
+          "Egg hatches in about 15 minutes; baby, kid on day 1, adult on day 3; the adult form depends on how well it was cared for."
+        ],
+        [
+          "Needs",
+          "Food, mood, energy and cleanliness drift with the real clock, also while the screen is off (catch-up is capped at 12 hours)."
+        ],
+        [
+          "Sleep and mess",
+          "It sleeps at night and makes messes."
+        ],
+        [
+          "Neglect",
+          "Two serious problems for about 24 hours and it runs away and leaves a new egg."
+        ],
+        [
+          "Moving out",
+          "An adult moves out after two weeks and leaves an egg."
+        ],
+        [
+          "Saved",
+          "Everything survives restarts."
+        ]
+      ]
+    }
+  ],
+  "village": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap a villager (or the cat)",
+          "Shows their name and what they are doing for five seconds."
+        ],
+        [
+          "Tap a house",
+          "Shows who is inside, or EMPTY."
+        ],
+        [
+          "Tap elsewhere",
+          "Clears the label."
+        ],
+        [
+          "Swipe up",
+          "Opens the village log of feuds, weddings, arrivals and so on; it closes by itself after 12 seconds."
+        ],
+        [
+          "Swipe left / right in the log",
+          "Older / newer entries; each swipe restarts the 12 second timer."
+        ],
+        [
+          "Swipe down",
+          "Closes the log."
+        ]
+      ]
+    },
+    {
+      "title": "Over time",
+      "items": [
+        [
+          "Daily life",
+          "Villagers wake, work, eat, wander, chat and sleep by the real clock; the innkeeper lights the lamps at dusk."
+        ],
+        [
+          "Saturdays",
+          "A festival on the green."
+        ],
+        [
+          "Events over days",
+          "Feuds, a lost cat, newcomers, engagements and weddings happen and are kept in flash with the relationships."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC companion",
+          "Sends real Portland, Maine weather every 10 minutes; without it, or after 3 hours with nothing, the sky stays clear."
+        ]
+      ]
+    }
+  ],
+  "lighthouse": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap a ship",
+          "Shows its name and type, with speed in knots when it is moving."
+        ],
+        [
+          "Tap the keeper",
+          "Shows what he is doing."
+        ],
+        [
+          "Tap the house or tower",
+          "Shows what the keeper is doing if he is inside, otherwise the building name and LAMP LIT."
+        ],
+        [
+          "Tap the sky",
+          "Shows temperature, wind direction and speed, and the sky word."
+        ],
+        [
+          "Tap the water",
+          "Shows how many ships are in Casco Bay."
+        ],
+        [
+          "Swipe up",
+          "Opens the log book; tap, hold or swipe down closes it, and it closes by itself after 30 seconds."
+        ]
+      ]
+    },
+    {
+      "title": "Over time",
+      "items": [
+        [
+          "The keeper's day",
+          "Lights the lamp at sunset, keeps watch and logs the weather at night, runs the fog horn in fog, puts the lamp out after dawn, sleeps, then paints, fishes and has coffee on the bench in the afternoon."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC companion",
+          "Sends Portland weather, sunrise and sunset, and the ships really in Casco Bay from aisstream.io, using the key Situation Room already has."
+        ],
+        [
+          "Without it",
+          "Weather stays calm and two lobster boats work the water."
+        ]
+      ]
+    }
+  ],
+  "feeder": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap a bird",
+          "Shows its name and how many of that species came today."
+        ],
+        [
+          "Tap the squirrel",
+          "Names it and shoos it off."
+        ],
+        [
+          "Tap the perched hawk",
+          "Names it."
+        ],
+        [
+          "Tap anywhere else",
+          "Refills the feeder."
+        ],
+        [
+          "Swipe up",
+          "Opens today's tally; tap, hold or swipe down closes it, and it closes after 30 seconds."
+        ]
+      ]
+    },
+    {
+      "title": "Over time",
+      "items": [
+        [
+          "Visitors",
+          "Species are chosen by how often they were really seen near Portland in the last 30 days; without the PC a built-in list by month is used."
+        ],
+        [
+          "Behaviour",
+          "Birds wait on the birch, take the ports, tray and suet, squabble (jays and cardinals push small birds off), and ground birds pick up spills; a squirrel raids now and then and a hawk sometimes clears the yard."
+        ],
+        [
+          "Sky",
+          "Light, rain and snow follow the real clock and Portland's weather."
+        ],
+        [
+          "Saved",
+          "The tally and the seed level survive reboots."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC companion",
+          "Sends iNaturalist bird sightings hourly and Open-Meteo weather every 10 minutes."
+        ]
+      ]
+    }
+  ],
+  "crab": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap the food dish, or first icon",
+          "Feeds the crab."
+        ],
+        [
+          "Tap the water on the left, or second icon",
+          "Mists the tank to raise humidity."
+        ],
+        [
+          "Tap the shell mat, or third icon",
+          "Puts a new shell out on the mat."
+        ],
+        [
+          "Fourth icon",
+          "Gives it a toy to climb and dig."
+        ],
+        [
+          "Tap the crab",
+          "Startles it."
+        ],
+        [
+          "Hold the crab",
+          "Shows its name, day count and shells owned for six seconds."
+        ],
+        [
+          "Swipe up",
+          "Shell collection; tap or swipe to close, otherwise it closes after 25 seconds."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Four meters at the top",
+          "Food, humidity, fun and shell fit."
+        ],
+        [
+          "Status word",
+          "HUNGRY, DRY, BORED, CRAMPED, SOFT SHELL, SHOPPING, MOLTING, SULKING, DECORATING, NEW SHELL, UPGRADE, NEW SKIN, ASLEEP, HAPPY or CONTENT."
+        ],
+        [
+          "CRAMPED",
+          "It outgrew its shell; put out another one."
+        ]
+      ]
+    },
+    {
+      "title": "Over time",
+      "items": [
+        [
+          "Needs",
+          "Food, humidity and fun drift with the real clock, also while the screen is off (catch-up capped at 12 hours)."
+        ],
+        [
+          "Molting",
+          "Every few days it buries itself for hours, comes out bigger and pale with a soft shell, and is too big for its shell."
+        ],
+        [
+          "Shopping",
+          "A cramped crab inspects the mat shells and tries them on; it keeps the best or sulks and decorates its old shell. It has a favourite colour and shape and one it hates."
+        ]
+      ]
+    }
+  ],
+  "dragon": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap the floor or air",
+          "Drops a trinket there; the dragon carries it to its pile."
+        ],
+        [
+          "Tap the dragon",
+          "Praises it."
+        ],
+        [
+          "Tap the candle on the left",
+          "Lights a new candle."
+        ],
+        [
+          "Hold the dragon",
+          "Shows its details for six seconds."
+        ],
+        [
+          "Swipe up on the pile",
+          "Steals one trinket."
+        ],
+        [
+          "Bottom row, left",
+          "Drops food."
+        ],
+        [
+          "Bottom row, middle",
+          "New candle."
+        ],
+        [
+          "Bottom row, right",
+          "Drops a random trinket."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Meters at the top",
+          "Food, warmth (flame) and praise (heart)."
+        ],
+        [
+          "Status word",
+          "HUNGRY, CHILLY, MOPEY, GRUMPY, ASLEEP, NAP, COUNTING, OUT, PROUD, CONTENT; also HATCHED, ROBBED, CANDLE LIT, PILE FULL, SOOTY or a trinket name plus BACK."
+        ],
+        [
+          "ROBBED",
+          "You stole a trinket; the dragon sulks and fetches it back some hours later."
+        ]
+      ]
+    },
+    {
+      "title": "Over time",
+      "items": [
+        [
+          "Growth",
+          "Egg hatches in about 20 minutes; whelp at day 3, drake at day 8, adult at day 21 curled around the whole den."
+        ],
+        [
+          "Needs",
+          "Food, warmth and praise drift with the real clock, also while the screen is off (catch-up capped at 12 hours)."
+        ],
+        [
+          "Hoard",
+          "It rearranges and counts the pile every night and sleeps on it; it naps by the candle when cold."
+        ],
+        [
+          "Fire",
+          "It sneezes smoke or flame now and then, which can singe the wall or a trinket or relight the candle."
+        ]
+      ]
+    }
+  ],
+  "roommate": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap the roommate",
+          "They wave and a heart floats up; a sleeping roommate only gets a small mark."
+        ],
+        [
+          "Tap the window",
+          "Opens or closes the blinds for three hours."
+        ],
+        [
+          "Tap a plant",
+          "Waters it."
+        ],
+        [
+          "Tap the fridge",
+          "Shows the latest sticky note for nine seconds; tap again for older ones."
+        ],
+        [
+          "Hold the roommate",
+          "Shows name, mood and what they are doing for six seconds."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Activity",
+          "SLEEPING, COFFEE, WORKING, COOKING, EATING, GUITAR, READING, WATERING, OUT, FRIEND OVER, DANCING, ICE CREAM and more."
+        ],
+        [
+          "Weather outside",
+          "Invented but plausible for the month; it is not real weather."
+        ]
+      ]
+    },
+    {
+      "title": "Over time",
+      "items": [
+        [
+          "Schedule",
+          "Each day's plan comes from the date: wake, coffee, work, cook, eat, hobbies, errands; weekends are lazy and a friend visits some Saturdays."
+        ],
+        [
+          "Mood days",
+          "Some days are bad (rain cloud, ice cream on the couch), some great (dancing)."
+        ],
+        [
+          "Notes",
+          "Sticky notes appear on the fridge, such as OUT OF MILK or PLANT LOOKS SAD."
+        ],
+        [
+          "Plants and milk",
+          "Plants dry out with real time; milk runs out and gets bought."
+        ],
+        [
+          "Downtime",
+          "Catch-up after being off is capped."
+        ]
+      ]
+    }
+  ],
+  "chess": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap the board",
+          "Next channel, in the order Top rated, Bullet, Blitz, Rapid, Classical, Chess960, Bot, Classics; the screen says Switching... until the new game arrives."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Heading",
+          "Current channel and its source."
+        ],
+        [
+          "Both players",
+          "Names, titles and ratings (or the year for classic games), clocks, and material."
+        ],
+        [
+          "Highlighted squares",
+          "The last move; a king in check is marked."
+        ],
+        [
+          "Board flipped",
+          "Black is at the bottom when the game's orientation says so."
+        ],
+        [
+          "Result banner",
+          "Shows the score and reason when the game ends."
+        ]
+      ]
+    },
+    {
+      "title": "Over time",
+      "items": [
+        [
+          "Between games or offline",
+          "Replays historical classic games; the Classics channel always does."
+        ],
+        [
+          "PC companion offline",
+          "Shows PC companion is offline after three minutes without an update and stops the clocks."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC companion",
+          "Reads Lichess TV (public, no account) and follows the channel you choose on the screen."
+        ]
+      ]
+    }
+  ],
+  "nowplaying": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap the album art",
+          "Saves the current track to your Spotify library; a heart shows on the art, outline while pending and filled once saved. Nothing happens if it is already saved or nothing is playing."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Spinning record",
+          "Turns while playing; the album art sits on it and the label colour comes from the cover."
+        ],
+        [
+          "Progress bar",
+          "Position in the track."
+        ],
+        [
+          "Next up and device",
+          "The next track and the Spotify device playing it."
+        ],
+        [
+          "Idle / paused",
+          "The screen says so when nothing is playing."
+        ],
+        [
+          "Spotify not set up",
+          "Shown until the one-time login is done."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "One-time setup",
+          "Make a Spotify developer app, then run `uv run python -m sensecap.nowplaying --login` from the companion folder and enter its Client ID."
+        ],
+        [
+          "PC companion",
+          "Polls Spotify; saving a track is its only write."
+        ],
+        [
+          "Offline",
+          "The note says PC companion is offline after two minutes without an update."
+        ]
+      ]
+    }
+  ],
+  "planes": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap an aircraft",
+          "Opens its card with type, route and altitude."
+        ],
+        [
+          "Tap a row in the bottom list",
+          "Opens that aircraft's card."
+        ],
+        [
+          "Tap the card",
+          "Closes it; it also closes after 90 seconds."
+        ],
+        [
+          "Swipe left / right on a card",
+          "Next / previous aircraft."
+        ],
+        [
+          "Tap the range, top right",
+          "Cycles 10, 25 and 50 nautical miles."
+        ],
+        [
+          "Swipe up / down",
+          "Zooms out to a larger range or in to a smaller one."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Green plane",
+          "Arriving."
+        ],
+        [
+          "Amber plane",
+          "Departing."
+        ],
+        [
+          "Grey plane",
+          "On the ground (GND)."
+        ],
+        [
+          "Pink plane",
+          "Something interesting."
+        ],
+        [
+          "Blinking red plane",
+          "Emergency squawk."
+        ],
+        [
+          "Arrow in the list",
+          "Climbing or descending faster than 300 ft/min."
+        ],
+        [
+          "SDR / NET / SDR+NET",
+          "Where positions come from: your own receiver (green), the internet feed (blue) or both."
+        ],
+        [
+          "NO DATA",
+          "No update for 90 seconds; the planes are dropped after five minutes."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC companion",
+          "Uses SDR Multitool's plane service when it runs, plus adsb.fi over the internet; route and aircraft details come from lookups cached on the PC."
+        ]
+      ]
+    }
+  ],
+  "buoys": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap or swipe left",
+          "Next station; the sea re-tunes to its readings."
+        ],
+        [
+          "Swipe right",
+          "Previous station."
+        ],
+        [
+          "Swipe up",
+          "Map of the Gulf of Maine with every station's wave height and wind."
+        ],
+        [
+          "Tap a station on the map",
+          "Picks it and returns to the sea view."
+        ],
+        [
+          "Swipe down",
+          "Closes the map."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Bottom strip",
+          "Station name, waves, wind, pressure trend, sea and air temperature, visibility and the age of the reading."
+        ],
+        [
+          "The view",
+          "A still camera 9 m above the water looking south; swell, whitecaps, fog, rain or snow, sky and light follow the live readings and the real sun and moon."
+        ],
+        [
+          "Wildlife",
+          "Eiders raft on calm water and leave when it blows; gulls perch on the buoy in calm weather and go when it is rough."
+        ],
+        [
+          "NO DATA",
+          "The PC has stopped sending readings."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC companion",
+          "Fetches NDBC buoy readings every 10 minutes and Open-Meteo weather; no keys."
+        ]
+      ]
+    }
+  ],
+  "quakes": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap a quake",
+          "Opens a card with magnitude, depth, time, felt reports, alert level, tsunami flag and position; tap the card to close it, and it closes after two minutes."
+        ],
+        [
+          "Tap a row in the list",
+          "Opens that quake's card."
+        ],
+        [
+          "Swipe left / right on a card",
+          "Next quake by size, biggest first."
+        ],
+        [
+          "Swipe left / right or up / down with no card",
+          "Cycles 24 hours, 7 days M2.5+ and significant (30 days)."
+        ],
+        [
+          "Hold a quake",
+          "Replays its seismic waves across the globe."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Ring colour",
+          "Shallow is red, intermediate amber, deep blue; size is magnitude and it fades with age."
+        ],
+        [
+          "White ring",
+          "A New England quake; it is listed first."
+        ],
+        [
+          "Waves",
+          "A new M5+ cuts the globe to it and sends P, S and surface waves around at their real relative speeds, 40 times faster."
+        ],
+        [
+          "Bottom list",
+          "The New England quake if any, the biggest, the latest and the next biggest."
+        ],
+        [
+          "Globe",
+          "Turns slowly with real day and night and faint plate boundaries; it stops while a card is open."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC companion",
+          "Reads USGS earthquake feeds (no key); the last good lists are cached on the PC."
+        ]
+      ]
+    }
+  ],
+  "harbor": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap a blip",
+          "Opens its card with name, type, speed and destination."
+        ],
+        [
+          "Tap a row in the bottom list",
+          "Opens that ship's card."
+        ],
+        [
+          "Tap the card",
+          "Closes it; it also closes after 90 seconds."
+        ],
+        [
+          "Swipe left / right on a card",
+          "Next / previous ship."
+        ],
+        [
+          "Tap the range, top right",
+          "Cycles 2, 5 and 12 nautical miles."
+        ],
+        [
+          "Swipe with no card",
+          "Up or left for a larger range, down or right for a smaller one."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Sweep line",
+          "Turns every four seconds; land and ships light up as it passes and fade."
+        ],
+        [
+          "Amber diamond with a ring",
+          "A Casco Bay Lines ferry."
+        ],
+        [
+          "Blip shapes by type",
+          "Ferry, passenger, tanker, cargo, tug, fishing, sailing, pleasure and special; each has a six-minute course vector and trail."
+        ],
+        [
+          "Bottom corners",
+          "Next scheduled ferry from Portland and the last ferry movement seen."
+        ],
+        [
+          "NO AIS KEY / NO DATA",
+          "The PC has no aisstream key, or nothing has arrived for 90 seconds."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "aisstream.io key",
+          "The PC companion uses the key Situation Room already has; ferry times come from the Casco Bay Lines timetable."
+        ]
+      ]
+    }
+  ],
+  "downeaster": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap a train",
+          "Opens its card with delay and next stop."
+        ],
+        [
+          "Tap a row in the bottom list",
+          "Opens that train's card."
+        ],
+        [
+          "Swipe left / right on a card",
+          "Next train."
+        ],
+        [
+          "Tap a station",
+          "Shows its next two trains each way."
+        ],
+        [
+          "Tap the card",
+          "Closes it; it also closes after 90 seconds."
+        ],
+        [
+          "Tap the view name, top right",
+          "Switches between the map and the Portland board."
+        ],
+        [
+          "Swipe",
+          "Switches between the map and the board when no train card is open."
+        ]
+      ]
+    },
+    {
+      "title": "Pages",
+      "items": [
+        [
+          "Map",
+          "Brunswick to Boston North Station with the track, twelve stations and moving trains."
+        ],
+        [
+          "Board",
+          "Portland departures, both directions; the board is read-only."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Train colour",
+          "Follows lateness; the label shows train number, minutes late and speed."
+        ],
+        [
+          "Dim Old Orchard Beach",
+          "Seasonal; dims when no train calls there today."
+        ],
+        [
+          "Bottom strip",
+          "Running trains, then the next ones to leave."
+        ],
+        [
+          "RUN / STOP / PRE",
+          "Moving, at a station, not left yet."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC companion",
+          "Polls the free Amtraker feed once a minute and uses Amtrak's published timetable."
+        ]
+      ]
+    }
+  ],
+  "iss": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap the ISS",
+          "Opens a card with sunlit or in shadow, altitude, speed, crew and position; tap to close, and it closes after a minute."
+        ],
+        [
+          "Tap the pass line",
+          "Previews the next pass on the sky view."
+        ],
+        [
+          "Tap a satellite row",
+          "Shows that satellite's pass on the sky view."
+        ],
+        [
+          "Tap the bottom panel in sky view",
+          "Goes back from a satellite to the ISS."
+        ],
+        [
+          "Swipe left / right, or tap the view name",
+          "Switches between World and Sky."
+        ]
+      ]
+    },
+    {
+      "title": "Pages",
+      "items": [
+        [
+          "World",
+          "Equirectangular map with day and night, the ISS and its footprint, ground track one orbit back (dim) and one ahead, and Portland's visibility circle."
+        ],
+        [
+          "Sky",
+          "Looking up from Portland with north at the top: horizon, 30 and 60 degree rings and the pass path with minute ticks; bright where the ISS is sunlit against a dark sky, dim in Earth's shadow."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Below the map",
+          "Countdown to the next visible pass, then bright satellites and Starlink trains passing over in the next hours."
+        ],
+        [
+          "OLD TLE / NO DATA",
+          "The orbit data on the PC is stale, or nothing arrived for two minutes."
+        ]
+      ]
+    },
+    {
+      "title": "Over time",
+      "items": [
+        [
+          "Auto sky view",
+          "From a minute before a visible pass until shortly after it, the screen switches to Sky by itself and back afterwards, unless you changed views."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC companion",
+          "Computes orbits from CelesTrak data (no key), fetched every 8 hours and cached."
+        ]
+      ]
+    }
+  ],
+  "sonde": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap the balloon",
+          "Opens a card with ascending or descending, altitude, climb rate, temperature, humidity, wind and landing; tap to close, and it closes after a minute."
+        ],
+        [
+          "Tap the profile chart",
+          "Opens the card there too."
+        ],
+        [
+          "Swipe left / right, or tap the view name",
+          "Switches between Map and Profile."
+        ]
+      ]
+    },
+    {
+      "title": "Pages",
+      "items": [
+        [
+          "Map",
+          "Southern Maine and New England with range rings, the flight path coloured by altitude, the burst point, the parachute after burst and the predicted path and landing."
+        ],
+        [
+          "Profile",
+          "Altitude against time since launch beside the temperature sounding of the ascent, with the tropopause marked."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Bottom strip",
+          "Altitude, rate, temperature, humidity, wind and landing; between flights it shows the countdown to the next launch and a summary of the last flight."
+        ],
+        [
+          "Path thickness",
+          "Thick going up, thin coming down."
+        ],
+        [
+          "LIVE / LAST / WAITING / NO DATA",
+          "A flight in progress, the last flight kept, waiting for one, or no data."
+        ]
+      ]
+    },
+    {
+      "title": "Over time",
+      "items": [
+        [
+          "Launches",
+          "Gray, Maine launches about 11:00 and 23:00 UTC; the last flight's track stays on the map between flights."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC companion",
+          "Reads SondeHub (no key); an own receiver can be added on the PC side."
+        ]
+      ]
+    }
+  ],
+  "radar": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap",
+          "Switches between the 60 mile and 250 mile views."
+        ],
+        [
+          "Swipe left / right",
+          "Pauses and steps one frame: left is newer, right is older."
+        ],
+        [
+          "Swipe up / down",
+          "Plays again; a pause also ends by itself after two minutes."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Echo colours",
+          "Rain is green to red, snow blues to white, hail violet; brighter means heavier."
+        ],
+        [
+          "Top line",
+          "Time of the frame shown, PAUSED, and the view width."
+        ],
+        [
+          "Bottom strip",
+          "Frame bar, a plain summary for Portland such as RAIN 12 MI NW, MOVING E, and speed and timing."
+        ],
+        [
+          "Portland",
+          "Ringed in white on the map."
+        ]
+      ]
+    },
+    {
+      "title": "Over time",
+      "items": [
+        [
+          "Loop",
+          "Plays the last hour on repeat and holds the newest frame a little longer."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC companion",
+          "Fetches NEXRAD reflectivity and precipitation type (no keys) and caches the frames."
+        ]
+      ]
+    }
+  ],
+  "lightning": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap anywhere",
+          "Cycles the range 50, 150 and 400 miles."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Strike colours",
+          "A new strike flashes white with a widening ring, then fades yellow, orange, red and plum over the hour."
+        ],
+        [
+          "Amber ring",
+          "30 miles, about as far as thunder carries."
+        ],
+        [
+          "Thunder countdown",
+          "When a strike is inside 30 miles, the bottom strip counts down to its thunder."
+        ],
+        [
+          "NO STRIKES WITHIN 300 MI",
+          "Quiet; it shows the time and place of the last one."
+        ],
+        [
+          "Sparkline",
+          "Strikes per minute."
+        ],
+        [
+          "GLM / NO DATA",
+          "Source is the GOES-19 lightning mapper, or no data for three minutes."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC companion",
+          "Reads the public GOES-19 lightning data (no key) and keeps an hour of it cached."
+        ]
+      ]
+    }
+  ],
+  "adventure": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap in a fight",
+          "Drops a potion on the most hurt hero, healing 40 percent; the flask in the top strip is lit when it is ready again (2 minute cooldown)."
+        ],
+        [
+          "Tap an open panel",
+          "Closes it."
+        ],
+        [
+          "Swipe up",
+          "Journal, newest entries first; swipe left for older pages, right for newer."
+        ],
+        [
+          "Swipe down",
+          "Party sheet; swipe left or right switches between the party and the fallen; swipe down again closes."
+        ],
+        [
+          "Panels",
+          "Close by themselves after 45 seconds."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Top strip",
+          "Floor, gold, potion count, the helping flask, then four hero health bars in class colours."
+        ],
+        [
+          "Bar colours",
+          "Green is healthy, red under 30 percent, dark red is down, grey has fled."
+        ],
+        [
+          "Cairn and graveyard",
+          "Fallen heroes stay dead; a stone goes in the town graveyard and a recruit joins from town."
+        ]
+      ]
+    },
+    {
+      "title": "Over time",
+      "items": [
+        [
+          "Real time",
+          "The party fights, loots and walks on, shops in town and goes deeper; every fifth floor ends in a boss."
+        ],
+        [
+          "Camps",
+          "They camp at night, 22:00 to 07:00 by the real clock."
+        ],
+        [
+          "Temperaments",
+          "A coward sometimes flees, a greedy one pockets loot, rivals argue and friends look out for each other."
+        ],
+        [
+          "Saved",
+          "Party, floor, gold, journal tail and graveyard are saved to flash, at most every five minutes."
+        ]
+      ]
+    }
+  ],
+  "painter": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap",
+          "Shows the time plainly for four seconds."
+        ],
+        [
+          "Swipe left / right",
+          "Repaints this hour in the next style."
+        ],
+        [
+          "Swipe up",
+          "Gallery of the last eight finished hours; tap or swipe down closes it, and it closes after 30 seconds."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Hour",
+          "Worked into the painting as large soft numerals."
+        ],
+        [
+          "Minutes",
+          "Shown by how far along the painting is; it is finished at :56."
+        ],
+        [
+          "Palette and brush",
+          "A small palette and brush move around the canvas while it paints."
+        ]
+      ]
+    },
+    {
+      "title": "Over time",
+      "items": [
+        [
+          "Every hour",
+          "A new canvas in a different style and palette; the finished one goes to the gallery."
+        ],
+        [
+          "Catch-up",
+          "After a restart it repaints up to where the clock says."
+        ],
+        [
+          "Saved",
+          "The gallery survives a reboot."
+        ]
+      ]
+    }
+  ],
+  "mbta": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap a train",
+          "Selects it and shows route, number, destination, stop and how old the position is; tap elsewhere to clear."
+        ],
+        [
+          "Tap the title bar, or swipe left / right",
+          "Switches between the subway map and the commuter rail map."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Dot colours",
+          "Red (Red and Mattapan), orange, blue, green lines and purple for commuter rail."
+        ],
+        [
+          "Grey dot",
+          "Its position is more than 90 seconds old; positions older than ten minutes are dropped."
+        ],
+        [
+          "Bottom line",
+          "Train count and feed age; it turns amber with STALE after 90 seconds, and says POSITIONS EXPIRED after ten minutes."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC companion",
+          "Reads the MBTA V3 API."
+        ]
+      ]
+    }
+  ],
+  "seismograph": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap a row",
+          "Zooms that ten-minute row to full size."
+        ],
+        [
+          "Tap while zoomed",
+          "Back to six rows."
+        ],
+        [
+          "Swipe left / right while zoomed",
+          "Next / previous ten-minute row."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Six rows",
+          "The most recent hour, ten minutes per row, with UTC times at the left; gaps mean missing samples."
+        ],
+        [
+          "+/- counts",
+          "The vertical scale of the zoomed trace."
+        ],
+        [
+          "LAST SAMPLE",
+          "Time of the newest data; the age turns amber after ten minutes."
+        ],
+        [
+          "WAITING FOR STATION",
+          "No data yet."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC companion",
+          "Backfills once from FDSN, then listens to EarthScope SeedLink for the Harvard, MA station (IU.HRV)."
+        ]
+      ]
+    }
+  ],
+  "rankings": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap",
+          "On What the World Reads, steps to the next day now."
+        ],
+        [
+          "Swipe left / right",
+          "Switches between What the World Reads and Hacker News Race."
+        ]
+      ]
+    },
+    {
+      "title": "Pages",
+      "items": [
+        [
+          "What the World Reads",
+          "Replays up to a week of top English Wikipedia articles by daily views, one day at a time, changing every 12 seconds."
+        ],
+        [
+          "Hacker News Race",
+          "Live front page with points and comments; it does not step through days."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Number at the right of a row",
+          "Places gained (+) or lost (-) compared with the previous day or snapshot."
+        ],
+        [
+          "Bars",
+          "Length is relative to the top item on the page."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC companion",
+          "Reads Wikimedia pageview data and the Hacker News API; no keys."
+        ]
+      ]
+    }
+  ],
+  "newwebsites": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "None",
+          "This screen has no touch controls."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "FIRST SEEN IN SAMPLE",
+          "The newest domain names with the UTC time the companion first saw them."
+        ],
+        [
+          "DOMAINS / LAST 24H",
+          "Total names seen in the last day, with counts by suffix below."
+        ],
+        [
+          "LOG SAMPLE",
+          "How long ago the companion last sampled the certificate logs."
+        ]
+      ]
+    },
+    {
+      "title": "Over time",
+      "items": [
+        [
+          "Not registration dates",
+          "A name counts as new when this companion first sees it in the sample, not when it was registered."
+        ],
+        [
+          "Counts build up",
+          "The companion remembers names in a local database, so the 24 hour counts fill in as it keeps running."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC companion",
+          "Samples public certificate transparency logs."
+        ]
+      ]
+    }
+  ],
+  "rivers": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap a river or its name on the map",
+          "Selects that gauge."
+        ],
+        [
+          "Swipe left / right",
+          "Next / previous gauge."
+        ],
+        [
+          "Tap the bottom strip",
+          "Opens the detail page for the selected gauge."
+        ],
+        [
+          "Tap on the detail page",
+          "Back to the map."
+        ]
+      ]
+    },
+    {
+      "title": "Pages",
+      "items": [
+        [
+          "Map",
+          "Seven Maine river gauges; river width and moving marks follow measured discharge. The bottom strip shows flow in CFS, age and a 24 hour trace."
+        ],
+        [
+          "Detail",
+          "Discharge in CFS, gauge height in feet, and the 24 hour discharge chart."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Age text",
+          "Time since the reading; the map strip turns amber when it is over two hours old, and NO DATA shows when missing."
+        ],
+        [
+          "USGS PROVISIONAL",
+          "The data is not yet reviewed."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC companion",
+          "Reads USGS water data for the seven gauges."
+        ]
+      ]
+    }
+  ],
+  "dsn": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap a station row",
+          "Shows that site's next active link now."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Three rows",
+          "Goldstone, Madrid and Canberra; each cycles through its active links every seven seconds."
+        ],
+        [
+          "Link lines",
+          "Spacecraft, then dish, direction (TX or RX) and band, then data rate."
+        ],
+        [
+          "Dish icon",
+          "Tilts to the dish's elevation."
+        ],
+        [
+          "NO ACTIVE LINK / WAITING FOR DATA",
+          "The site is idle, or nothing has arrived yet."
+        ],
+        [
+          "Bottom time",
+          "When NASA observed it, in UTC; STALE after two minutes."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC companion",
+          "Reads NASA's public Deep Space Network feed."
+        ]
+      ]
+    }
+  ],
+  "oceanprofiles": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap or swipe left",
+          "Next float."
+        ],
+        [
+          "Swipe right",
+          "Previous float."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Counter",
+          "Which float, out of how many in the set."
+        ],
+        [
+          "Replay",
+          "The latest dive's temperature profile is drawn from the bottom up as it was measured; the previous dive stays as a second line."
+        ],
+        [
+          "Marker readout",
+          "Depth and temperature at the moving point."
+        ],
+        [
+          "DIVE and PREV",
+          "Cycle number and date of the latest and previous dives."
+        ]
+      ]
+    },
+    {
+      "title": "Over time",
+      "items": [
+        [
+          "Auto advance",
+          "Moves to the next float every 32 seconds."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC companion",
+          "Fetches Argo float profiles for the North Atlantic from the Ifremer public server."
+        ]
+      ]
+    }
+  ],
+  "nightwindow": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "None",
+          "This screen has no touch controls."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Three bars",
+          "Sunlight, forecast cloud cover and Moon altitude across the night, with hour ticks."
+        ],
+        [
+          "CLEAR DARK WINDOW",
+          "The longest remaining clear, dark observing window, with conditions under it."
+        ],
+        [
+          "FORECAST",
+          "Age of the forecast."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC companion",
+          "Samples every 15 minutes of Portland's night from Open-Meteo forecast data; sun and moon are computed on the PC."
+        ]
+      ]
+    }
+  ],
+  "delta": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap",
+          "Toggles the bank outline: bright dots mark where the shores were yesterday (or FIRST BANKS until a day has passed)."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Flow word",
+          "BASE FLOW, FRESHET or FLOOD for the current discharge; floods spread across saddles and cut new paths."
+        ],
+        [
+          "Specks",
+          "Water and silt carried down the channels."
+        ],
+        [
+          "BANKS",
+          "The bank outline is off."
+        ]
+      ]
+    },
+    {
+      "title": "Over time",
+      "items": [
+        [
+          "Slow change",
+          "Channels compete for water, scour new paths and build sandbars over days."
+        ],
+        [
+          "Saved",
+          "The land is saved to flash every five minutes."
+        ]
+      ]
+    }
+  ],
+  "elevators": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap a shaft",
+          "Inspects that car: the bottom line shows its letter and riders out of five."
+        ],
+        [
+          "Tap the same shaft or outside the shafts",
+          "Back to the whole building."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Top",
+          "The traffic period: MORNING, LUNCH, EVENING, OFFICE HOURS or NIGHT."
+        ],
+        [
+          "QUEUE n",
+          "People waiting on floors, with the longest wait in seconds."
+        ],
+        [
+          "L",
+          "The lobby floor."
+        ]
+      ]
+    },
+    {
+      "title": "Over time",
+      "items": [
+        [
+          "Workday",
+          "Passengers arrive in rushes through an office day; queues grow at busy times."
+        ],
+        [
+          "Saved",
+          "The building is saved every five minutes."
+        ]
+      ]
+    }
+  ],
+  "arcticice": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap",
+          "Pauses or resumes the replay; HOLD shows when paused."
+        ],
+        [
+          "Swipe left / right",
+          "Step one day forward / back and pause."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Daily map",
+          "Arctic sea ice for each of the latest thirty days, with the date and extent."
+        ],
+        [
+          "Dashed line",
+          "The 1981-2010 median ice edge for that date."
+        ],
+        [
+          "DAY n/N or HOLD n/N",
+          "Position in the thirty day replay."
+        ]
+      ]
+    },
+    {
+      "title": "Over time",
+      "items": [
+        [
+          "Replay",
+          "Plays a day every second or so, rests longer on the newest day, then loops."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC companion",
+          "Downloads NSIDC Sea Ice Index maps; the screen says WAITING FOR NSIDC until they arrive."
+        ]
+      ]
+    }
+  ],
+  "scanner": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap a transmission",
+          "Opens its full transcript; tap to close, and it closes after two minutes."
+        ],
+        [
+          "Swipe left / right",
+          "Filters the list by category, stepping through each one and back to ALL."
+        ],
+        [
+          "Swipe up / down",
+          "Switches between recent transmissions and today's busiest channels."
+        ],
+        [
+          "Tap HOLD",
+          "Presses the scanner's own Hold key; the button then reads SCAN and returns to scanning."
+        ],
+        [
+          "Tap SKIP",
+          "Skips the channel the scanner is stopped on; only shown while it is receiving."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Big channel line",
+          "The channel the scanner is stopped on, with category colour and icon, group, frequency, talk time, signal bars and audio level."
+        ],
+        [
+          "SCANNING",
+          "Scanner is sweeping; the ten bank squares show which banks are scanned, with the last hit below."
+        ],
+        [
+          "HOLD",
+          "Shown beside the category when the scanner is held on a channel."
+        ],
+        [
+          "NO SCANNER",
+          "The PC cannot reach the scanner; the note gives the reason, NO DATA FROM PC after 30 seconds of silence."
+        ],
+        [
+          "Buttons",
+          "HOLD / SCAN / SKIP appear only when the PC can press keys on the scanner."
+        ],
+        [
+          "Categories",
+          "AIR, MARINE, RAIL, FIRE, EMS, POLICE, MUTUAL AID, WORKS, HAM, FRS and WEATHER, each with its own colour and icon."
+        ],
+        [
+          "Transcript brackets",
+          "Words the model was unsure of are in brackets with a question mark; noise gives no text."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "Scanner on USB",
+          "A Uniden handheld on the PC's USB port; nothing is written to its memory."
+        ],
+        [
+          "Audio",
+          "The scanner's headphone jack on a sound input (first input named Line In) for recordings and local transcripts."
+        ],
+        [
+          "Channel names",
+          "Come from SDR Multitool's plan file; the scanner itself stores none."
+        ],
+        [
+          "Sharing the port",
+          "If SDR Multitool is running with its scanner link on, the PC reads status through it instead (USB or APP in the status)."
+        ]
+      ]
+    }
+  ],
+  "wind": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap anywhere",
+          "Next view: 150 miles, Northeast, North Atlantic."
+        ],
+        [
+          "Swipe left",
+          "Later forecast step: now, +3, +6, +12, +24 hours."
+        ],
+        [
+          "Swipe right",
+          "Earlier forecast step."
+        ],
+        [
+          "Swipe up or down",
+          "Back to now. It also returns by itself after 3 minutes."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Streams",
+          "Each particle rides the real wind; colour is speed, see the legend."
+        ],
+        [
+          "Bottom lines",
+          "Wind and gusts at Portland, and the strongest wind in view."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Fetches the wind field from Open-Meteo every 3 hours."
+        ]
+      ]
+    }
+  ],
+  "migration": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap anywhere",
+          "Next view: Cumberland County, Maine, Northeast."
+        ],
+        [
+          "Swipe left / right",
+          "Next / previous season line."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "NEXRAD EST",
+          "Bird counts are a rough estimate from weather radar, not an official count."
+        ],
+        [
+          "Curve",
+          "Tonight from sunset to sunrise, with a mark for now."
+        ],
+        [
+          "REPLAY",
+          "Daytime or off-season: the last big night, shown dim with its date."
+        ],
+        [
+          "PRECIP ON RADAR",
+          "Rain or snow is over the radar, so birds can't be counted."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Reads radar every few minutes; counts only at night."
+        ]
+      ]
+    }
+  ],
+  "mountains": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Swipe left / right",
+          "Next / previous page: Sunday River, Sugarloaf, Saddleback, compare."
+        ],
+        [
+          "Tap a lift or trail",
+          "Lights it white and shows its name, difficulty and status for 12 seconds."
+        ],
+        [
+          "Tap the panel",
+          "Clears the selection."
+        ],
+        [
+          "Tap a mountain on the compare page",
+          "Opens that mountain's page."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Lit / dim / amber",
+          "Open / closed / on hold or scheduled."
+        ],
+        [
+          "NO STATUS",
+          "The trail couldn't be matched to the mountain's report."
+        ],
+        [
+          "Falling snow",
+          "It is really snowing at that summit."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Reads each mountain's own report every 15 minutes."
+        ]
+      ]
+    }
+  ]
 }

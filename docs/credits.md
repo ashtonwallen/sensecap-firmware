@@ -31,6 +31,10 @@
 - Night Window uses hourly [Open-Meteo forecast data](https://open-meteo.com/en/docs) and locally calculated solar and lunar positions.
 - Arctic Ice uses the [NSIDC Sea Ice Index, version 4](https://nsidc.org/data/seaice_index), including its daily Northern Hemisphere extent and 1981–2010 median edges.
 
+- Wind: Open-Meteo (CC BY 4.0).
+- Migration: Iowa Environmental Mesonet NEXRAD, NOAA/NWS NCEP radar services. County boundaries: US Census.
+- Mountains: trail maps © OpenStreetMap contributors (ODbL); Sunday River, Sugarloaf and Saddleback mountain reports; Open-Meteo.
+
 ## Software
 
 ESPHome, LVGL, aioesphomeapi, python-chess. Fonts: Space Grotesk, Inter, Material Design Icons.

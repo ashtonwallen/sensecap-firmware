@@ -1,0 +1,41 @@
+# Wind: the real 10 m wind over New England and the North Atlantic as flowing particle streams coloured by speed.
+# Tap for the next view (150 mi, Northeast, North Atlantic); swipe left/right to step the forecast
+# (now, +3, +6, +12, +24 h); swipe up/down for now.
+# No LVGL: wind.h draws at full 480x480 through pixels.h, map and particles from flow.h. Data comes from
+# companion/sensecap/wind.py.
+substitutions:
+  name: sensecap-wind
+  friendly: Wind
+
+esphome:
+  includes:
+    - wind.h  # first: it sets the 480x480 canvas before pixels.h
+    - pixels.h
+    - flow.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          wind::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_wind
+      variables:
+        data: string
+      then:
+        - lambda: wind::update(data);
+
+interval:
+  - interval: 50ms
+    then:
+      - lambda: wind::frame();

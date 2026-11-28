@@ -1,0 +1,41 @@
+# Migration: nocturnal bird migration over Cumberland County, Maine and the Northeast, estimated from NEXRAD:
+# drifting streams on a night map, birds aloft, heading, height, the curve through the night, season context.
+# Tap for the next view (county, Maine, Northeast); swipe left/right to step the season line.
+# No LVGL: migration.h draws at full 480x480 through pixels.h, map and particles from flow.h. Data comes from
+# companion/sensecap/migration.py.
+substitutions:
+  name: sensecap-migration
+  friendly: Migration
+
+esphome:
+  includes:
+    - migration.h  # first: it sets the 480x480 canvas before pixels.h
+    - pixels.h
+    - flow.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          migration::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_migration
+      variables:
+        data: string
+      then:
+        - lambda: migration::update(data);
+
+interval:
+  - interval: 50ms
+    then:
+      - lambda: migration::frame();
