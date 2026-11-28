@@ -1,0 +1,45 @@
+# Harbor: radar scope of Portland Harbor and Casco Bay with the real ships in it (AIS), Casco Bay Lines ferries
+# picked out, next and last ferry movements in the bottom corners.
+# Tap a blip or a row for its card (tap the card to close, swipe left/right for the next one);
+# swipe, or tap the range at the top right, for 2 / 5 / 12 nm.
+# No LVGL: harbor.h draws at full 480x480 through pixels.h. Data comes from companion/sensecap/harbor.py.
+substitutions:
+  name: sensecap-harbor
+  friendly: Harbor
+
+esphome:
+  includes:
+    - harbor.h  # first: it sets the 480x480 canvas before pixels.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          harbor::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_harbor
+      variables:
+        data: string
+      then:
+        - lambda: harbor::update(data);
+
+interval:
+  - interval: 100ms
+    then:
+      - lambda: harbor::frame();
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          harbor::set_time(t.is_valid(), t.hour, t.minute);

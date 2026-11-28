@@ -1,0 +1,45 @@
+# Downeaster: Amtrak Downeaster trains between Brunswick and Boston North Station, live on a map of the line,
+# plus a Portland departure board.
+# Tap a train or a row for its card (swipe left/right on it for the next train), tap a station for its next
+# trains each way, tap the card to close; swipe, or tap the view name at the top right, for map / board.
+# No LVGL: downeaster.h draws at full 480x480 through pixels.h. Data comes from companion/sensecap/downeaster.py.
+substitutions:
+  name: sensecap-downeaster
+  friendly: Downeaster
+
+esphome:
+  includes:
+    - downeaster.h  # first: it sets the 480x480 canvas before pixels.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          downeaster::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_downeaster
+      variables:
+        data: string
+      then:
+        - lambda: downeaster::update(data);
+
+interval:
+  - interval: 150ms
+    then:
+      - lambda: downeaster::frame();
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          downeaster::set_time(t.is_valid(), t.hour, t.minute);

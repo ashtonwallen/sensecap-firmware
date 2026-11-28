@@ -453,7 +453,10 @@ def main():
     args = ap.parse_args()
     setup_logging("chess", console=not args.print)
     try:
-        asyncio.run(Feeder(args).run())
+        async def go():  # the screen client needs a running loop when it is created
+            await Feeder(args).run()
+
+        asyncio.run(go())
     except KeyboardInterrupt:
         pass
 

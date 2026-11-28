@@ -143,6 +143,24 @@
       "companion": "planes"
     },
     {
+      "id": "harbor",
+      "category": "Live",
+      "name": "Harbor",
+      "about": "Radar scope of Casco Bay with real ships from AIS. Casco Bay Lines ferries picked out, next and last ferry in the corners. Tap a blip for name, type, speed, destination.",
+      "yaml": "firmware/harbor.yaml",
+      "host": "sensecap-harbor",
+      "companion": "harbor"
+    },
+    {
+      "id": "downeaster",
+      "category": "Live",
+      "name": "Downeaster",
+      "about": "Amtrak Downeaster trains live on map from Brunswick to Boston, with Portland departure board. Tap a train for delay and next stop, a station for its next trains.",
+      "yaml": "firmware/downeaster.yaml",
+      "host": "sensecap-downeaster",
+      "companion": "downeaster"
+    },
+    {
       "id": "iss",
       "category": "Live",
       "name": "ISS",
