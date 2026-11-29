@@ -1,0 +1,96 @@
+# Firmwares
+
+Everything the flasher offers, from `flasher/catalog.json`. How to use each one (touch, views, what it needs) is in the flasher and in `flasher/guides.json`.
+
+## Dashboards
+
+| Firmware | What it is | PC side |
+|---|---|---|
+| **Perch** | Claude Code and Codex sessions as birds on a wire. A bird turns orange and the screen brightens when a session needs you. | yes |
+| **Desk** | Read-only pages, swipe to change: Main (clock, weather, next event, tasks and upkeep, agent summary, Focus timer, door camera), Services, Week, Agents, Markets. | yes |
+| **Ticker** | Headlines one at a time with a crawl along the bottom. Situation Room when it's running, otherwise the dashboard's news feeds. Tap for the next one. | yes |
+| **Rankings** | What the World Reads replays a week of English Wikipedia pageviews. Swipe to Hacker News Race for live front-page ranks, points and comments. | yes |
+| **Night Window** | Sunlight, forecast clouds and Moon altitude for Portland. Shows the longest remaining clear, dark observing window. | yes |
+| **Engine Room** | This PC as a ship's engine room. Pistons pump with CPU load, the boiler glows with the GPU, and the crew panic on spikes. | yes |
+
+## Live
+
+| Firmware | What it is | PC side |
+|---|---|---|
+| **Plane Spotter** | Live aircraft around Portland Jetport on a radar map of Casco Bay. Own SDR via the plane service, adsb.fi otherwise. Tap a plane for type, route, altitude. | yes |
+| **Buoys** | Gulf of Maine sea from live NDBC buoys: swell, wind, fog and light from the real readings. Tap for next station, swipe up for map. | yes |
+| **Quakes** | Every quake of the last day on a slowly turning globe. New M5+ send their seismic waves around it. Tap a quake for details, swipe for 24 h, 7 days or significant. | yes |
+| **Harbor** | Radar scope of Casco Bay with real ships from AIS. Casco Bay Lines ferries picked out, next and last ferry in the corners. Tap a blip for name, type, speed, destination. | yes |
+| **Downeaster** | Amtrak Downeaster trains live on map from Brunswick to Boston, with Portland departure board. Tap a train for delay and next stop, a station for its next trains. | yes |
+| **ISS** | Space station live on world map with day and night. Countdown to next visible pass over Portland, sky view that follows it across. Bright satellites and Starlink trains passing soon. | yes |
+| **Balloon** | Weather balloons from Gray tracked live from SondeHub. Path coloured by altitude, burst, predicted landing, altitude and temperature profile. Countdown to next launch between flights. | yes |
+| **Radar** | Hour of NEXRAD radar around Portland looping on dark map, rain and snow in their own colours. Tap to zoom, swipe to scrub. | yes |
+| **Lightning** | Live GOES lightning across Northeast, strikes fading by age, thunder countdown when close. Tap for range. | yes |
+| **MBTA Live** | Boston transit now. Live trains gliding on real MBTA track, alerts on the stretch they hit, arrivals on tap. | yes |
+| **Seismograph** | Three live seismometers on a paper drum. Watch distant earthquakes arrive, wave by wave. | yes |
+| **New Websites** | Every new HTTPS certificate, live from the public logs. Names stream past, countries light up, endings race. | yes |
+| **Rivers** | Maine rivers now. Live USGS gauges as falls, rapids, dams and bends that rise, freeze and flood with the real flow. | yes |
+| **Deep Space Network** | NASA dishes at Goldstone, Madrid and Canberra and the spacecraft they are talking to now. Real directions, distances, light time and data rates. | yes |
+| **Ocean Profiles** | Argo robot floats in the western North Atlantic. Where each last surfaced, how long ago, and the temperature and salinity profile it sent. | yes |
+| **Arctic Ice** | A thirty-day replay of Arctic sea ice extent, with the historical median edge for each date. | yes |
+| **Scanner** | Channel the Uniden scanner is stopped on in large type, with recent transmissions and local transcripts. | yes |
+| **Wind** | Real 10 m wind over New England and North Atlantic as flowing particle streams, coloured by speed, with forecast steps to +24 h. | yes |
+| **Migration** | Night bird migration over Cumberland County, Maine and Northeast estimated from NEXRAD: streams, birds aloft, heading, height, tonight's curve. | yes |
+| **Mountains** | Sunday River, Sugarloaf and Saddleback trail maps with lifts and trails lit when open, snow, base, summit weather. | yes |
+| **Sharks and Whales** | Sea chart of Gulf of Maine. Recent whale, shark, seal and turtle sightings swim at their last spots, with right whale slow zones and sea temperature. | yes |
+| **Grid** | New England's power grid as a small landscape. Plants smoke, spin and glow with their live share; city lights follow demand. | yes |
+| **Moosehead** | Moosehead Lake from Rockwood, looking at Mount Kineo. Live weather, wind, ice and season drive the scene. | yes |
+| **Tides** | Working wharf at five tide stations, Boston to Bay of Fundy. Water stands where the gauge says. | yes |
+| **Summit** | Mount Washington summit from live conditions. Rime, whiteout, undercast, four more summits. | yes |
+| **Airfield** | Airport from the perimeter fence, drawn from its live METAR. Windsock, cloud at real heights, fog, real arrivals and departures. | yes |
+| **Extremes** | Live weather at nine of the harshest places on Earth, plus the hottest, coldest, windiest and wettest right now. | yes |
+| **Fire Lookout** | View from fire tower cab. Smoke hazes ridges, real fires raise columns at true bearing. | yes |
+| **Ice Out** | Five lakes through ice season. Shack villages grow with thickness, ice-out called against the record. | yes |
+| **Volcano** | Five volcanoes drawn from reported status. Steam when quiet, fountains and ash only when observatories say so. | yes |
+| **Cupola** | View down from the space station right now: real ground track, day and night, city lights, cloud, lightning, aurora. | yes |
+| **Beach Day** | Old Orchard Beach right now: Pier, Ferris wheel, crowd, tide and rip flag from live readings. Four more beaches and an hourly score. | yes |
+| **Race Tracker** | Long races live: course map with every competitor, leader's boat or dog team in real weather, standings, countdown to next start. | yes |
+
+## Media
+
+| Firmware | What it is | PC side |
+|---|---|---|
+| **Pool Hall** | Two autonomous nine-ball players race to five on a walnut table. Follow the cue ball through cuts, kicks and safeties, or check the shot sheet. | no |
+| **Ballpark Replay** | 86 historical games with the date on screen from the first play. Follow the diamond, line score and game program. Runs entirely on the Indicator. | no |
+| **Marble League** | Six marbles descend a newly generated course every heat. Alpine, forest and sandstone landscapes frame six-heat cups with standings and split finish times. | no |
+| **Robot Soccer** | Watch actual RoboCup 2D tournament matches from Bordeaux. Follow the pitch or ball territory, switch matches, and set replay speed. | yes |
+| **Poker Room** | Four regulars play endless fixed-limit hold'em. Watch the bets and board, choose when to see pocket cards, and revisit recent payouts. | no |
+| **Endless Tetris** | An autonomous player works through freshly shuffled seven-piece bags. Watch the next pieces, line clears, best scores and new runs. | no |
+| **Go TV** | Live nine-line games from Online Go Server with a wooden board, group liberties, captures and move history. Recorded games fill breaks in coverage. | yes |
+| **Chess** | Lichess TV live on the desk. Big board, clocks, material, results; classic games when offline. Tap board to change channel. | yes |
+| **Now Playing** | Spotify current track on a spinning record. Art, progress, next up, device. Tap art to save the track. | yes |
+
+## Pets
+
+| Firmware | What it is | PC side |
+|---|---|---|
+| **Aquarium** | Guppies with real genes court, breed and die; lineages run for generations. Tap to feed, hold a fish for its name and traits. | no |
+| **Ecosystem** | Sealed jar of shrimp, snails, algae and plants, balanced by daylight. Tap for light, hold to shake. | no |
+| **Hatchling** | Pixel pet that hatches, grows over real days and runs away if ignored. Tap to play, icons to feed, clean, light and play. | no |
+| **Village** | Tiny harbour village with real Portland weather, real hours and neighbourly drama. Tap a villager or house, swipe up for the log. | yes |
+| **Lighthouse** | Keeper on a rocky Maine point. Lights the lamp at sunset, runs the fog horn, logs the weather. Real Portland sky and real ships in Casco Bay. | yes |
+| **Feeder** | Window onto a Maine backyard feeder. Birds really seen near Portland this month, squabbles, a raiding squirrel, a passing hawk. Tap to refill. | yes |
+| **Hermit Crab** | Hermit crab in a tank. Grows, molts, shops for shells. | no |
+| **Dragon** | Pocket dragon. Hatches, grows for weeks, hoards your trinkets. | no |
+| **Roommate** | Tiny roommate in a cutaway studio. Real-time days, notes on the fridge. | no |
+
+## Scenes
+
+| Firmware | What it is | PC side |
+|---|---|---|
+| **Diorama** | Twenty-eight self-running worlds: ant farm, tide pool, beehive, starlings, sheepdog, intersection, spider, beaver dam, ski slope, porch light, salt marsh, bakery, airport apron, diner and more. Swipe sideways to change, swipe up for a clock. Needs nothing from the PC. | no |
+| **Painter** | Painting that paints itself each hour in a new style, the hour hidden in the picture and the minutes in how far along it is. | no |
+| **River Delta** | Water carries sediment through branching channels. Floods scour new paths and build sandbars. Tap to compare the banks with yesterday. | no |
+| **Elevators** | Four elevator cars carry passengers through an office workday. Watch floor queues and waiting times, or tap a shaft to inspect its car. | no |
+| **Outpost** | Instrument console for five remote stations: freighter bridge, orbital station, Mars outpost, undersea habitat, Arctic base. Slow voyages over real days, nothing to press. | yes |
+
+## Stories
+
+| Firmware | What it is | PC side |
+|---|---|---|
+| **Adventure** | Four adventurers delve a dungeon in real time over days. Fights, loot, camps at night, rivalries, a coward, a thief, permadeath and a journal. | no |
