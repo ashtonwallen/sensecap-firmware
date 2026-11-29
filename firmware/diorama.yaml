@@ -1,7 +1,7 @@
 # Diorama: aquarium, ant farm, firefly meadow, tide pool, beehive, starlings, sheepdog, traffic,
 # penguins, intersection, spider, leafcutters, sandpile, beaver dam, bacteria, ski slope, tugboats,
 # porch light, cloud chamber, snail wall, balloons, dandelions, fireworks and salt marsh, running on their own.
-# Swipe sideways to change, up/down for the clock band, tap to interact.
+# Swipe sideways to change, up/down for the clock band, tap to interact, hold to pick a scene.
 # No LVGL: diorama.h writes pixels straight to the panel.
 substitutions:
   name: sensecap-diorama

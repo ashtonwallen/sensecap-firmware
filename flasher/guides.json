@@ -422,6 +422,14 @@
         [
           "Scene name",
           "Shown across the top for two and a half seconds after a change."
+        ],
+        [
+          "Hold a finger still",
+          "Opens the scene picker. Tap a scene to go to it; it stays until you swipe or pick again."
+        ],
+        [
+          "In the picker",
+          "CLOSE or swipe down to go back; PAGE 2 or swipe sideways for the other scenes."
         ]
       ]
     },
