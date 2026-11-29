@@ -53,6 +53,9 @@ Everything the flasher offers, from `flasher/catalog.json`. How to use each one 
 | **Amtrak** | Every Amtrak, VIA Rail and Brightline train live on a map of the real routes, coloured by lateness. | yes |
 | **Atlantic Crossing** | North Atlantic air bridge live: airliners crossing between New England and Europe, jet stream, east and west tide. | yes |
 | **Departures** | Split-flap board for Portland, Maine: flights, Downeaster trains and Casco Bay Lines ferries in time order. | yes |
+| **Straits** | World's shipping choke points live from AIS. Eight straits, real traffic lanes, transits counted. | yes |
+| **Container Port** | Big container port from above. Real ships alongside, cranes working, anchorage waiting. | yes |
+| **Lights** | Casco Bay at night. Every lighthouse and buoy flashing its real characteristic. | yes |
 
 ## Media
 

@@ -3912,5 +3912,196 @@
         ]
       ]
     }
+  ],
+  "straits": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap a ship",
+          "Its card: name, type, flag, size, draught, speed, course, destination, ETA. Tap the card to close."
+        ],
+        [
+          "Swipe left / right",
+          "Next strait: Dover, Gibraltar, Bosphorus, Singapore, Hormuz, Suez, Panama Canal, Oresund."
+        ],
+        [
+          "Swipe up",
+          "24-hour transit chart. Swipe up again for the world map with all eight counts; tap a row to go there."
+        ],
+        [
+          "Swipe down",
+          "Back."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Arrows",
+          "Real ships along their course, coloured by type and sized by length."
+        ],
+        [
+          "Grey arrow",
+          "A ship whose name and type haven't arrived yet; they fill in slowly."
+        ],
+        [
+          "Dotted line",
+          "The gate where transits are counted."
+        ],
+        [
+          "SPARSE AIS",
+          "Few shore receivers there. Hormuz, Suez and the Bosphorus are usually nearly empty for that reason."
+        ],
+        [
+          "Unheard hours",
+          "Shown as dots in the transit chart: the PC side wasn't listening then."
+        ],
+        [
+          "World counts",
+          "From a one-minute sample every ten minutes, labelled with its age."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Ship positions from aisstream.io, using the same key as Harbor."
+        ],
+        [
+          "Note",
+          "The free feed is throttled, so a strait takes a few minutes to fill in."
+        ]
+      ]
+    }
+  ],
+  "port": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap a ship",
+          "Its card: name, type, flag, size, how long alongside or waiting, destination, estimated capacity. Tap the card to close."
+        ],
+        [
+          "Swipe left / right",
+          "Next port: Rotterdam, Los Angeles / Long Beach, Newark-Elizabeth, Singapore."
+        ],
+        [
+          "Swipe up",
+          "Ships alongside over the last 48 hours, and the list of ships in port."
+        ],
+        [
+          "Swipe down",
+          "Back."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Ships at the quay",
+          "Real ships that have stopped in the terminal, drawn to scale."
+        ],
+        [
+          "Cranes and trucks",
+          "Decoration; they only run while a real container ship is alongside."
+        ],
+        [
+          "Anchorage inset",
+          "Ships waiting offshore, with a count."
+        ],
+        [
+          "Orange",
+          "Real tugs."
+        ],
+        [
+          "EST TEU",
+          "Capacity estimated from the ship's length."
+        ],
+        [
+          "ARRIVED BEFORE WATCH BEGAN",
+          "The ship was already there when the PC side started listening, so no duration is shown."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Ship positions from aisstream.io, using the same key as Harbor."
+        ]
+      ]
+    }
+  ],
+  "lights": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap a light",
+          "Selects it: a ring on the chart and its details in the strip."
+        ],
+        [
+          "Swipe left / right",
+          "Next view: Portland Harbor, Casco Bay, Coast (Goat Island to the Cuckolds)."
+        ],
+        [
+          "Swipe up",
+          "Identify: lights in range of the selected one, by bearing, each flashing live. Tap a row to make it the vantage."
+        ],
+        [
+          "Swipe down",
+          "Back."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Flashes",
+          "103 lit aids, each with its charted pattern, colour and period."
+        ],
+        [
+          "Loom",
+          "Bigger lights throw a glow over the water out to their range; real visibility shortens it."
+        ],
+        [
+          "Coloured sectors",
+          "Lights that show different colours in different directions."
+        ],
+        [
+          "By day",
+          "A paper-style chart with the lights off, unless visibility is poor."
+        ],
+        [
+          "Rings",
+          "Fog signals, pulsing at the real horn periods when visibility is under 2 miles."
+        ],
+        [
+          "Strip",
+          "The selected light's pattern spelled out, a timeline of it with a now-marker, visibility and tide."
+        ],
+        [
+          "Timing",
+          "Patterns are correct but not synchronised with the physical lamps."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Only for visibility, tide and ships. The lights flash without it."
+        ]
+      ]
+    }
   ]
 }

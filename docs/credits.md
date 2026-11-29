@@ -64,6 +64,9 @@
 - Atlantic Crossing: adsb.fi; adsbdb.com; Open-Meteo (CC BY 4.0); Natural Earth.
 - Departures: Amtraker; Amtrak and Casco Bay Lines GTFS; aisstream.io; adsb.fi; adsbdb.com.
 
+- Straits and Container Port: aisstream.io; OpenStreetMap and OpenSeaMap contributors (ODbL); Natural Earth.
+- Lights: NOAA ENC Direct, CO-OPS, NWS and ETOPO 2022; OpenStreetMap contributors (ODbL); Open-Meteo.
+
 ## Software
 
 ESPHome, LVGL, aioesphomeapi, python-chess. Fonts: Space Grotesk, Inter, Material Design Icons.

@@ -1,0 +1,49 @@
+# Lights: a chart of Casco Bay where every lighthouse and lit buoy flashes its real light characteristic,
+# colour and period, with looms shortened by the real visibility, fog signals in fog, tide and ships.
+# Tap a light to select it; swipe sideways for harbor / bay / coast; swipe up for the identify list; down = back.
+# No LVGL: lights.h draws at full 480x480 through pixels.h. Data comes from companion/sensecap/lights.py.
+substitutions:
+  name: sensecap-lights
+  friendly: Lights
+
+esphome:
+  includes:
+    - lights.h  # first: it sets the 480x480 canvas before pixels.h
+    - lights_map.h
+    - seakit.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          lights::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_lights
+      variables:
+        data: string
+      then:
+        - lambda: lights::update(data);
+
+interval:
+  - interval: 70ms
+    then:
+      - lambda: lights::frame();
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          int off = (t.hour * 3600 + t.minute * 60 + t.second) - (int) (t.timestamp % 86400);
+          if (off > 43200) off -= 86400;
+          if (off < -43200) off += 86400;
+          lights::set_time(t.is_valid(), (uint32_t) t.timestamp, off);

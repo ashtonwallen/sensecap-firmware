@@ -666,6 +666,36 @@
       "host": "sensecap-departures",
       "companion": "departures",
       "maker": "Claude"
+    },
+    {
+      "id": "straits",
+      "category": "Live",
+      "name": "Straits",
+      "about": "World's shipping choke points live from AIS. Eight straits, real traffic lanes, transits counted.",
+      "yaml": "firmware/straits.yaml",
+      "host": "sensecap-straits",
+      "companion": "straits",
+      "maker": "Claude"
+    },
+    {
+      "id": "port",
+      "category": "Live",
+      "name": "Container Port",
+      "about": "Big container port from above. Real ships alongside, cranes working, anchorage waiting.",
+      "yaml": "firmware/port.yaml",
+      "host": "sensecap-port",
+      "companion": "port",
+      "maker": "Claude"
+    },
+    {
+      "id": "lights",
+      "category": "Live",
+      "name": "Lights",
+      "about": "Casco Bay at night. Every lighthouse and buoy flashing its real characteristic.",
+      "yaml": "firmware/lights.yaml",
+      "host": "sensecap-lights",
+      "companion": "lights",
+      "maker": "Claude"
     }
   ]
 }
