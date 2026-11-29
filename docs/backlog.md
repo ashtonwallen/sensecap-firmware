@@ -4,13 +4,18 @@ Approved work, in build order. Updated 2026-11-28.
 
 ## Building now
 
-- Batch 1: Amtrak (whole network), Atlantic Crossing, Departures (split-flap board for Portland)
-- Batch 2: Straits, Container Port, Lights (Casco Bay lights flashing their real patterns)
+- Straits, Container Port, Lights (Casco Bay lights flashing their real patterns)
+- Plane Spotter: more airports, routes on the map, aircraft silhouettes, approach view, themes
 
-## Next batches
+## Next
 
-- Batch 3: Research Fleet, Offshore Platform, Wind Farm
-- Batch 4: Appalachian Trail, Propagation (ham radio contacts on a globe)
+- Research Fleet, Wind Farm
+
+## Paused by owner (2026-11-28)
+
+- Appalachian Trail
+- Propagation (ham radio contacts on a globe)
+- Offshore Platform
 
 ## Polish queue
 
