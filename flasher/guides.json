@@ -2376,8 +2376,16 @@
       "title": "Touch",
       "items": [
         [
-          "None",
-          "This screen has no touch controls."
+          "Swipe left / right",
+          "Tonight, Hours, Sun and Moon, Nights."
+        ],
+        [
+          "Tap the sky or the moon",
+          "Its card: cloud by layer, sun and moon height, temperature, dew, wind; or the moon's phase."
+        ],
+        [
+          "Tap an hour, an event or a night",
+          "Its card or spoke."
         ]
       ]
     },
@@ -2385,16 +2393,28 @@
       "title": "On screen",
       "items": [
         [
-          "Three bars",
-          "Sunlight, forecast cloud cover and Moon altitude across the night, with hour ticks."
+          "Tonight",
+          "The sky over a bay now, coloured by the real sun, with stars, the moon at its real phase and position, and clouds from the forecast."
         ],
         [
-          "CLEAR DARK WINDOW",
-          "The longest remaining clear, dark observing window, with conditions under it."
+          "Clear dark window",
+          "The longest stretch tonight that is dark, moon down and mostly clear."
         ],
         [
-          "FORECAST",
-          "Age of the forecast."
+          "Hours",
+          "Cloud by layer, moon height, and temperature against dew point; amber where dew is likely."
+        ],
+        [
+          "Sun and Moon",
+          "A 24-hour dial of sunset, twilight, dark, sunrise, moonrise and moonset."
+        ],
+        [
+          "Nights",
+          "The next seven nights as cloud bars with clear hours."
+        ],
+        [
+          "Scene",
+          "The bay and lighthouse are decoration; cloud shapes are drawn from the forecast amounts."
         ]
       ]
     },
@@ -2402,8 +2422,8 @@
       "title": "Needs",
       "items": [
         [
-          "PC companion",
-          "Samples every 15 minutes of Portland's night from Open-Meteo forecast data; sun and moon are computed on the PC."
+          "PC side",
+          "Open-Meteo forecast for Portland every 15 minutes."
         ]
       ]
     }
@@ -2413,8 +2433,16 @@
       "title": "Touch",
       "items": [
         [
-          "Tap",
-          "Toggles the bank outline: bright dots mark where the shores were yesterday (or FIRST BANKS until a day has passed)."
+          "Swipe left / right",
+          "Map, Change, Section, Record."
+        ],
+        [
+          "Tap the map",
+          "A card for the channel, island or bay there."
+        ],
+        [
+          "Swipe up / down in Section",
+          "Moves the cut; tap the section for that column."
         ]
       ]
     },
@@ -2422,29 +2450,33 @@
       "title": "On screen",
       "items": [
         [
-          "Flow word",
-          "BASE FLOW, FRESHET or FLOOD for the current discharge; floods spread across saddles and cut new paths."
+          "Map",
+          "A river building a delta over days: floods, levees, marsh and woods growing on new land, and channels that jam and jump."
         ],
         [
-          "Specks",
-          "Water and silt carried down the channels."
+          "Change",
+          "Land built and washed away since the first banks."
         ],
         [
-          "BANKS",
-          "The bank outline is off."
+          "Section",
+          "A cross-section of the delta at one row."
+        ],
+        [
+          "Record",
+          "River flow, land over three hours and each day, floods and channel jams."
+        ],
+        [
+          "Model",
+          "Everything is simulated; only the clock is real."
         ]
       ]
     },
     {
-      "title": "Over time",
+      "title": "Needs",
       "items": [
         [
-          "Slow change",
-          "Channels compete for water, scour new paths and build sandbars over days."
-        ],
-        [
-          "Saved",
-          "The land is saved to flash every five minutes."
+          "PC side",
+          "Nothing."
         ]
       ]
     }
@@ -2454,12 +2486,16 @@
       "title": "Touch",
       "items": [
         [
-          "Tap a shaft",
-          "Inspects that car: the bottom line shows its letter and riders out of five."
+          "Swipe left / right",
+          "Building, Trace, Today, Floors."
         ],
         [
-          "Tap the same shaft or outside the shafts",
-          "Back to the whole building."
+          "Tap a shaft or a floor",
+          "The car's or floor's card."
+        ],
+        [
+          "Tap a car, an hour or a row",
+          "Highlights it or opens its card."
         ]
       ]
     },
@@ -2467,29 +2503,33 @@
       "title": "On screen",
       "items": [
         [
-          "Top",
-          "The traffic period: MORNING, LUNCH, EVENING, OFFICE HOURS or NIGHT."
+          "Building",
+          "Four cars in an eight-storey office through the real time of day: morning rush, lunch, meetings, the evening drain."
         ],
         [
-          "QUEUE n",
-          "People waiting on floors, with the longest wait in seconds."
+          "Trace",
+          "Where each car has been over the last few minutes."
         ],
         [
-          "L",
-          "The lobby floor."
+          "Today",
+          "Riders an hour up and down, and average waits."
+        ],
+        [
+          "Floors",
+          "Each tenant's people waiting, inside, trips and waits."
+        ],
+        [
+          "Model",
+          "The building and tenants are invented; only the clock is real."
         ]
       ]
     },
     {
-      "title": "Over time",
+      "title": "Needs",
       "items": [
         [
-          "Workday",
-          "Passengers arrive in rushes through an office day; queues grow at busy times."
-        ],
-        [
-          "Saved",
-          "The building is saved every five minutes."
+          "PC side",
+          "Nothing."
         ]
       ]
     }

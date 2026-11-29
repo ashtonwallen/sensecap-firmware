@@ -1,3 +1,5 @@
+# River Delta: a modelled delta that builds, floods and grows over through the days. Swipe between the map,
+# the change since yesterday, a cross-section and the record; tap the map for a channel, island or bay card.
 substitutions:
   name: sensecap-delta
   friendly: River Delta
@@ -11,7 +13,7 @@ esphome:
     then:
       - lambda: |-
           px::begin(id(screen));
-          delta::init();
+          delta::init();  // opens saved state only; buffers are made on the first frame
 
 packages:
   common: !include common.yaml
@@ -28,6 +30,8 @@ interval:
     then:
       - lambda: |-
           auto now = id(sntp_time).now();
-          if (now.is_valid())
+          if (now.is_valid()) {
             delta::set_day((now.timestamp - now.hour * 3600 - now.minute * 60 - now.second + 43200) / 86400);
+            delta::set_clock(now.hour, now.minute);
+          }
           delta::frame();

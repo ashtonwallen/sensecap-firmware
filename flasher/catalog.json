@@ -408,31 +408,34 @@
       "id": "nightwindow",
       "category": "Dashboards",
       "name": "Night Window",
-      "about": "Sunlight, forecast clouds and Moon altitude for Portland. Shows the longest remaining clear, dark observing window.",
+      "about": "Portland's night sky now: hour-by-hour cloud, sun and moon times and the next seven nights from the forecast, with the longest clear dark window.",
       "yaml": "firmware/nightwindow.yaml",
       "host": "sensecap-nightwindow",
       "companion": "nightwindow",
-      "maker": "Codex"
+      "maker": "Codex, reworked by Claude",
+      "updated": "2026-11-29 16:15"
     },
     {
       "id": "delta",
       "category": "Scenes",
       "name": "River Delta",
-      "about": "Water carries sediment through branching channels. Floods scour new paths and build sandbars. Tap to compare the banks with yesterday.",
+      "about": "A modelled river delta that builds land, floods, jams and finds new channels over the days, with cards for every channel and island.",
       "yaml": "firmware/delta.yaml",
       "host": "sensecap-delta",
       "companion": null,
-      "maker": "Codex"
+      "maker": "Codex, reworked by Claude",
+      "updated": "2026-11-29 16:15"
     },
     {
       "id": "elevators",
       "category": "Scenes",
       "name": "Elevators",
-      "about": "Four elevator cars carry passengers through an office workday. Watch floor queues and waiting times, or tap a shaft to inspect its car.",
+      "about": "An eight-storey office building's elevators through a working day: morning rush, lunch, meetings and the evening drain, with cards for every car and floor.",
       "yaml": "firmware/elevators.yaml",
       "host": "sensecap-elevators",
       "companion": null,
-      "maker": "Codex"
+      "maker": "Codex, reworked by Claude",
+      "updated": "2026-11-29 16:15"
     },
     {
       "id": "arcticice",

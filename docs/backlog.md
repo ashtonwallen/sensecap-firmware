@@ -15,7 +15,7 @@ Approved work, in build order. Updated 2026-11-29.
 Two builders at a time, one build at a time. Each wave finishes before the next starts.
 
 1. Wave 1 (done 2026-11-29): Arctic Ice and Rankings polished; Deep Sky and Open Cameras built on the shared picture relay (`picrelay.py`, `picture.h`); Wind sped up.
-2. Wave 2: polish Night Window, River Delta and Elevators; Old Newspapers and Museum on the same relay.
+2. Wave 2 (done 2026-11-29): Night Window, River Delta and Elevators polished; Old Newspapers and Museum on the relay.
 3. Wave 3: Diorama long-press scene picker; Tower (ATC voice to text, takes the V4 from the plane service, shares the transcript code with Scanner).
 
 Polish means bringing a Codex firmware up to the Plane Spotter standard: views, touch, real data, art.

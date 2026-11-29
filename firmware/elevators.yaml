@@ -1,3 +1,5 @@
+# Elevators: four lifts carry an invented office through the real-clock workday. Swipe between the building,
+# a trace of the cars, today's riders by hour and the floors; tap a car, a floor or an hour for its card.
 substitutions:
   name: sensecap-elevators
   friendly: Elevators
@@ -31,4 +33,4 @@ interval:
     then:
       - lambda: |-
           auto now = id(sntp_time).now();
-          if (now.is_valid()) elevators::set_hour(now.hour);
+          if (now.is_valid()) elevators::set_time(now.hour, now.minute, now.day_of_year);

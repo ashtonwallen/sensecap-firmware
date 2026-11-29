@@ -10,7 +10,7 @@ Everything the flasher offers, from `flasher/catalog.json`. How to use each one 
 | **Desk** | Read-only pages, swipe to change: Main (clock, weather, next event, tasks and upkeep, agent summary, Focus timer, door camera), Services, Week, Agents, Markets. | yes |
 | **Ticker** | Headlines one at a time with a crawl along the bottom. Situation Room when it's running, otherwise the dashboard's news feeds. Tap for the next one. | yes |
 | **Rankings** | Yesterday's most-read English Wikipedia articles and a replay of their week, the Hacker News front page, and its top thirty by age and points. Tap any row for its card. | yes |
-| **Night Window** | Sunlight, forecast clouds and Moon altitude for Portland. Shows the longest remaining clear, dark observing window. | yes |
+| **Night Window** | Portland's night sky now: hour-by-hour cloud, sun and moon times and the next seven nights from the forecast, with the longest clear dark window. | yes |
 | **Engine Room** | This PC as a ship's engine room. Pistons pump with CPU load, the boiler glows with the GPU, and the crew panic on spikes. | yes |
 
 ## Live
@@ -98,8 +98,8 @@ Everything the flasher offers, from `flasher/catalog.json`. How to use each one 
 |---|---|---|
 | **Diorama** | Twenty-eight self-running worlds: ant farm, tide pool, beehive, starlings, sheepdog, intersection, spider, beaver dam, ski slope, porch light, salt marsh, bakery, airport apron, diner and more. Swipe sideways to change, swipe up for a clock. Needs nothing from the PC. | no |
 | **Painter** | Painting that paints itself each hour in a new style, the hour hidden in the picture and the minutes in how far along it is. | no |
-| **River Delta** | Water carries sediment through branching channels. Floods scour new paths and build sandbars. Tap to compare the banks with yesterday. | no |
-| **Elevators** | Four elevator cars carry passengers through an office workday. Watch floor queues and waiting times, or tap a shaft to inspect its car. | no |
+| **River Delta** | A modelled river delta that builds land, floods, jams and finds new channels over the days, with cards for every channel and island. | no |
+| **Elevators** | An eight-storey office building's elevators through a working day: morning rush, lunch, meetings and the evening drain, with cards for every car and floor. | no |
 | **Outpost** | Instrument console for five remote stations: freighter bridge, orbital station, Mars outpost, undersea habitat, Arctic base. Slow voyages over real days, nothing to press. | yes |
 
 ## Stories

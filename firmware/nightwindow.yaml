@@ -1,3 +1,5 @@
+# Night Window: Portland's observing night. Open-Meteo cloud forecast with computed sun and moon (companion
+# nightwindow.py). Swipe between the sky now, hour by hour, sun and moon times, and the next seven nights.
 substitutions:
   name: sensecap-nightwindow
   friendly: Night Window
@@ -9,9 +11,8 @@ packages:
 
 esphome:
   includes:
-    - feed_view.h
+    - nightwindow.h  # first: it sets the 240x240 canvas before pixels.h
     - pixels.h
-    - nightwindow.h
   on_boot:
     priority: -100
     then:
