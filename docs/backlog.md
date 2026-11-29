@@ -1,15 +1,10 @@
 # Backlog
 
-Approved work, in build order. Updated 2026-11-28.
+Approved work, in build order. Updated 2026-11-29.
 
 ## Building now
 
-- Straits, Container Port, Lights (Casco Bay lights flashing their real patterns)
-- Plane Spotter: more airports, routes on the map, aircraft silhouettes, approach view, themes
-
-## Next
-
-- Research Fleet, Wind Farm
+Nothing. Next up comes from the polish queue below.
 
 ## Paused by owner (2026-11-28)
 
