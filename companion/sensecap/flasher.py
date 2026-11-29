@@ -501,7 +501,7 @@ def app():
     root = tk.Tk()
     root.title("SenseCAP Flasher")
     try:
-        root.iconbitmap(default=str(ROOT / "flasher" / "icon.ico"))
+        root.iconbitmap(default=str(ROOT / "flasher" / "sensecap.ico"))
     except Exception:
         pass
     try:
@@ -510,7 +510,7 @@ def app():
         root.update_idletasks()
         frame = ctypes.windll.user32.GetParent(root.winfo_id()) or root.winfo_id()
         exe = Path(sys.prefix) / "Scripts" / "pythonw.exe"  # the venv's, so a pin relaunches with its packages
-        _taskbar_identity(frame, str(ROOT / "flasher" / "icon.ico"), f'"{exe}" -m sensecap.flasher')
+        _taskbar_identity(frame, str(ROOT / "flasher" / "sensecap.ico"), f'"{exe}" -m sensecap.flasher')
     except Exception:
         pass
     root.geometry("920x640")
