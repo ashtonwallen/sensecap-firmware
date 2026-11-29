@@ -1,14 +1,26 @@
 // Plane Spotter: aircraft around Portland International Jetport (KPWM) right now, on a radar map.
 // Map: Casco Bay coastline, Sebago Lake, KPWM runways 11/29 and 18/36 with extended centrelines, range rings.
+// Other airports (planes_maps.h: Bangor, Greenville, Bar Harbor, Boston, LaGuardia, Kennedy, O'Hare, Atlanta,
+// Denver, Los Angeles, San Francisco, Heathrow): swipe left/right on the map. Each has its own runways, coast,
+// lakes, rivers and landmarks, baked per range. The choice is kept across restarts, and view() tells the
+// companion (through the Field text sensor) which airport and range to fetch. Portland draws exactly as before.
 // Aircraft are heading-oriented icons with short trails and callsign + altitude labels; positions are
 // extrapolated between updates so they glide. Bottom strip: the four most important aircraft.
 // Touch: tap an aircraft or a row for its details (tap the card to close, swipe left/right on it for the
 // next/previous one), tap the range at the top right or swipe up/down for 10 / 25 / 50 nm.
+// Swipe down once more from 10 nm for the approach view: the final approach to the runway in use, side-on,
+// with the 3 degree path; swipe up to return. Hold anywhere for the next colour theme (Night is the original).
+// With a card open, the aircraft's route is drawn from it towards its origin (dim) and destination (bright).
+// Markers are silhouettes by class (light, twin, business jet, regional, narrowbody, widebody, four-engine heavy,
+// helicopter, fast jet, glider); an aircraft with no class is the original generic shape.
 // Full 480x480 resolution through pixels.h (no LVGL). The PC companion (companion/sensecap/planes.py) sends
 // tab-separated lines through the set_planes action:
-//   src  <SDR|NET|SDR+NET|NO DATA>  count
+//   src  <SDR|NET|SDR+NET|NO DATA>  count  field_id  field_minus_pc_minutes  part  parts
+//   last callsign type age_s dist_nm            (a quiet field: the last aircraft seen there)
 //   ac   hex callsign x_nm y_nm alt gs track vrate age_s kind lvl flag squawk reg type type_name operator
-//        orig dest orig_name dest_name source dist_nm category
+//        orig dest orig_name dest_name source dist_nm category class orig_bearing orig_nm dest_bearing dest_nm
+// class: L light single, T twin prop, B business jet, R regional jet, N narrowbody, W widebody twin, H four-engine
+// heavy, C helicopter, F fast jet, G glider, U unknown. Bearings are true, from the aircraft, great circle.
 // kind: A arrival, D departure, G ground, N other. lvl: 2 emergency, 1 interesting, 0 normal.
 #pragma once
 
@@ -20,8 +32,15 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <string>
 #include <vector>
+
+#include "planes_maps.h"
+#if __has_include("esphome/core/preferences.h")
+#include "esphome/core/preferences.h"
+#define PLANES_PREFS 1
+#endif
 
 namespace planes {
 
@@ -672,35 +691,54 @@ static const int PANEL_Y = 214;
 static const float RANGES[3] = {10, 25, 50};
 static const float DEG = 0.017453293f;
 static const int TRAIL = 20;
+static const int MAX_PLANES = 80;  // the companion sends 30 for Portland, 60 elsewhere
 
 inline uint16_t C_SEA, C_RING, C_RING_T, C_COAST, C_LAKE, C_RWY, C_CL, C_TXT, C_DIM, C_FAINT, C_PANEL, C_RULE,
-    C_NORM, C_ARR, C_DEP, C_GND, C_INT, C_EMG, C_SEL, C_SHADOW, C_SDR, C_NET, C_BOTH, C_NONE;
+    C_NORM, C_ARR, C_DEP, C_GND, C_INT, C_EMG, C_SEL, C_SHADOW, C_SDR, C_NET, C_BOTH, C_NONE, C_RIVER, C_LANE,
+    C_MARK;
+
+// Colour themes. Night is the original look and stays the default. mono: one hue, so an aircraft's state is
+// shown by brightness and a small mark (see state_mark) instead of colour.
+struct Theme {
+  const char *name;
+  bool mono, sweep;
+  uint32_t sea, ring, ring_t, coast, lake, rwy, cl, txt, dim, faint, panel, rule, norm, arr, dep, gnd, intr, emg, sel,
+      shadow, sdr, net, both, none, river, lane, mark, plate;
+};
+static const Theme THEMES[] = {
+    {"NIGHT", false, false, 0x08131F, 0x1B2D40, 0x3E5670, 0x4F8A78, 0x3F6F82, 0xD5DCE4, 0x2C4258, 0xEEF2F6, 0x8A9BB0,
+     0x50627A, 0x0D1925, 0x233649, 0xE6EEF8, 0x5EE6B0, 0xFFB547, 0x7C8A99, 0xFF6FD8, 0xFF4040, 0xFFFFFF, 0x02060A,
+     0x7CF08A, 0x6FB8FF, 0xB6F06F, 0xFF6B5E, 0x2B4C5E, 0x6FB3CC, 0x5D7189, 0x02050A},
+    {"RADAR", true, true, 0x020A04, 0x0E3A1C, 0x2E7D46, 0x2FA85A, 0x1F7A44, 0xB8FFC8, 0x124A26, 0xC8FFD6, 0x58C07A,
+     0x2F7F4C, 0x041208, 0x10401F, 0x6FDC8C, 0xE6FFEC, 0xE6FFEC, 0x347F4E, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x010502,
+     0x7CE89A, 0x7CE89A, 0x7CE89A, 0xFFFFFF, 0x145C30, 0x4FD080, 0x2A8A4C, 0x031006},
+    {"CHART", false, false, 0xEDE6D3, 0xCFC5AB, 0x8A7F66, 0x3F6E8C, 0x4F8FB8, 0xA0207A, 0xD5B6CB, 0x1E1E24, 0x5A5648,
+     0x8F8873, 0xE2DAC4, 0xB8AE94, 0x2B2B33, 0x0B6B3A, 0xB85A00, 0x8A8474, 0xA0207A, 0xD01818, 0x000000, 0xF6F1E2,
+     0x1F7A2E, 0x1F5FA8, 0x4F7A12, 0xC02020, 0x7FB0CC, 0x1F5FA8, 0x1F4E8C, 0xF6F1E2},
+    {"BLUEPRINT", false, false, 0x0B2A5B, 0x24487F, 0x6F93C9, 0xDCE9FF, 0x8FB4EA, 0xFFFFFF, 0x2F5796, 0xFFFFFF, 0xA9C3EC,
+     0x6C8CC0, 0x08224C, 0x2A4F8C, 0xFFFFFF, 0x8CFFC8, 0xFFD27A, 0x7F9CCB, 0xFFA6EC, 0xFF6A6A, 0xFFFFFF, 0x061A3B,
+     0x8CFFC8, 0xA9D4FF, 0xD6FF9C, 0xFF8A80, 0x4670B0, 0xBFE4FF, 0x7FA2D8, 0x071E44},
+    {"AMBER", true, false, 0x0A0600, 0x3A2600, 0x8A5E00, 0xB87C00, 0x8A5E00, 0xFFE0A0, 0x4A3000, 0xFFD890, 0xD09000,
+     0x8A5E00, 0x120B00, 0x402A00, 0xE8A000, 0xFFECC0, 0xFFECC0, 0x8A5E00, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0x050300,
+     0xE8A000, 0xE8A000, 0xE8A000, 0xFFFFFF, 0x5C3E00, 0xD09000, 0x9A6A00, 0x0E0900},
+    {"DAYLIGHT", false, false, 0xF4F6F8, 0xD3DAE2, 0x8C98A6, 0x4A8FBF, 0x6FAAD6, 0x30363E, 0xC2CBD6, 0x14181D, 0x55606C,
+     0x8A95A1, 0xE8ECF0, 0xC5CDD6, 0x2A3038, 0x0A8050, 0xC96A00, 0x98A2AE, 0xB01EA0, 0xD81E1E, 0x000000, 0xFFFFFF,
+     0x1B8A3A, 0x1F66C0, 0x5B8A12, 0xC8281E, 0xA9CBE4, 0x1F66C0, 0x77828F, 0xFFFFFF},
+};
+static const int NTHEMES = sizeof(THEMES) / sizeof(THEMES[0]);
+inline int theme_i = 0;
+inline uint32_t theme_ms = 0;  // when the theme was last changed: its name shows in the top bar for a moment
+inline uint16_t C_PLATE;
 
 inline void colours() {
-  C_SEA = px::hex(0x08131F);
-  C_RING = px::hex(0x1B2D40);
-  C_RING_T = px::hex(0x3E5670);
-  C_COAST = px::hex(0x4F8A78);
-  C_LAKE = px::hex(0x3F6F82);
-  C_RWY = px::hex(0xD5DCE4);
-  C_CL = px::hex(0x2C4258);
-  C_TXT = px::hex(0xEEF2F6);
-  C_DIM = px::hex(0x8A9BB0);
-  C_FAINT = px::hex(0x50627A);
-  C_PANEL = px::hex(0x0D1925);
-  C_RULE = px::hex(0x233649);
-  C_NORM = px::hex(0xE6EEF8);
-  C_ARR = px::hex(0x5EE6B0);
-  C_DEP = px::hex(0xFFB547);
-  C_GND = px::hex(0x7C8A99);
-  C_INT = px::hex(0xFF6FD8);
-  C_EMG = px::hex(0xFF4040);
-  C_SEL = px::hex(0xFFFFFF);
-  C_SHADOW = px::hex(0x02060A);
-  C_SDR = px::hex(0x7CF08A);
-  C_NET = px::hex(0x6FB8FF);
-  C_BOTH = px::hex(0xB6F06F);
-  C_NONE = px::hex(0xFF6B5E);
+  const Theme &t = THEMES[theme_i];
+  C_SEA = px::hex(t.sea), C_RING = px::hex(t.ring), C_RING_T = px::hex(t.ring_t), C_COAST = px::hex(t.coast);
+  C_LAKE = px::hex(t.lake), C_RWY = px::hex(t.rwy), C_CL = px::hex(t.cl), C_TXT = px::hex(t.txt);
+  C_DIM = px::hex(t.dim), C_FAINT = px::hex(t.faint), C_PANEL = px::hex(t.panel), C_RULE = px::hex(t.rule);
+  C_NORM = px::hex(t.norm), C_ARR = px::hex(t.arr), C_DEP = px::hex(t.dep), C_GND = px::hex(t.gnd);
+  C_INT = px::hex(t.intr), C_EMG = px::hex(t.emg), C_SEL = px::hex(t.sel), C_SHADOW = px::hex(t.shadow);
+  C_SDR = px::hex(t.sdr), C_NET = px::hex(t.net), C_BOTH = px::hex(t.both), C_NONE = px::hex(t.none);
+  C_RIVER = px::hex(t.river), C_LANE = px::hex(t.lane), C_MARK = px::hex(t.mark), C_PLATE = px::hex(t.plate);
 }
 
 // ---- state ----------------------------------------------------------------------------------
@@ -714,6 +752,9 @@ struct Plane {
   float tx[TRAIL], ty[TRAIL];
   int nt = 0;
   float sx = -1000, sy = -1000;  // where it was drawn this frame
+  char cls = 'U';                // silhouette class from the companion; U draws the original generic shape
+  int rad = 8;                   // half the marker's size on screen, for labels and taps
+  float obrg = -1, odist = 0, dbrg = -1, ddist = 0;  // route: true bearing and nm to origin / destination
 };
 
 inline std::vector<Plane> list;
@@ -725,6 +766,22 @@ inline std::string sel;  // hex of the aircraft whose card is open
 inline uint32_t sel_ms = 0, rx_ms = 0;
 inline bool clock_ok = false;
 inline int clock_h = 0, clock_m = 0;
+inline int field_i = 0;             // index into FIELDS; 0 is Portland
+inline int tz_diff = 0;             // minutes the field's clock is ahead of the PC's (from the companion)
+inline uint32_t banner_ms = 0;      // when the field was last changed: its name shows for a moment
+inline std::string last_cs, last_type;   // a quiet field: the last aircraft seen there
+inline int32_t last_age = -1;            // seconds before last_ms
+inline uint32_t last_ms = 0;
+inline bool home() { return field_i == 0; }
+inline bool approach = false;       // the approach view instead of the map
+inline int act_end = -1;            // the runway end arrivals are lined up on
+inline std::string arr_cs;          // the last arrival seen on short final
+inline int arr_min = -1;            // ... at this PC clock time (minutes), or
+inline uint32_t arr_ms = 0;         // ... at this uptime
+// What the companion should fetch: the airport and range on screen (the approach view needs 25 nm of sky).
+inline std::string view() {
+  return std::string(FIELDS[field_i].id) + " " + std::to_string(approach ? 25 : (int) RANGES[range_i]);
+}
 
 // ---- drawing helpers --------------------------------------------------------------------------
 inline float ppn() { return 240.0f / RANGES[range_i]; }
@@ -775,6 +832,10 @@ inline void dashed(float x0, float y0, float x1, float y1, uint16_t c) {
 }
 
 inline void darken(int x, int y, int w, int h) {
+  if (theme_i != 0) {  // other themes: a plate in the theme's own background shade
+    px::rect(x, y, w, h, C_PLATE);
+    return;
+  }
   int x0 = std::max(0, x), y0 = std::max(0, y), x1 = std::min(px::W, x + w), y1 = std::min(px::H, y + h);
   for (int j = y0; j < y1; j++)
     for (int i = x0; i < x1; i++) px::buf[j * px::W + i] = px::quarter(px::buf[j * px::W + i]);
@@ -811,12 +872,209 @@ inline std::string alt_text(const Plane &p) {
 }
 
 // ---- background: map, rings, runways ------------------------------------------------------------
+// ---- runway ends, for the approach view ---------------------------------------------------------
+struct End {
+  float tx, ty, ux, uy, len;  // threshold (nm from the field), unit vector along the landing direction, length nm
+  const char *name;
+  bool water;
+};
+inline int n_ends() { return home() ? 4 : std::min(16, FIELDS[field_i].nrwy * 2); }
+inline int field_elev() { return home() ? 76 : FIELDS[field_i].elev; }
+inline End get_end(int i) {
+  float ax, ay, bx, by;
+  const char *na, *nb;
+  bool water = false;
+  if (home()) {
+    static const char *const NM[2][2] = {{"11", "29"}, {"18", "36"}};
+    const int16_t *w = RWY[i / 2];
+    ax = w[0] / 100.f, ay = w[1] / 100.f, bx = w[2] / 100.f, by = w[3] / 100.f, na = NM[i / 2][0], nb = NM[i / 2][1];
+  } else {
+    const Rwy &w = FIELDS[field_i].rwy[i / 2];
+    ax = w.ax / 100.f, ay = w.ay / 100.f, bx = w.bx / 100.f, by = w.by / 100.f, na = w.le, nb = w.he;
+    water = w.water;
+  }
+  float dx = bx - ax, dy = by - ay, l = std::max(0.01f, hypotf(dx, dy));
+  dx /= l, dy /= l;
+  if (i % 2 == 0) return {ax, ay, dx, dy, l, na, water};
+  return {bx, by, -dx, -dy, l, nb, water};
+}
+inline float turn(float a, float b) {
+  float d = fmodf(fabsf(a - b), 360);
+  return d > 180 ? 360 - d : d;
+}
+inline bool same_way(const End &a, const End &b) { return a.ux * b.ux + a.uy * b.uy > 0.998f; }
+
+static const int AP_X0 = 130, AP_Y0 = 300;          // the threshold on screen
+static const float AP_PPN = 27.5f, AP_FT = 0.056f;  // pixels per nm and per foot
+static const float GP_FT = 318.4f;                  // a 3 degree path climbs this many feet a mile
+
+inline void build_approach_bg() {
+  uint16_t *save = px::buf;
+  px::buf = bg;
+  px::fill(C_SEA);
+  char b[12];
+  for (int ft = 1000; ft <= 4000; ft += 1000) {
+    int y = AP_Y0 - (int) (ft * AP_FT);
+    px::hline(0, y, px::W, C_RING);
+    snprintf(b, sizeof b, "%d", ft);
+    txt(8, y - 17, b, C_RING_T, 2);
+  }
+  txt(8, 36, "FT ABOVE FIELD", C_RING_T, 2);
+  for (int nm = 2; nm <= 12; nm += 2) {
+    int x = AP_X0 + (int) (nm * AP_PPN);
+    px::vline(x, AP_Y0 - 4, 9, C_RING_T);
+    snprintf(b, sizeof b, "%d", nm);
+    txt(x - tw(b, 2) / 2, AP_Y0 + 9, b, C_RING_T, 2);
+  }
+  txt_r(474, AP_Y0 + 30, "NM TO RUN", C_RING_T, 2);
+  // the 3 degree path, from 50 ft over the threshold
+  px::line(AP_X0, AP_Y0 - (int) (50 * AP_FT), AP_X0 + (int) (12 * AP_PPN), AP_Y0 - (int) ((50 + 12 * GP_FT) * AP_FT), C_COAST);
+  txt(AP_X0 + (int) (10.2f * AP_PPN), AP_Y0 - (int) ((50 + 10.2f * GP_FT) * AP_FT) - 26, "3*", C_COAST, 2);
+  px::hline(0, AP_Y0, px::W, C_RULE);
+  if (act_end >= 0 && act_end < n_ends()) {
+    End a = get_end(act_end);
+    px::rect(AP_X0 - (int) (a.len * AP_PPN), AP_Y0 - 1, (int) (a.len * AP_PPN), 4, C_RWY);
+    px::vline(AP_X0, AP_Y0 - 6, 6, C_RWY);
+    std::string names = "RWY";
+    for (int i = 0, k = 0; i < n_ends() && k < 4; i++) {
+      End e = get_end(i);
+      if (!e.water && same_way(e, a)) names += std::string(" ") + e.name, k++;
+    }
+    txt(8, AP_Y0 + 30, names, C_DIM, 2);
+  }
+  px::rect(0, MAP_H, px::W, px::H - MAP_H, C_PANEL);
+  px::hline(0, MAP_H, px::W, C_RULE);
+  px::buf = save;
+  bg_dirty = false;
+}
+
+// Any field but Portland, from planes_maps.h (flash). Same order as Portland: centrelines, rings, water, runways.
+inline void build_field_bg() {
+  uint16_t *save = px::buf;
+  px::buf = bg;
+  px::fill(C_SEA);
+  const Field &F = FIELDS[field_i];
+  float k = ppn();
+
+  // extended centrelines, 10 nm out from each end; close parallels share one
+  float seen[8][3];
+  int nseen = 0;
+  for (int r = 0; r < F.nrwy; r++) {
+    const Rwy &w = F.rwy[r];
+    if (w.water) continue;
+    float ax = w.ax / 100.f, ay = w.ay / 100.f, bx = w.bx / 100.f, by = w.by / 100.f;
+    float dx = bx - ax, dy = by - ay, l = hypotf(dx, dy);
+    if (l < 0.01f) continue;
+    dx /= l, dy /= l;
+    float off = ax * dy - ay * dx;  // how far the line passes from the centre
+    bool dup = false;
+    for (int i = 0; i < nseen; i++) {
+      float other = seen[i][0] * dx + seen[i][1] * dy >= 0 ? seen[i][2] : -seen[i][2];
+      if (fabsf(seen[i][0] * dy - seen[i][1] * dx) < 0.06f && fabsf(off - other) < 1.0f) dup = true;
+    }
+    if (dup) continue;
+    if (nseen < 8) seen[nseen][0] = dx, seen[nseen][1] = dy, seen[nseen][2] = off, nseen++;
+    float s0x, s0y, s1x, s1y;
+    proj(ax, ay, s0x, s0y);
+    proj(ax - dx * 10, ay - dy * 10, s1x, s1y);
+    dashed(s0x, s0y, s1x, s1y, C_CL);
+    proj(bx, by, s0x, s0y);
+    proj(bx + dx * 10, by + dy * 10, s1x, s1y);
+    dashed(s0x, s0y, s1x, s1y, C_CL);
+  }
+
+  // range rings
+  const float rings[3][3] = {{2, 5, 10}, {5, 10, 20}, {10, 25, 50}};
+  for (int i = 0; i < 3; i++) {
+    float r = rings[range_i][i];
+    circle(CX, CY, (int) (r * k), C_RING, i < 2);
+    char b[8];
+    snprintf(b, sizeof b, "%d", (int) r);
+    int lx = CX + (int) (r * k * 0.707f) + 3, ly = CY + (int) (r * k * 0.707f) + 2;
+    if (lx < px::W - 20 && ly < MAP_H - 16) txt(lx, ly, b, C_RING_T, 2);
+  }
+
+  // rivers under lakes under coast
+  const Lod &L = F.lod[range_i];
+  for (int pass = 2; pass >= 0; pass--)
+    for (int r = 0; r < L.nruns; r++) {
+      int start = L.runs[r * 2], count = L.runs[r * 2 + 1] & 0x3FFF, kind = L.runs[r * 2 + 1] >> 14;
+      if (kind != pass) continue;
+      uint16_t c = kind == 0 ? C_COAST : kind == 1 ? C_LAKE : C_RIVER;
+      float px0 = 0, py0 = 0;
+      for (int i = 0; i < count; i++) {
+        float sx, sy;
+        proj(L.pts[(start + i) * 2] / 100.f, L.pts[(start + i) * 2 + 1] / 100.f, sx, sy);
+        bool off = i > 0 && ((sx < 0 && px0 < 0) || (sx >= px::W && px0 >= px::W) || (sy < 0 && py0 < 0) ||
+                             (sy >= MAP_H && py0 >= MAP_H));
+        if (i > 0 && !off) px::line((int) px0, (int) py0, (int) sx, (int) sy, c);
+        px0 = sx, py0 = sy;
+      }
+    }
+
+  // landmarks: places, other airports, seaplane bases; one that would sit on an earlier one is left out
+  int used[16][4], nused = 0;
+  for (int m = 0; m < F.nmarks; m++) {
+    const Mark &q = F.marks[m];
+    float fx, fy;
+    proj(q.x / 100.f, q.y / 100.f, fx, fy);
+    int x = (int) fx, y = (int) fy, w = tw(q.name, 2);
+    if (x < 8 || x > px::W - 8 || y < 34 || y > MAP_H - 10 || (abs(x - CX) < 40 && abs(y - CY) < 30)) continue;
+    int tx = x + 8;
+    if (q.kind == 't') tx = x - w / 2;
+    else if (tx + w > px::W - 4) tx = x - 8 - w;
+    if (tx < 4 || tx + w > px::W - 4) continue;
+    int bx0 = std::min(tx, x - 4), bx1 = tx + w, by0 = y - 9, by1 = y + 9;
+    bool clash = false;
+    for (int i = 0; i < nused; i++)
+      if (bx0 < used[i][2] && used[i][0] < bx1 && by0 < used[i][3] && used[i][1] < by1) clash = true;
+    if (clash) continue;
+    if (nused < 16) used[nused][0] = bx0, used[nused][1] = by0, used[nused][2] = bx1, used[nused][3] = by1, nused++;
+    if (q.kind == 'a') px::hline(x - 3, y, 7, C_MARK), px::vline(x, y - 3, 7, C_MARK);
+    else if (q.kind == 's') circle(x, y, 3, C_LANE);
+    else if (q.kind == 'p') px::rect(x - 1, y - 1, 3, 3, C_MARK);
+    txt(tx, y - 7, q.name, C_MARK, 2);
+  }
+
+  // runways; water lanes are dashed
+  float low = CY;
+  for (int r = 0; r < F.nrwy; r++) {
+    const Rwy &w = F.rwy[r];
+    float ax, ay, bx, by;
+    proj(w.ax / 100.f, w.ay / 100.f, ax, ay);
+    proj(w.bx / 100.f, w.by / 100.f, bx, by);
+    if (w.water) {
+      dashed(ax, ay, bx, by, C_LANE);
+      continue;
+    }
+    thick((int) ax, (int) ay, (int) bx, (int) by, C_RWY, range_i == 0 ? 3 : 2);
+    low = std::max(low, std::max(ay, by));
+  }
+  txt(CX + 10, (int) low + 10, F.code, C_DIM, 2);
+
+  // the strip under the map
+  px::rect(0, MAP_H, px::W, px::H - MAP_H, C_PANEL);
+  px::hline(0, MAP_H, px::W, C_RULE);
+  px::buf = save;
+  bg_dirty = false;
+}
+
 inline void build_bg() {
+  if (approach) {
+    build_approach_bg();
+    return;
+  }
   uint16_t *save = px::buf;
   px::buf = bg;
   px::fill(C_SEA);
   float k = ppn();
   float R = RANGES[range_i];
+
+  if (!home()) {
+    px::buf = save;
+    build_field_bg();
+    return;
+  }
 
   // extended runway centrelines, 10 nm out from each end
   for (int r = 0; r < 2; r++) {
@@ -902,6 +1160,118 @@ static const float SHAPE[][6] = {
     {-0.8f, -4, 3.8f, -7.5f, -3.8f, -7.5f},
 };
 
+// Silhouettes by class, as plan-view outlines in pixels at the 25 nm range: built from quads and filled as
+// triangles at the aircraft's exact track, so they stay whole at every angle.
+struct Sil {
+  char code;
+  float len, fw, span, root, tip, wpos, sweep, tspan, tchord, tsweep;  // fw: half the fuselage width
+  uint8_t eng, rear, prop;                                             // engines on the wing, pods at the tail, propellers
+};
+static const Sil SILS[] = {
+    {'L', 13, 1.0f, 17, 3.2f, 2.6f, 2.5f, 0, 6.5f, 2.0f, 0, 0, 0, 1},      // light single
+    {'T', 15, 1.1f, 19, 3.4f, 2.2f, 2.5f, 0.5f, 7.5f, 2.2f, 0.5f, 2, 0, 1},  // twin prop / turboprop
+    {'B', 15, 1.1f, 14, 4.0f, 1.4f, 1.0f, 4.0f, 6.5f, 2.2f, 2.0f, 0, 1, 0},  // business jet
+    {'R', 18, 1.2f, 15, 4.2f, 1.4f, 1.5f, 4.5f, 7.0f, 2.4f, 2.2f, 0, 1, 0},  // regional jet
+    {'N', 20, 1.4f, 19, 5.0f, 1.5f, 3.0f, 6.0f, 8.0f, 2.8f, 3.0f, 2, 0, 0},  // narrowbody
+    {'W', 26, 1.9f, 26, 7.0f, 1.8f, 4.5f, 9.0f, 10, 3.6f, 4.0f, 2, 0, 0},    // widebody twin
+    {'H', 30, 2.2f, 30, 8.5f, 2.0f, 5.5f, 11, 11.5f, 4.0f, 4.5f, 4, 0, 0},   // four-engine heavy
+    {'F', 15, 1.2f, 10, 7.5f, 1.0f, 1.5f, 6.5f, 6.0f, 2.5f, 2.5f, 0, 0, 0},  // fast jet
+    {'G', 12, 0.7f, 26, 2.0f, 1.0f, 2.0f, 0, 5.0f, 1.4f, 0, 0, 0, 0},        // glider
+};
+inline const Sil *sil(char code) {
+  for (auto &s : SILS)
+    if (s.code == code) return &s;
+  return nullptr;
+}
+inline float sil_scale() { return range_i == 0 ? 1.25f : range_i == 1 ? 1.0f : 0.8f; }
+inline int icon_rad(const Plane &p) {
+  const Sil *s = sil(p.cls);
+  if (!s) return 8;
+  return std::max(8, std::min(20, (int) (std::max(s->len, s->span) * 0.5f * sil_scale() * 0.8f)));
+}
+
+inline void draw_sil(const Sil &s, float sx, float sy, float cs, float sn, float k, uint16_t c) {
+  float q[24][8];
+  int n = 0;
+  auto Q = [&](float a, float b, float c2, float d, float e, float f, float g, float h) {
+    float v[8] = {a, b, c2, d, e, f, g, h};
+    if (n < 24) {
+      for (int i = 0; i < 8; i++) q[n][i] = v[i] * k;
+      n++;
+    }
+  };
+  float h = s.len / 2, nose = s.fw * 2.6f, w = s.span / 2;
+  Q(-s.fw, h - nose, s.fw, h - nose, s.fw, -h + s.fw, -s.fw, -h + s.fw);            // fuselage
+  Q(-s.fw, h - nose, s.fw, h - nose, 0.3f * s.fw, h, -0.3f * s.fw, h);              // nose
+  Q(-s.fw, -h + s.fw, s.fw, -h + s.fw, 0.3f * s.fw, -h, -0.3f * s.fw, -h);          // tail cone
+  for (int m = -1; m <= 1; m += 2) {
+    Q(0, s.wpos, m * w, s.wpos - s.sweep, m * w, s.wpos - s.sweep - s.tip, 0, s.wpos - s.root);  // wing
+    float ty = -h + s.tchord + 0.5f;
+    Q(0, ty, m * s.tspan / 2, ty - s.tsweep, m * s.tspan / 2, ty - s.tsweep - s.tchord * 0.55f, 0, ty - s.tchord);
+    for (int e = 0; e < s.eng / 2; e++) {  // engines ahead of the wing
+      float fr = s.eng == 4 ? (e ? 0.62f : 0.32f) : 0.34f;
+      float ex = m * w * fr, ey = s.wpos - s.sweep * fr, ew = s.fw * 0.75f, el = s.len * 0.13f;
+      Q(ex - ew, ey + el, ex + ew, ey + el, ex + ew, ey - el * 0.3f, ex - ew, ey - el * 0.3f);
+      if (s.prop) Q(ex - ew * 2.6f, ey + el + 0.7f, ex + ew * 2.6f, ey + el + 0.7f, ex + ew * 2.6f, ey + el, ex - ew * 2.6f, ey + el);
+    }
+    if (s.rear) {  // engine pods on the rear fuselage
+      float ex = m * (s.fw + 0.9f), ey = -h * 0.42f, el = s.len * 0.09f;
+      Q(ex - 0.8f, ey + el, ex + 0.8f, ey + el, ex + 0.8f, ey - el, ex - 0.8f, ey - el);
+    }
+  }
+  if (s.prop && !s.eng) Q(-s.fw * 2.4f, h + 0.3f, s.fw * 2.4f, h + 0.3f, s.fw * 2.4f, h - 0.5f, -s.fw * 2.4f, h - 0.5f);
+  for (int pass = 0; pass < 2; pass++) {
+    float off = pass == 0 ? 1.2f : 0;
+    uint16_t col = pass == 0 ? C_SHADOW : c;
+    for (int i = 0; i < n; i++) {
+      float t[8];
+      for (int j = 0; j < 4; j++) {
+        float r = q[i][j * 2], f = q[i][j * 2 + 1];
+        t[j * 2] = sx + r * cs + f * sn + off;
+        t[j * 2 + 1] = sy + r * sn - f * cs + off;
+      }
+      tri(t[0], t[1], t[2], t[3], t[4], t[5], col);
+      tri(t[0], t[1], t[4], t[5], t[6], t[7], col);
+    }
+  }
+}
+
+// The same classes side-on, nose to the left, for the approach view.
+inline void draw_profile(char cls, int x, int y, uint16_t c) {
+  if (cls == 'C') {
+    px::disc(x, y, 5, c);
+    thick(x + 4, y - 1, x + 17, y - 3, c, 2);
+    px::rect(x + 15, y - 8, 2, 6, c);
+    px::hline(x - 13, y - 8, 26, c);
+    px::vline(x, y - 8, 4, c);
+    return;
+  }
+  const Sil *s = sil(cls);
+  int L = (int) ((s ? s->len : 17) * 1.5f), hh = std::max(2, (int) ((s ? s->fw : 1.4f) * 1.7f));
+  int x0 = x - L / 2, x1 = x + L / 2;
+  px::rect(x0 + hh * 2, y - hh, L - hh * 2, hh * 2, c);
+  tri(x0 + hh * 2, y - hh, x0 + hh * 2, y + hh, x0, y + hh * 0.4f, c);                    // nose
+  tri(x1, y - hh, x1 - L * 0.2f, y - hh, x1 + 1, y - hh - L * 0.22f, c);                   // fin
+  px::rect(x - (int) (L * 0.1f), y, (int) (L * 0.26f), 2, C_SHADOW);                       // wing, edge on
+  if (s && s->eng && !s->prop) px::rect(x - (int) (L * 0.12f), y + hh, (int) (L * 0.16f), std::max(2, hh - 1), c);
+  if (s && s->rear) px::rect(x1 - (int) (L * 0.36f), y - hh - 2, (int) (L * 0.16f), 2, c);
+  if (s && s->prop) px::vline(s->eng ? x - (int) (L * 0.14f) : x0 - 1, y - hh - 2, hh * 2 + 4, c);
+}
+
+// One-hue themes: say arriving / departing / interesting with a mark instead of a colour.
+inline void state_mark(const Plane &p, uint16_t c) {
+  int x = (int) p.sx, y = (int) p.sy, r = p.rad + 3;
+  if (p.lvl >= 1) {  // corner brackets (an emergency also blinks)
+    for (int sx = -1; sx <= 1; sx += 2)
+      for (int sy = -1; sy <= 1; sy += 2)
+        px::hline(sx < 0 ? x - r : x + r - 4, y + sy * r, 5, c), px::vline(x + sx * r, sy < 0 ? y - r : y + r - 4, 5, c);
+  } else if (p.kind == 'A') {  // a chevron pointing down, under the marker
+    for (int d = 0; d < 2; d++) px::line(x - 5, y + r + d, x, y + r + 5 + d, c), px::line(x, y + r + 5 + d, x + 5, y + r + d, c);
+  } else if (p.kind == 'D') {  // a chevron pointing up, over it
+    for (int d = 0; d < 2; d++) px::line(x - 5, y - r - d, x, y - r - 5 - d, c), px::line(x, y - r - 5 - d, x + 5, y - r - d, c);
+  }
+}
+
 inline void draw_icon(const Plane &p, float sx, float sy, uint16_t c) {
   if (p.kind == 'G' && p.gs < 30) {
     px::rect((int) sx - 2, (int) sy - 2, 5, 5, C_SHADOW);
@@ -909,9 +1279,9 @@ inline void draw_icon(const Plane &p, float sx, float sy, uint16_t c) {
     return;
   }
   float t = p.trk * DEG, cs = cosf(t), sn = sinf(t);
-  bool heli = p.cat == "A7" || p.flag == "HELICOPTER";
+  bool heli = p.cat == "A7" || p.flag == "HELICOPTER" || p.cls == 'C';
   if (heli) {
-    float a = esphome::millis() * 0.012f;
+    float a = esphome::millis() * (p.cls == 'C' ? 0.0016f : 0.012f);  // with a class: a slowly turning rotor
     float bx = sx - sn * 8, by = sy + cs * 8;
     px::line((int) sx, (int) sy, (int) bx, (int) by, c);
     px::disc((int) sx + 1, (int) sy + 1, 4, C_SHADOW);
@@ -921,6 +1291,10 @@ inline void draw_icon(const Plane &p, float sx, float sy, uint16_t c) {
       px::line((int) (sx - cosf(ra) * 9), (int) (sy - sinf(ra) * 9), (int) (sx + cosf(ra) * 9),
                (int) (sy + sinf(ra) * 9), c);
     }
+    return;
+  }
+  if (const Sil *sh = sil(p.cls)) {
+    draw_sil(*sh, sx, sy, cs, sn, sil_scale(), c);
     return;
   }
   float s = p.cat == "A5" ? 1.35f : (p.cat == "A1" ? 0.8f : 1.0f);
@@ -951,6 +1325,7 @@ inline void draw_map(uint32_t now) {
     float x, y;
     now_pos(p, now, x, y);
     proj(x, y, p.sx, p.sy);
+    p.rad = icon_rad(p);
     uint16_t c = colour(p);
     // trail: oldest faint, newest stronger
     float lx = -1, ly = -1;
@@ -966,11 +1341,12 @@ inline void draw_map(uint32_t now) {
   for (int i = (int) list.size() - 1; i >= 0; i--) {  // most important drawn last, on top
     Plane &p = list[i];
     if (p.sx < -20 || p.sx > px::W + 20 || p.sy < -20 || p.sy > MAP_H + 20) continue;
-    if (p.hex == sel) circle((int) p.sx, (int) p.sy, 14, C_SEL), circle((int) p.sx, (int) p.sy, 15, C_SEL);
+    if (p.hex == sel) circle((int) p.sx, (int) p.sy, p.rad + 6, C_SEL), circle((int) p.sx, (int) p.sy, p.rad + 7, C_SEL);
     draw_icon(p, p.sx, p.sy, colour(p));
+    if (THEMES[theme_i].mono) state_mark(p, colour(p));
   }
   // pass 2: labels, most important first, skipped when they'd overlap
-  for (auto &p : list) taken.push_back({(int) p.sx - 8, (int) p.sy - 8, 17, 17});
+  for (auto &p : list) taken.push_back({(int) p.sx - p.rad, (int) p.sy - p.rad, 2 * p.rad + 1, 2 * p.rad + 1});
   int shown = 0;
   for (int pass = 0; pass < 2; pass++)
     for (auto &p : list) {
@@ -983,22 +1359,23 @@ inline void draw_map(uint32_t now) {
       bool arr = p.kind != 'G' && abs(p.vr) >= 300;
       int w = std::max(tw(p.cs, 2), tw(a, 2) + (arr ? 14 : 0)) + 6, h = 34;
       int sx = (int) p.sx, sy = (int) p.sy;
-      Box cand[4] = {{sx + 12, sy - 17, w, h}, {sx - 12 - w, sy - 17, w, h}, {sx - w / 2, sy - 14 - h, w, h},
-                     {sx - w / 2, sy + 14, w, h}};
+      int o = p.rad + 4;
+      Box cand[4] = {{sx + o, sy - 17, w, h}, {sx - o - w, sy - 17, w, h}, {sx - w / 2, sy - o - 2 - h, w, h},
+                     {sx - w / 2, sy + o + 2, w, h}};
       int pick = -1;
       for (int k = 0; k < 4 && pick < 0; k++) {
         Box &b = cand[k];
         if (b.x < 0 || b.y < 0 || b.x + b.w > px::W || b.y + b.h > MAP_H) continue;
         bool clash = false;
         for (auto &t : taken)
-          if (b.hits(t) && !(t.x == sx - 8 && t.y == sy - 8)) {
+          if (b.hits(t) && !(t.x == sx - p.rad && t.y == sy - p.rad)) {
             clash = true;
             break;
           }
         if (!clash) pick = k;
       }
       if (pick < 0) {
-        if (!first && p.lvl == 0) continue;
+        if (!first && (p.lvl == 0 || (!home() && p.lvl < 2))) continue;  // busy skies: only an emergency forces its label
         pick = sx < px::W - w - 14 ? 0 : 1;
       }
       Box b = cand[pick];
@@ -1012,6 +1389,161 @@ inline void draw_map(uint32_t now) {
     }
 }
 
+// ---- approach view ----------------------------------------------------------------------------
+// Is this aircraft coming down this runway's line? along: nm short of the threshold.
+inline bool lined_up(const Plane &p, float x, float y, const End &e, float &along) {
+  float dx = x - e.tx, dy = y - e.ty;
+  along = -(dx * e.ux + dy * e.uy);
+  float cross = fabsf(dx * e.uy - dy * e.ux), agl = p.alt - field_elev();
+  return p.kind != 'G' && along > -0.3f && along < 13 && cross < 0.5f + 0.09f * std::max(0.f, along) &&
+         turn(p.trk, atan2f(e.ux, e.uy) / DEG) < 25 && p.vr < 400 && agl < 800 + 450 * std::max(0.f, along);
+}
+
+// Every frame: which runway end the arrivals are lined up on, and the last one seen on short final.
+// With nobody on approach the last answer stands; before any, the longest runway.
+inline void scan_final(uint32_t now) {
+  int ne = n_ends(), cnt[16] = {0};
+  if (ne == 0) return;
+  for (auto &p : list) {
+    float x, y, along;
+    now_pos(p, now, x, y);
+    for (int i = 0; i < ne; i++) {
+      End e = get_end(i);
+      if (e.water || !lined_up(p, x, y, e, along)) continue;
+      cnt[i]++;
+      if (along < 3) arr_cs = p.cs, arr_ms = now | 1, arr_min = clock_ok ? clock_h * 60 + clock_m : -1;
+    }
+  }
+  int best = act_end >= 0 && act_end < ne ? act_end : -1;
+  if (best < 0) {
+    float longest = 0;
+    for (int i = 0; i < ne; i += 2) {
+      End e = get_end(i);
+      if (!e.water && e.len > longest) longest = e.len, best = i;
+    }
+    if (best < 0) best = 0;
+  }
+  for (int i = 0; i < ne; i++)
+    if (cnt[i] > cnt[best]) best = i;
+  if (best != act_end) {
+    act_end = best;
+    if (approach) bg_dirty = true;
+  }
+}
+
+inline void draw_approach(uint32_t now) {
+  for (auto &p : list) p.sx = p.sy = -1000;
+  if (act_end < 0 || act_end >= n_ends()) return;
+  End a = get_end(act_end);
+  std::vector<Box> taken = {{0, 0, 150, 30}, {330, 0, 150, 30}};
+  int arrivals = 0;
+  char b[40];
+  for (auto &p : list) {
+    if (p.kind == 'G') continue;
+    float x, y, agl = p.alt - field_elev();
+    now_pos(p, now, x, y);
+    for (int i = 0; i < n_ends(); i++) {
+      End e = get_end(i);
+      if (e.water || !same_way(e, a)) continue;
+      float along;
+      bool arr = lined_up(p, x, y, e, along) && along <= 12.4f;
+      float dx = x - e.tx, dy = y - e.ty, cross = fabsf(dx * e.uy - dy * e.ux), s = -along;
+      bool dep = !arr && s > 0 && s * AP_PPN < AP_X0 - 12 && p.vr > 250 && agl < 4400 &&
+                 cross < 0.6f + 0.2f * std::max(0.f, s - e.len) && turn(p.trk, atan2f(e.ux, e.uy) / DEG) < 30;
+      if (!arr && !dep) continue;
+      int sx = AP_X0 + (int) (along * AP_PPN), sy = AP_Y0 - (int) (std::max(0.f, std::min(4500.f, agl)) * AP_FT);
+      float path = 50 + along * GP_FT, dev = agl - path, tol = std::max(150.f, 0.12f * path);
+      float low = std::max(200.f, 0.25f * path);  // level below the path far out is normal: it is met from beneath
+      const char *note = !arr ? "" : dev > tol ? " HI" : dev < -low ? " LO" : "";
+      uint16_t c = p.lvl >= 2 ? colour(p) : !arr ? C_DEP : dev > tol ? C_DEP : dev < -low ? C_EMG : C_ARR;
+      p.sx = sx, p.sy = sy, p.rad = 12;
+      if (p.hex == sel) circle(sx, sy, 20, C_SEL), circle(sx, sy, 21, C_SEL);
+      draw_profile(p.cls, sx, sy - 4, c);
+      if (arr) arrivals++;
+      snprintf(b, sizeof b, "%dKT %+d%s", (int) p.gs, p.vr, note);
+      std::string l2 = arr ? b : "";
+      int w = std::max(tw(p.cs, 2), tw(l2, 2)) + 6, h = arr ? 34 : 18;
+      Box cand[3] = {{sx + 8, sy - 14 - h, w, h}, {sx + 8, sy + 8, w, h}, {sx - w - 8, sy - 14 - h, w, h}};
+      for (auto &k : cand) {
+        if (k.x < 0 || k.y < 32 || k.x + k.w > px::W || k.y + k.h > AP_Y0 - 2) continue;
+        bool clash = false;
+        for (auto &t : taken) clash = clash || k.hits(t);
+        if (clash) continue;
+        taken.push_back(k);
+        darken(k.x, k.y, k.w, k.h);
+        txt(k.x + 3, k.y + 3, p.cs, c, 2);
+        if (arr) txt(k.x + 3, k.y + 19, l2, C_DIM, 2);
+        break;
+      }
+      break;
+    }
+  }
+  if (arrivals == 0) {
+    txt(310 - tw("NO ARRIVALS", 3) / 2, 120, "NO ARRIVALS", C_FAINT, 3);
+    if (arr_ms) {
+      if (arr_min >= 0) snprintf(b, sizeof b, "%d:%02d", (arr_min / 60) % 12 == 0 ? 12 : (arr_min / 60) % 12, arr_min % 60);
+      else snprintf(b, sizeof b, "%d MIN AGO", (int) ((now - arr_ms) / 60000));
+      std::string m = "LAST " + arr_cs + "  " + b;
+      txt(310 - tw(m, 2) / 2, 154, m, C_FAINT, 2);
+    }
+  }
+}
+
+// ---- the selected aircraft's route ----------------------------------------------------------------
+// Lines from the aircraft towards where it came from (dim, dashed) and where it is going (bright), along the
+// great-circle bearings the companion sends, to the edge of the map above the card, each with a label there.
+inline void draw_routes(const Plane &p) {
+  const int X0 = 6, X1 = px::W - 6, Y0 = 34, Y1 = PANEL_Y - 6;
+  if (p.sx < X0 || p.sx > X1 || p.sy < Y0 || p.sy > Y1) return;
+  int used_y = -100, used_x0 = 0, used_x1 = 0;
+  for (int leg = 0; leg < 2; leg++) {  // destination first: it gets the better label place
+    float brg = leg == 0 ? p.dbrg : p.obrg;
+    if (brg < 0) continue;
+    float dx = sinf(brg * DEG), dy = -cosf(brg * DEG), t = 1e9f;
+    if (dx > 0.001f) t = std::min(t, (X1 - p.sx) / dx);
+    if (dx < -0.001f) t = std::min(t, (X0 - p.sx) / dx);
+    if (dy > 0.001f) t = std::min(t, (Y1 - p.sy) / dy);
+    if (dy < -0.001f) t = std::min(t, (Y0 - p.sy) / dy);
+    float sx0 = p.sx + dx * (p.rad + 8), sy0 = p.sy + dy * (p.rad + 8), ex = p.sx + dx * t, ey = p.sy + dy * t;
+    if (t < p.rad + 12) continue;
+    std::string l = leg == 0 ? p.dst : p.org;
+    const std::string &city = leg == 0 ? p.dstn : p.orgn;
+    if (!city.empty()) l += " " + city;
+    if (leg == 0) {
+      thick((int) sx0, (int) sy0, (int) ex, (int) ey, C_TXT, 2);
+      char b[40];
+      int mins = p.gs > 40 ? (int) (p.ddist / p.gs * 60) : -1;
+      if (mins >= 60) snprintf(b, sizeof b, "  %d NM  %dH %02dM", (int) p.ddist, mins / 60, mins % 60);
+      else if (mins >= 0) snprintf(b, sizeof b, "  %d NM  %d MIN", (int) p.ddist, mins);
+      else snprintf(b, sizeof b, "  %d NM", (int) p.ddist);
+      l += b;
+    } else {
+      dashed(sx0, sy0, ex, ey, C_DIM);
+      l = "FROM " + l;
+    }
+    int w = tw(l, 2) + 8, lx = std::max(X0, std::min(X1 - w, (int) ex - w / 2));
+    int ly = std::max(Y0, std::min(Y1 - 20, (int) ey - (dy > 0 ? 22 : -4)));
+    if (abs(ly - used_y) < 22 && lx < used_x1 && used_x0 < lx + w) ly = used_y + (used_y > (Y0 + Y1) / 2 ? -22 : 22);
+    used_y = ly, used_x0 = lx, used_x1 = lx + w;
+    darken(lx, ly, w, 20);
+    txt(lx + 4, ly + 3, l, leg == 0 ? C_TXT : C_DIM, 2);
+  }
+}
+
+// ---- the Radar theme's sweep: a faint line turning once every 12 s, with a short fading tail ------------
+inline void draw_sweep(uint32_t now) {
+  float ang = (now % 12000) / 12000.0f * 6.2832f;
+  for (int j = 0; j < 14; j++) {
+    float a = ang - j * 0.011f, dx = sinf(a), dy = -cosf(a), f = 0.20f * (1 - j / 14.0f);
+    for (int r = 4; r < 300; r++) {
+      int x = CX + (int) (dx * r), y = CY + (int) (dy * r);
+      if (x < 0 || x >= px::W || y < 0 || y >= MAP_H) continue;
+      uint16_t &q = px::buf[y * px::W + x];
+      q = px::mix(q, C_COAST, f);
+    }
+  }
+}
+
 // ---- corner readouts --------------------------------------------------------------------------
 inline void draw_top() {
   uint16_t sc = source == "SDR" ? C_SDR : source == "NET" ? C_NET : source == "SDR+NET" ? C_BOTH :
@@ -1020,17 +1552,55 @@ inline void draw_top() {
   if (!list.empty()) txt_sh(8 + tw(source, 2) + 12, 8, std::to_string(list.size()), C_DIM, 2);
   char b[16];
   snprintf(b, sizeof b, "%d NM", (int) RANGES[range_i]);
-  std::string r = b;
+  std::string r = approach ? std::string("APPROACH") : std::string(b);
   txt_sh(px::W - 8 - tw(r, 2), 8, r, C_TXT, 2);
-  if (clock_ok) {
+  if (theme_ms && esphome::millis() - theme_ms < 2000) {  // just after a change of theme: its name
+    std::string t = THEMES[theme_i].name;
+    txt_sh(CX - tw(t, 2) / 2, 8, t, C_TXT, 2);
+  } else if (clock_ok) {
     snprintf(b, sizeof b, "%d:%02d", clock_h % 12 == 0 ? 12 : clock_h % 12, clock_m);
     std::string t = b;
+    if (!home()) {  // another airport: its code, and its own time when that differs from the PC's
+      t += std::string("  ") + FIELDS[field_i].code;
+      if (tz_diff != 0) {
+        int m = ((clock_h * 60 + clock_m + tz_diff) % 1440 + 1440) % 1440;
+        snprintf(b, sizeof b, " %d:%02d", (m / 60) % 12 == 0 ? 12 : (m / 60) % 12, m % 60);
+        t += b;
+      }
+    }
     txt_sh(CX - tw(t, 2) / 2, 8, t, C_DIM, 2);
+  } else if (!home()) {
+    std::string t = FIELDS[field_i].code;
+    txt_sh(CX - tw(t, 2) / 2, 8, t, C_DIM, 2);
+  }
+  // just after a change of airport: its name, for a moment
+  if (banner_ms && esphome::millis() - banner_ms < 2500) {
+    const Field &F = FIELDS[field_i];
+    int w = std::max(tw(F.name, 3), tw(F.id, 2)) + 28;
+    darken(CX - w / 2, 52, w, 62);
+    txt(CX - tw(F.name, 3) / 2, 62, F.name, C_TXT, 3);
+    txt(CX - tw(F.id, 2) / 2, 92, F.id, C_DIM, 2);
   }
 }
 
 // ---- list strip -------------------------------------------------------------------------------
 inline void draw_list() {
+  if (list.empty() && !home() && source != "WAITING" && source != "NO DATA") {
+    // a quiet field is not an empty screen: say so, and what was last seen here
+    txt(CX - tw("QUIET", 3) / 2, LIST_Y + 28, "QUIET", C_DIM, 3);
+    std::string m = "NO AIRCRAFT SEEN YET";
+    if (last_age >= 0) {
+      uint32_t age = (uint32_t) last_age + (esphome::millis() - last_ms) / 1000;
+      char b[24];
+      if (age < 90) snprintf(b, sizeof b, "JUST NOW");
+      else if (age < 3600) snprintf(b, sizeof b, "%d MIN AGO", (int) (age / 60));
+      else if (age < 172800) snprintf(b, sizeof b, "%d H %d MIN AGO", (int) (age / 3600), (int) (age % 3600 / 60));
+      else snprintf(b, sizeof b, "%d DAYS AGO", (int) (age / 86400));
+      m = "LAST " + last_cs + (last_type.empty() ? "" : " " + last_type) + "  " + b;
+    }
+    txt(CX - tw(m, 2) / 2, LIST_Y + 66, m, C_FAINT, 2);
+    return;
+  }
   if (list.empty()) {
     std::string m = source == "WAITING" ? "WAITING FOR PC" : source == "NO DATA" ? "NO DATA" : "NO AIRCRAFT";
     txt(CX - tw(m, 3) / 2, LIST_Y + 50, m, C_FAINT, 3);
@@ -1041,7 +1611,9 @@ inline void draw_list() {
     int y = LIST_Y + i * ROW_H;
     uint16_t c = colour(p);
     if (i) px::hline(12, y - 1, px::W - 24, C_RULE);
-    px::rect(0, y + 3, 6, ROW_H - 6, c);
+    if (THEMES[theme_i].mono && p.lvl == 0 && (p.kind == 'A' || p.kind == 'D'))  // one hue: lower half arriving,
+      px::rect(0, p.kind == 'A' ? y + ROW_H / 2 : y + 3, 6, ROW_H / 2 - 3, c);    // upper half departing
+    else px::rect(0, y + 3, 6, ROW_H - 6, c);
     txt(14, y + 5, p.cs, c, 3);
     std::string a = alt_text(p);
     txt_r(258, y + 5, a, p.lvl ? c : C_TXT, 3);
@@ -1087,6 +1659,8 @@ inline void draw_card(const Plane &p) {
     std::string n = p.orgn + " > " + p.dstn;
     if (n.size() > 38) n = n.substr(0, 38);
     if (!p.orgn.empty() || !p.dstn.empty()) txt(14, y + 150, n, C_DIM, 2);
+  } else {
+    txt(14, y + 128, "ROUTE UNKNOWN", C_FAINT, 2);
   }
   char b[48];
   if (p.kind == 'G') snprintf(b, sizeof b, "GROUND");
@@ -1110,19 +1684,32 @@ inline void draw_card(const Plane &p) {
 inline void update(const std::string &data) {
   uint32_t now = esphome::millis();
   std::vector<Plane> fresh;
+  static std::vector<Plane> held;  // parts of a long message, until the last one arrives
+  static int held_part = 0;
+  std::string new_source = source, for_field = FIELDS[0].id;
+  int part = 1, parts = 1, new_tz = 0;
   size_t pos = 0;
-  std::string f[26];
+  std::string f[32];
   while (pos < data.size()) {
     size_t end = data.find('\n', pos);
     if (end == std::string::npos) end = data.size();
     std::string line = data.substr(pos, end - pos);
     pos = end + 1;
-    int n = px::split(line, f, 26);
+    int n = px::split(line, f, 32);
     if (n >= 2 && f[0] == "src") {
-      source = f[1];
+      new_source = f[1];
+      if (n >= 5) for_field = f[3], new_tz = atoi(f[4].c_str());
+      if (n >= 7) part = atoi(f[5].c_str()), parts = atoi(f[6].c_str());
+      if (part <= 1) held.clear();
+      if (for_field != FIELDS[field_i].id) return;  // about another airport (or from a companion that knows one)
       continue;
     }
-    if (n < 24 || f[0] != "ac") continue;
+    if (for_field != FIELDS[field_i].id) return;
+    if (n >= 4 && f[0] == "last") {
+      last_cs = f[1], last_type = f[2], last_age = atoi(f[3].c_str()), last_ms = now;
+      continue;
+    }
+    if (n < 24 || f[0] != "ac" || (int) (held.size() + fresh.size()) >= MAX_PLANES) continue;
     Plane p;
     float ex = 0, ey = 0;
     bool had = false;
@@ -1144,6 +1731,11 @@ inline void update(const std::string &data) {
     p.org = f[18], p.dst = f[19], p.orgn = f[20], p.dstn = f[21], p.src = f[22];
     p.dist = strtof(f[23].c_str(), nullptr);
     p.cat = n > 24 ? f[24] : "";
+    p.cls = n > 25 && !f[25].empty() ? f[25][0] : 'U';
+    p.obrg = n > 27 && !f[26].empty() ? strtof(f[26].c_str(), nullptr) : -1;
+    p.odist = n > 27 ? strtof(f[27].c_str(), nullptr) : 0;
+    p.dbrg = n > 29 && !f[28].empty() ? strtof(f[28].c_str(), nullptr) : -1;
+    p.ddist = n > 29 ? strtof(f[29].c_str(), nullptr) : 0;
     p.upd_ms = now;
     p.ox = p.oy = 0;
     if (had) {
@@ -1162,6 +1754,16 @@ inline void update(const std::string &data) {
     }
     fresh.push_back(p);
   }
+  if (for_field != FIELDS[field_i].id) return;
+  if (parts > 1) {
+    if (part != 1 && part != held_part + 1) return;  // a part went missing: wait for the next whole message
+    held_part = part;
+    for (auto &p : fresh) held.push_back(p);
+    if (part < parts) return;
+    fresh.swap(held);
+    held.clear();
+  }
+  source = new_source, tz_diff = new_tz;
   list.swap(fresh);
   rx_ms = now;
   if (!sel.empty() && !find(sel)) sel.clear();
@@ -1169,6 +1771,61 @@ inline void update(const std::string &data) {
 
 inline void set_time(bool valid, int h, int m) {
   clock_ok = valid, clock_h = h, clock_m = m;
+}
+
+// ---- which airport ----------------------------------------------------------------------------
+struct Saved {
+  char id[8];
+  uint8_t theme;
+};
+#ifdef PLANES_PREFS
+inline esphome::ESPPreferenceObject &pref() {
+  static esphome::ESPPreferenceObject p = esphome::global_preferences->make_preference<Saved>(0x504C4E33u);
+  return p;
+}
+#endif
+
+inline void save_choice() {
+#ifdef PLANES_PREFS
+  Saved s{};
+  strncpy(s.id, FIELDS[field_i].id, sizeof(s.id) - 1);
+  s.theme = (uint8_t) theme_i;
+  pref().save(&s);
+#endif
+}
+
+inline void set_theme(int i, bool remember = true) {
+  theme_i = ((i % NTHEMES) + NTHEMES) % NTHEMES;
+  colours();
+  bg_dirty = true;
+  if (!remember) return;
+  theme_ms = esphome::millis() | 1;
+  save_choice();
+}
+
+// Show another airport: its map at the range that suits it, an empty sky until the companion answers for it.
+inline void set_field(int i, bool remember = true) {
+  field_i = ((i % NFIELDS) + NFIELDS) % NFIELDS;
+  range_i = FIELDS[field_i].range;
+  bg_dirty = true;
+  list.clear(), sel.clear();
+  source = "WAITING", rx_ms = 0, tz_diff = 0, last_age = -1;
+  last_cs.clear(), last_type.clear();
+  act_end = -1, arr_ms = 0, arr_cs.clear();
+  if (!remember) return;
+  banner_ms = esphome::millis() | 1;
+  save_choice();
+}
+
+inline void restore_field() {
+#ifdef PLANES_PREFS
+  Saved s{};
+  if (!pref().load(&s)) return;
+  s.id[sizeof(s.id) - 1] = 0;
+  if (s.theme > 0 && s.theme < NTHEMES) set_theme(s.theme, false);
+  for (int i = 1; i < NFIELDS; i++)
+    if (strcmp(s.id, FIELDS[i].id) == 0) set_field(i, false);
+#endif
 }
 
 // ---- touch ----------------------------------------------------------------------------------
@@ -1183,22 +1840,36 @@ inline void select_step(int d) {
 
 inline void handle_touch() {
   px::Event e = px::poll();
-  if (e == px::NONE || e == px::HOLD) return;
+  if (e == px::NONE) return;
+  if (e == px::HOLD) {  // hold anywhere: the next theme
+    set_theme(theme_i + 1);
+    return;
+  }
   int x = px::event_x, y = px::event_y;
   bool card = !sel.empty();
   if (e == px::SWIPE_UP || e == px::SWIPE_DOWN) {
     if (card && y >= PANEL_Y) return;
-    range_i = std::max(0, std::min(2, range_i + (e == px::SWIPE_UP ? 1 : -1)));
+    // 50 - 25 - 10 nm - approach view: up is further out, down is closer in
+    if (e == px::SWIPE_UP) {
+      if (approach) approach = false;
+      else range_i = std::min(2, range_i + 1);
+    } else if (range_i > 0 && !approach) {
+      range_i--;
+    } else {
+      approach = true;
+    }
     bg_dirty = true;
     return;
   }
   if (e == px::SWIPE_LEFT || e == px::SWIPE_RIGHT) {
     if (card) select_step(e == px::SWIPE_LEFT ? 1 : -1);
+    else set_field(field_i + (e == px::SWIPE_LEFT ? 1 : -1));  // no card open: the next / previous airport
     return;
   }
   // tap
   if (y < 44 && x > 340) {
-    range_i = (range_i + 1) % 3;
+    if (approach) approach = false;  // back to the map at the range it had
+    else range_i = (range_i + 1) % 3;
     bg_dirty = true;
     return;
   }
@@ -1226,6 +1897,7 @@ inline void init() {
   colours();
   bg = (uint16_t *) heap_caps_malloc(px::W * px::H * 2, MALLOC_CAP_SPIRAM);
   bg_dirty = true;
+  restore_field();  // the airport last chosen; its map is drawn from flash, no PC needed
 }
 
 inline void frame() {
@@ -1235,13 +1907,23 @@ inline void frame() {
   if (!sel.empty() && now - sel_ms > 90000) sel.clear();
   if (rx_ms && now - rx_ms > 90000) source = "NO DATA";
   if (rx_ms && now - rx_ms > 300000) list.clear(), sel.clear();
+  scan_final(now);
   if (bg_dirty) build_bg();
   memcpy(px::buf, bg, px::W * px::H * 2);
-  draw_map(now);
+  if (approach) {
+    draw_approach(now);
+  } else {
+    if (THEMES[theme_i].sweep) draw_sweep(now);
+    draw_map(now);
+  }
   draw_top();
   if (!sel.empty()) {
-    if (Plane *p = find(sel)) draw_card(*p);
-    else sel.clear();
+    if (Plane *p = find(sel)) {
+      if (!approach) draw_routes(*p);
+      draw_card(*p);
+    } else {
+      sel.clear();
+    }
   }
   if (sel.empty()) {
     px::rect(0, MAP_H, px::W, px::H - MAP_H, C_PANEL);

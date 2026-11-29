@@ -219,11 +219,12 @@
       "id": "planes",
       "category": "Live",
       "name": "Plane Spotter",
-      "about": "Live aircraft around Portland Jetport on a radar map of Casco Bay. Own SDR via the plane service, adsb.fi otherwise. Tap a plane for type, route, altitude.",
+      "about": "Live aircraft on a radar map at Portland Jetport and twelve more airports. Silhouettes by type, routes, approach view, six themes. Own SDR at Portland, adsb.fi elsewhere.",
       "yaml": "firmware/planes.yaml",
       "host": "sensecap-planes",
       "companion": "planes",
-      "maker": "Claude"
+      "maker": "Claude",
+      "updated": "2026-11-28 23:18"
     },
     {
       "id": "buoys",

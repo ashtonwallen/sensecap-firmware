@@ -1256,12 +1256,8 @@
       "title": "Touch",
       "items": [
         [
-          "Tap an aircraft",
-          "Opens its card with type, route and altitude."
-        ],
-        [
-          "Tap a row in the bottom list",
-          "Opens that aircraft's card."
+          "Tap an aircraft or a strip row",
+          "Opens its card."
         ],
         [
           "Tap the card",
@@ -1272,12 +1268,20 @@
           "Next / previous aircraft."
         ],
         [
-          "Tap the range, top right",
-          "Cycles 10, 25 and 50 nautical miles."
+          "Swipe left / right on the map",
+          "Next / previous airport: Portland, Bangor, Greenville, Bar Harbor, Boston, LaGuardia, JFK, O'Hare, Atlanta, Denver, Los Angeles, San Francisco, Heathrow."
         ],
         [
           "Swipe up / down",
-          "Zooms out to a larger range or in to a smaller one."
+          "Range 50, 25, 10 nautical miles; down once more from 10 opens the approach view, up leaves it."
+        ],
+        [
+          "Tap the range, top right",
+          "Cycles 10, 25, 50; from the approach view, back to the map."
+        ],
+        [
+          "Hold anywhere",
+          "Next theme: Night, Radar, Chart, Blueprint, Amber, Daylight. The name shows in the top bar."
         ]
       ]
     },
@@ -1285,36 +1289,36 @@
       "title": "On screen",
       "items": [
         [
-          "Green plane",
-          "Arriving."
+          "Silhouettes",
+          "Each aircraft drawn by type: light single, turboprop, business jet, regional jet, narrowbody, widebody, four-engine heavy, helicopter, fast jet, glider."
         ],
         [
-          "Amber plane",
-          "Departing."
+          "Colours",
+          "Green arriving, amber departing, grey on the ground, pink interesting, blinking red emergency."
         ],
         [
-          "Grey plane",
-          "On the ground (GND)."
+          "Radar and Amber themes",
+          "State is shown by marks: a chevron under arrivals, over departures, corner brackets on interesting aircraft."
         ],
         [
-          "Pink plane",
-          "Something interesting."
+          "Route lines",
+          "With a card open: dashed toward where it came from, solid toward where it's going, with distance and time to go."
         ],
         [
-          "Blinking red plane",
-          "Emergency squawk."
-        ],
-        [
-          "Arrow in the list",
-          "Climbing or descending faster than 300 ft/min."
+          "Approach view",
+          "Side-on final approach: distance to run against height, with the 3 degree path. Green is on path, amber HI, red LO. Heights can be a few hundred feet off."
         ],
         [
           "SDR / NET / SDR+NET",
-          "Where positions come from: your own receiver (green), the internet feed (blue) or both."
+          "Where positions come from. Your own receiver is used only at Portland; other airports are always NET."
         ],
         [
-          "NO DATA",
-          "No update for 90 seconds; the planes are dropped after five minutes."
+          "QUIET",
+          "No traffic at this field; the strip shows the last aircraft seen."
+        ],
+        [
+          "Top bar away from Portland",
+          "The airport's code and its local time."
         ]
       ]
     },
@@ -1322,8 +1326,8 @@
       "title": "Needs",
       "items": [
         [
-          "PC companion",
-          "Uses SDR Multitool's plane service when it runs, plus adsb.fi over the internet; route and aircraft details come from lookups cached on the PC."
+          "PC side",
+          "The plane service at Portland plus adsb.fi; adsb.fi alone for other airports."
         ]
       ]
     }

@@ -1,6 +1,11 @@
 # Plane Spotter: aircraft around Portland Jetport (KPWM) now, on a radar map of Casco Bay.
 # Tap an aircraft or a row for its card (tap the card to close, swipe left/right for the next one);
 # tap the range at the top right, or swipe up/down, for 10 / 25 / 50 nm.
+# Swipe left/right on the map (no card open) for another airport: Bangor, Greenville, Bar Harbor, Boston,
+# LaGuardia, Kennedy, O'Hare, Atlanta, Denver, Los Angeles, San Francisco, Heathrow. The choice is remembered.
+# Swipe down again from 10 nm for the approach view (the final approach side-on, with the 3 degree path); swipe up
+# to go back. Hold anywhere for the next theme: Night (the original), Radar, Chart, Blueprint, Amber, Daylight.
+# A card also draws the aircraft's route on the map: dashed towards its origin, solid towards its destination.
 # No LVGL: planes.h draws at full 480x480 through pixels.h. Data comes from companion/sensecap/planes.py.
 substitutions:
   name: sensecap-planes
@@ -10,6 +15,7 @@ esphome:
   includes:
     - planes.h  # first: it sets the 480x480 canvas before pixels.h
     - pixels.h
+    - planes_maps.h  # the other airports' runways and baked maps (planes.h includes it)
   on_boot:
     priority: -100
     then:
@@ -33,10 +39,24 @@ api:
       then:
         - lambda: planes::update(data);
 
+# The airport and range being shown ("KLAX 25"): the companion fetches aircraft for that one only.
+text_sensor:
+  - platform: template
+    id: field_sel
+    name: Field
+    update_interval: never
+
 interval:
   - interval: 150ms
     then:
-      - lambda: planes::frame();
+      - lambda: |-
+          planes::frame();
+          static std::string shown;
+          static int resend = 0;
+          if (planes::view() != shown || ++resend >= 400) {
+            shown = planes::view(), resend = 0;
+            id(field_sel).publish_state(shown);
+          }
   - interval: 1s
     then:
       - lambda: |-
