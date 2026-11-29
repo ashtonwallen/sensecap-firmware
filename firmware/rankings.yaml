@@ -1,3 +1,6 @@
+# Rankings: English Wikipedia's most-read articles yesterday and a replay of the week, the Hacker News front page,
+# and its top thirty stories plotted by age and points. Swipe sideways between the four views; tap a row or a dot
+# for its card. No LVGL: rankings.h draws at 240x240 (2x) through pixels.h. Data from companion/sensecap/rankings.py.
 substitutions:
   name: sensecap-rankings
   friendly: Rankings
@@ -9,9 +12,8 @@ packages:
 
 esphome:
   includes:
-    - feed_view.h
+    - rankings.h  # first: it sets the 240x240 canvas before pixels.h
     - pixels.h
-    - rankings.h
   on_boot:
     priority: -100
     then:
@@ -29,8 +31,6 @@ api:
         - lambda: rankings::update(data);
 
 interval:
-  - interval: 150ms
+  - interval: 100ms
     then:
-      - lambda: |-
-          auto t = id(sntp_time).now();
-          rankings::frame(t.is_valid() ? t.timestamp : 0);
+      - lambda: rankings::frame();

@@ -46,6 +46,9 @@
 - Airfield: NOAA/NWS Aviation Weather Center; runway data from OurAirports; Natural Earth.
 - Extremes: NOAA/NWS Aviation Weather Center and National Weather Service; NOAA SWPC; Open-Meteo (CC BY 4.0) including ERA5 normals (Copernicus/ECMWF); Natural Earth.
 
+- Deep Sky: NASA Astronomy Picture of the Day (each image credited on screen as APOD credits it; some belong to their photographers); NASA/SDO and the AIA science team; NASA/JPL-Caltech/ASU raw images from Perseverance (NASA/JPL-Caltech/MSSS for Curiosity); NASA EPIC Team and NOAA DSCOVR.
+- Open Cameras: Maine DOT traffic cameras via New England 511; National Park Service webcams and air quality cameras.
+
 ## Media recordings
 
 - Ballpark Replay uses [parsed seasonal play-by-play](https://www.retrosheet.org/downloads/plays.html), player names and ballpark records. The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at “www.retrosheet.org”. [Retrosheet notice](https://www.retrosheet.org/notice.txt)
@@ -71,6 +74,9 @@
 
 - Research Fleet: AWI O2A, Flotte Océanographique Française (Ifremer), UTM-CSIC, British Antarctic Survey, NOC, NOAA (OMAO, Ocean Exploration, PMEL), SAMOS (FSU COAPS), WHOI, IMOS/AODN (CC BY 4.0), IOOS Glider DAC, R2R, Schmidt Ocean Institute, aisstream.io, Argo via Ifremer, NSIDC Sea Ice Index, Open-Meteo (CC BY 4.0), Natural Earth.
 - Wind Farm: Open-Meteo (CC BY 4.0); NOAA NDBC; ISO New England ISO Express; aisstream.io; OpenStreetMap contributors (ODbL).
+
+- Arctic Ice: Sea Ice Index, National Snow and Ice Data Center (G02135 v4); region mask after Meier et al. 2007.
+- Rankings: Wikimedia pageviews and page summary APIs (Wikipedia text CC BY-SA); Hacker News API.
 
 ## Software
 

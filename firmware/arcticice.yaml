@@ -1,10 +1,14 @@
+# Arctic Ice: the NSIDC Sea Ice Index as a polar map of today's ice by concentration with the 1981-2010 median
+# edge, a 30-day replay that marks ice gained and lost, the season against past years, and every year on this date.
+# Swipe sideways between the four views; tap a sea on the map, a day on the season chart or a year for details.
+# No LVGL: arcticice.h draws at 240x240 (2x) through pixels.h. Data comes from companion/sensecap/arcticice.py.
 substitutions:
   name: sensecap-arcticice
   friendly: Arctic Ice
 
 esphome:
   includes:
-    - arcticice.h
+    - arcticice.h  # first: it sets the 240x240 canvas before pixels.h
     - pixels.h
   on_boot:
     priority: -100
@@ -28,6 +32,6 @@ api:
         - lambda: arcticice::update(data);
 
 interval:
-  - interval: 300ms
+  - interval: 100ms
     then:
       - lambda: arcticice::frame();

@@ -1,0 +1,601 @@
+"""Shared PC side for the picture firmwares (Deep Sky, Open Cameras; later Old Newspapers and Museum).
+
+A firmware's companion is one small module with a Source subclass: it lists its slots and fetches one
+picture with its caption (a Shot). This module does everything else:
+
+  - polite HTTP with a disk cache under logs/pictures/<name>/ (ETag / Last-Modified, gitignored)
+  - fitting: crop a little towards the 480 x 448 picture area (at most max_crop of either side), then fit,
+    resized in linear light so stars and fine bright detail keep their brightness
+  - quantising to the panel's RGB565 with Floyd-Steinberg (serpentine) or 8x8 ordered dithering
+  - image age: the source's own time when it has one, otherwise the time this PC saw the image change,
+    kept across restarts, and STALE when it has not changed for the source's stale_after
+  - the caption card, wrapped and cut to fit the screen without scrolling
+  - streaming to firmware/picture.h through the set_<name> action, one chunk of about 18 KB per message,
+    only the pictures the device reports missing, the one on screen first
+
+Protocol: see the comment at the top of firmware/picture.h.
+
+Command line (each companion's main() calls run_main):
+  --host H     the screen (default sensecap-<name>.local)
+  --print      fetch, then print the lines that would be sent (pictures summarised) instead of sending
+  --once       one pass, then exit (implies --print)
+  --save DIR   with --once: also write DIR/<name>_<slot>.png (what the panel shows) and DIR/<name>.txt
+               (the exact messages, separated by a line "====", for the PC preview harness)
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import email.utils
+import hashlib
+import io
+import json
+import logging
+import math
+import re
+import textwrap
+import time
+import zlib
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import httpx
+import numpy as np
+from PIL import Image
+
+from . import LOGS
+from .common import Screen, clean, setup_logging
+
+log = logging.getLogger("sensecap.picrelay")
+
+AREA_W, AREA_H = 480, 448          # picture area; the label strip is the 32 rows below
+CHUNK_CHARS = 24000                 # payload characters per message (18000 bytes), under the 32 KiB cap
+CACHE = LOGS / "pictures"
+UA = "SenseCAP-picture-relay/1.0 (personal display)"
+
+# Card layout, mirrored from picture.h: title 3x (28 px rows, 24 chars), the rest 2x (20 px rows, 37 chars).
+TITLE_COLS, COLS, CARD_MAX_H, MAX_LINES = 24, 37, 310, 18
+
+
+# ---- what a source hands over ------------------------------------------------------------------------
+@dataclass
+class Shot:
+    image: Image.Image
+    key: str                          # identity of the source image: same key, same picture
+    name: str                         # strip and list label
+    place: str = ""
+    taken: int | None = None          # unix time of the image; None = track when this PC sees it change
+    style: str = "A"                  # 'A' shows the age on the strip, 'D' the date (UTC)
+    stale_after: int = 0              # seconds without a change before STALE (0 = never)
+    title: str = ""
+    subs: list[str] = field(default_factory=list)
+    body: str = ""
+    credit: str = ""
+    age_line: bool = True             # a live age/date line on the card
+    max_crop: float = 0.18            # how much of the long side may be cut to fill the area
+    crop: tuple[float, float, float, float] | None = None   # fractions (l, t, r, b) cut first
+    dither: str = "fs"                # "fs" or "bayer"
+    trim_bands: bool = False          # cut near-black caption bands off the top and bottom (webcams)
+
+
+class Source:
+    """Subclass per firmware. slots: stable keys; fetch(http, i) returns a Shot (or None to keep the old)."""
+    name = "pictures"
+    title = "PICTURES"
+    slots: list[str] = []
+
+    async def fetch(self, http: httpx.AsyncClient, i: int) -> Shot | None:
+        raise NotImplementedError
+
+    def interval(self, i: int, on_screen: bool) -> float:
+        """Seconds between fetches of slot i."""
+        return 300 if on_screen else 1800
+
+
+# ---- HTTP with a disk cache ----------------------------------------------------------------------------
+class Fetcher:
+    def __init__(self, http: httpx.AsyncClient, name: str):
+        self.http = http
+        self.dir = CACHE / name
+        self.dir.mkdir(parents=True, exist_ok=True)
+
+    def _paths(self, url: str):
+        h = hashlib.sha1(url.encode()).hexdigest()[:16]
+        return self.dir / f"{h}.bin", self.dir / f"{h}.json"
+
+    async def get(self, url: str, max_age: float = 0, **params) -> tuple[bytes, dict]:
+        """Body and info {fetched, last_modified (unix or 0), etag}. Uses the cached copy when younger
+        than max_age, sends a conditional request otherwise, and falls back to the cache on errors."""
+        full = str(httpx.URL(url, params=params)) if params else url
+        body_p, meta_p = self._paths(full)
+        meta = json.loads(meta_p.read_text()) if meta_p.exists() and body_p.exists() else None
+        if meta and time.time() - meta["fetched"] < max_age:
+            return body_p.read_bytes(), meta
+        headers = {"User-Agent": UA}
+        if meta and meta.get("etag"):
+            headers["If-None-Match"] = meta["etag"]
+        if meta and meta.get("lm_raw"):
+            headers["If-Modified-Since"] = meta["lm_raw"]
+        try:
+            r = await self.http.get(full, headers=headers, timeout=40, follow_redirects=True)
+            if r.status_code == 304 and meta:
+                meta["fetched"] = time.time()
+                meta_p.write_text(json.dumps(meta))
+                return body_p.read_bytes(), meta
+            r.raise_for_status()
+        except Exception:
+            if meta:
+                log.info("using cached %s", url)
+                return body_p.read_bytes(), meta
+            raise
+        lm_raw = r.headers.get("last-modified", "")
+        try:
+            lm = int(email.utils.parsedate_to_datetime(lm_raw).timestamp()) if lm_raw else 0
+        except (TypeError, ValueError):
+            lm = 0
+        meta = {"fetched": time.time(), "etag": r.headers.get("etag", ""), "lm_raw": lm_raw, "last_modified": lm}
+        body_p.write_bytes(r.content)
+        meta_p.write_text(json.dumps(meta))
+        return r.content, meta
+
+    async def json(self, url: str, max_age: float = 0, **params):
+        body, _ = await self.get(url, max_age, **params)
+        return json.loads(body)
+
+    async def image(self, url: str, max_age: float = 0, **params) -> tuple[Image.Image, bytes, dict]:
+        """A decoded image. A webcam caught mid-upload gives a truncated file: forget it, try once more."""
+        for attempt in range(2):
+            body, meta = await self.get(url, max_age, **params)
+            try:
+                im = Image.open(io.BytesIO(body))
+                im.load()
+                return im, body, meta
+            except OSError:
+                full = str(httpx.URL(url, params=params)) if params else url
+                for p in self._paths(full):
+                    p.unlink(missing_ok=True)
+                if attempt:
+                    raise
+                max_age = 0
+                await asyncio.sleep(5)
+
+
+# ---- image work ----------------------------------------------------------------------------------------
+def _to_linear(a):
+    return np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4)
+
+
+def _to_srgb(a):
+    a = np.clip(a, 0, 1)
+    return np.where(a <= 0.0031308, a * 12.92, 1.055 * a ** (1 / 2.4) - 0.055)
+
+
+def trim_bands(im: Image.Image, limit: float = 0.2) -> Image.Image:
+    """Cut rows off the top and bottom whose median is near black (a webcam's caption band)."""
+    g = np.asarray(im.convert("L"), dtype=np.uint8)
+    med = np.median(g, axis=1)
+    h = len(med)
+    top, bot = 0, h
+    while top < h * limit and med[top] < 14:
+        top += 1
+    while h - bot < h * limit and med[bot - 1] < 14:
+        bot -= 1
+    return im.crop((0, top, im.size[0], bot)) if (top or bot < h) and bot - top > h / 2 else im
+
+
+def fit(im: Image.Image, max_crop: float = 0.18, crop=None, area=(AREA_W, AREA_H), trim=False) -> np.ndarray:
+    """RGB float array (0..1, sRGB) at most area in size: cut up to max_crop of the long side towards the
+    area's shape, then scale to fit, resampling in linear light."""
+    im = im.convert("RGB")
+    if trim:
+        im = trim_bands(im)
+    if crop:
+        w, h = im.size
+        im = im.crop((round(crop[0] * w), round(crop[1] * h), round(crop[2] * w), round(crop[3] * h)))
+    w, h = im.size
+    target = area[0] / area[1]
+    a = w / h
+    if a > target:      # wider than the area: trim the sides
+        nw = round(h * max(target, a * (1 - max_crop)))
+        im = im.crop(((w - nw) // 2, 0, (w - nw) // 2 + nw, h))
+    elif a < target:    # taller: trim top and bottom
+        nh = round(w / min(target, a / (1 - max_crop)))
+        im = im.crop((0, (h - nh) // 2, w, (h - nh) // 2 + nh))
+    w, h = im.size
+    s = min(area[0] / w, area[1] / h)
+    ow, oh = max(1, min(area[0], round(w * s))), max(1, min(area[1], round(h * s)))
+    if w > ow * 3:   # cheap first step for big sources (box filter, still in sRGB but far from the end size)
+        im = im.reduce(max(1, w // (ow * 2)))
+    lin = _to_linear(np.asarray(im, dtype=np.float32) / 255.0).astype(np.float32)
+    chans = [np.asarray(Image.fromarray(lin[:, :, c], mode="F").resize((ow, oh), Image.LANCZOS)) for c in range(3)]
+    return _to_srgb(np.stack(chans, axis=2))
+
+
+_BAYER = np.array([[0, 32, 8, 40, 2, 34, 10, 42], [48, 16, 56, 24, 50, 18, 58, 26],
+                   [12, 44, 4, 36, 14, 46, 6, 38], [60, 28, 52, 20, 62, 30, 54, 22],
+                   [3, 35, 11, 43, 1, 33, 9, 41], [51, 19, 59, 27, 49, 17, 57, 25],
+                   [15, 47, 7, 39, 13, 45, 5, 37], [63, 31, 55, 23, 61, 29, 53, 21]], dtype=np.float32)
+_LEVELS = np.array([31, 63, 31], dtype=np.float32)
+
+
+def bayer565(rgb: np.ndarray) -> np.ndarray:
+    """sRGB float (h, w, 3) -> RGB565 uint16 (h, w) with 8x8 ordered dithering (stable between frames)."""
+    h, w, _ = rgb.shape
+    t = (_BAYER[np.arange(h)[:, None] % 8, np.arange(w)[None, :] % 8] + 0.5) / 64.0
+    q = np.clip(np.floor(rgb * _LEVELS + t[:, :, None]), 0, _LEVELS).astype(np.uint16)
+    return (q[:, :, 0] << 11) | (q[:, :, 1] << 5) | q[:, :, 2]
+
+
+def _fs_fast(v: np.ndarray) -> np.ndarray:
+    """Floyd-Steinberg on plain Python floats (about 10x faster than numpy per pixel)."""
+    h, w, _ = v.shape
+    out = np.empty((h, w, 3), dtype=np.float32)
+    for c in range(3):
+        cur = v[0, :, c].tolist()
+        for y in range(h):
+            nxt = v[y + 1, :, c].tolist() if y + 1 < h else [0.0] * w
+            res = [0.0] * w
+            if y % 2 == 0:
+                for x in range(w):
+                    old = cur[x]
+                    new = math.floor(old + 0.5)
+                    res[x] = new
+                    e = old - new
+                    if x + 1 < w:
+                        cur[x + 1] += e * 0.4375
+                        nxt[x + 1] += e * 0.0625
+                    if x:
+                        nxt[x - 1] += e * 0.1875
+                    nxt[x] += e * 0.3125
+            else:
+                for x in range(w - 1, -1, -1):
+                    old = cur[x]
+                    new = math.floor(old + 0.5)
+                    res[x] = new
+                    e = old - new
+                    if x:
+                        cur[x - 1] += e * 0.4375
+                        nxt[x - 1] += e * 0.0625
+                    if x + 1 < w:
+                        nxt[x + 1] += e * 0.1875
+                    nxt[x] += e * 0.3125
+            out[y, :, c] = res
+            cur = nxt
+    return out
+
+
+def quantise(rgb: np.ndarray, method: str = "fs") -> np.ndarray:
+    if method == "bayer":
+        return bayer565(rgb)
+    q = np.clip(_fs_fast(rgb * _LEVELS), 0, _LEVELS).astype(np.uint16)
+    return (q[:, :, 0] << 11) | (q[:, :, 1] << 5) | q[:, :, 2]
+
+
+def preview(px565: np.ndarray) -> Image.Image:
+    """What the panel will show, as an RGB image."""
+    r = ((px565 >> 11) & 31).astype(np.uint32) * 255 // 31
+    g = ((px565 >> 5) & 63).astype(np.uint32) * 255 // 63
+    b = (px565 & 31).astype(np.uint32) * 255 // 31
+    return Image.fromarray(np.stack([r, g, b], axis=2).astype(np.uint8))
+
+
+_PACK = bytes.maketrans(b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/", bytes(range(48, 112)))
+
+
+def pack6(data: bytes) -> str:
+    """3 bytes to 4 characters, each 48 + 6 bits (decoded on the device with one subtraction)."""
+    import base64
+    data += b"\0" * (-len(data) % 3)
+    return base64.b64encode(data).translate(_PACK).decode("ascii")
+
+
+_FONT_FIX = str.maketrans({";": ",", '"': "'", "&": "+", "[": "(", "]": ")", "_": "-", "=": "-"})
+
+
+def screen_text(t: str, limit: int = 2000) -> str:
+    """clean() plus the few characters the 5x7 screen font lacks, swapped for ones it has."""
+    return clean(t, limit).translate(_FONT_FIX).replace("°", "*").replace("·", "-")
+
+
+# ---- caption card --------------------------------------------------------------------------------------
+def card_lines(shot: Shot) -> list[tuple[str, str]]:
+    """(kind, text) rows that fit the card without scrolling; the body is cut at a sentence when it can be."""
+    out = [("T", t) for t in textwrap.wrap(screen_text(shot.title or shot.name, 200), TITLE_COLS)[:2]]
+    if len(out) == 2 and len(screen_text(shot.title, 200)) > 2 * TITLE_COLS:
+        out[1] = ("T", out[1][1][: TITLE_COLS - 3].rstrip() + "...")
+    for s in shot.subs:
+        out.append(("S", screen_text(s, COLS)))
+    if shot.age_line:
+        out.append(("A", ""))
+    credit = [("C", c) for c in textwrap.wrap(screen_text(shot.credit, 200), COLS)[:2]] if shot.credit else []
+    used = 20 + sum(28 if k == "T" else 20 for k, _ in out) + 20 * len(credit)
+    room = max(0, min((CARD_MAX_H - used) // 20, MAX_LINES - len(out) - len(credit)))
+    body = screen_text(shot.body, 2000)
+    if body and room:
+        lines = textwrap.wrap(body, COLS)
+        if len(lines) > room:
+            text = ""
+            for sent in re.split(r"(?<=[.!?])\s+", body):   # whole sentences while they fit
+                trial = (text + " " + sent).strip()
+                if len(textwrap.wrap(trial, COLS)) > room:
+                    break
+                text = trial
+            cut = textwrap.wrap(text, COLS) if text else []
+            if len(cut) >= room - 2:      # whole sentences fill the card well enough
+                lines = cut
+            else:                         # they would leave it half empty: cut mid-sentence instead
+                lines = lines[:room]
+                lines[-1] = lines[-1][: COLS - 3].rstrip() + "..."
+        out += [("B", ln) for ln in lines]
+    return out + credit
+
+
+# ---- the relay -----------------------------------------------------------------------------------------
+@dataclass
+class Picture:
+    id: int
+    x: int
+    y: int
+    w: int
+    h: int
+    data: bytes
+    shown: np.ndarray
+
+
+class Relay:
+    def __init__(self, source: Source):
+        self.src = source
+        self.n = len(source.slots)
+        self.shots: list[Shot | None] = [None] * self.n
+        self.pics: list[Picture | None] = [None] * self.n
+        self.prepared_key: list[str | None] = [None] * self.n
+        self.next_fetch = [0.0] * self.n
+        self.cur = 0
+        self.have: dict[int, int] = {}
+        self.cap = 6
+        self.report_at = 0.0
+        self.sent_at: dict[tuple[int, int], float] = {}
+        self.meta_sent = ""
+        self.track_p = CACHE / source.name / "changes.json"
+        self.track_p.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            self.track = json.loads(self.track_p.read_text())
+        except (OSError, ValueError):
+            self.track = {}
+
+    # Age for sources without their own time: when this PC saw the image change.
+    def _taken(self, i: int, shot: Shot) -> int:
+        if shot.taken is not None:
+            return int(shot.taken)
+        k = self.src.slots[i]
+        now = int(time.time())
+        t = self.track.get(k)
+        if not t or t["key"] != shot.key:
+            changed = bool(t)
+            self.track[k] = t = {"key": shot.key, "since": now, "known": changed}
+            self.track_p.write_text(json.dumps(self.track, indent=0))
+        if t["known"]:
+            return t["since"]
+        # Never seen it change: unknown, unless it has sat unchanged past stale_after (then that's a floor).
+        if shot.stale_after and now - t["since"] > shot.stale_after:
+            return t["since"]
+        return 0
+
+    async def refresh(self, fetcher: Fetcher, i: int):
+        try:
+            shot = await self.src.fetch(fetcher, i)
+        except Exception as exc:
+            log.warning("%s: %s", self.src.slots[i], exc)
+            shot = None
+        self.next_fetch[i] = time.time() + self.src.interval(i, i == self.cur)
+        if not shot:
+            if self.shots[i] is None:
+                self.next_fetch[i] = time.time() + 120
+            return
+        shot.taken = self._taken(i, shot)
+        self.shots[i] = shot
+        if self.prepared_key[i] != shot.key:
+            t0 = time.time()
+            rgb = fit(shot.image, shot.max_crop, shot.crop, trim=shot.trim_bands)
+            q = quantise(rgb, shot.dither)
+            h, w = q.shape
+            data = q.astype("<u2").tobytes()
+            self.pics[i] = Picture(zlib.crc32(data) or 1, (AREA_W - w) // 2, (AREA_H - h) // 2, w, h, data, q)
+            self.prepared_key[i] = shot.key
+            log.info("%s ready: %dx%d in %.1f s", self.src.slots[i], w, h, time.time() - t0)
+
+    def meta_lines(self) -> list[str]:
+        out = [f"n\t{self.n}\t{clean(self.src.title, 24)}"]
+        for i, s in enumerate(self.shots):
+            if not s:
+                continue
+            taken = int(s.taken or 0)
+            out.append(f"m\t{i}\t{screen_text(s.name, 26)}\t{screen_text(s.place, 30)}\t{taken}\t{s.stale_after}\t{s.style}")
+            out.append(f"cb\t{i}")
+            out += [f"c\t{i}\t{k}\t{t}" for k, t in card_lines(s)]
+        return out
+
+    def picture_messages(self, i: int) -> list[str]:
+        p = self.pics[i]
+        text = pack6(p.data)
+        msgs = []
+        step = CHUNK_CHARS // 4 * 4
+        for off in range(0, len(text), step):
+            head = f"p\t{i}\t{p.id:08x}\t{p.x}\t{p.y}\t{p.w}\t{p.h}\t{off // 4 * 3}\t{len(p.data)}"
+            msgs.append(head + "\n" + text[off: off + step])
+        return msgs
+
+    def on_report(self, s: str):
+        parts = s.split()
+        if not parts or not parts[0].isdigit():
+            return
+        cur = int(parts[0])
+        if cur != self.cur and cur < self.n:
+            self.cur = cur
+            self.next_fetch[cur] = min(self.next_fetch[cur], time.time())  # on screen now: refresh it soon
+            log.info("on screen: %s", self.src.slots[cur])
+        self.have = {}
+        for p in parts[1:]:
+            if p.startswith("c") and p[1:].isdigit():
+                self.cap = int(p[1:])
+            elif ":" in p:
+                a, b = p.split(":", 1)
+                try:
+                    self.have[int(a)] = int(b, 16)
+                except ValueError:
+                    pass
+        self.report_at = time.time()
+
+    def wanted(self) -> list[int]:
+        """Slots worth holding on the device, most wanted first: on screen, then its neighbours."""
+        order = [self.cur]
+        for d in range(1, self.n):
+            for j in ((self.cur + d) % self.n, (self.cur - d) % self.n):
+                if j not in order:
+                    order.append(j)
+        return order[: max(1, self.cap - 1)]
+
+    def missing(self) -> int | None:
+        now = time.time()
+        for i in self.wanted():
+            p = self.pics[i]
+            if not p or self.have.get(i) == p.id:
+                continue
+            if i != self.cur and now - self.sent_at.get((i, p.id), 0) < 180:
+                continue   # sent recently and dropped since: don't keep pushing a neighbour
+            return i
+        return None
+
+
+class PicScreen(Screen):
+    """Screen that also follows the firmware's View text sensor (what it shows and holds)."""
+
+    def __init__(self, host: str, name: str, on_view):
+        super().__init__(host, f"set_{name}", f"sensecap-{name}")
+        self.on_view = on_view
+
+    async def _connected(self):
+        from aioesphomeapi import TextSensorInfo, TextSensorState
+        entities, services = await self.client.list_entities_services()
+        self.service = next((s for s in services if s.name == self.action), None)
+        key = next((e.key for e in entities if isinstance(e, TextSensorInfo) and e.object_id == "view"), None)
+
+        def on_state(st):
+            if isinstance(st, TextSensorState) and st.key == key and not st.missing_state:
+                self.on_view(st.state)
+
+        self.client.subscribe_states(on_state)
+        log.info("connected to screen%s", "" if self.service else f" (no {self.action} action: other firmware?)")
+        self.connected.set()
+
+
+def _chunks(lines: list[str], limit: int = 3000) -> list[str]:
+    out, cur, size = [], [], 0
+    for ln in lines:
+        if cur and size + len(ln) + 1 > limit:
+            out.append("\n".join(cur))
+            cur, size = [], 0
+        cur.append(ln)
+        size += len(ln) + 1
+    if cur:
+        out.append("\n".join(cur))
+    return out
+
+
+async def _send_picture(screen: PicScreen, relay: Relay, i: int) -> bool:
+    p = relay.pics[i]
+    msgs = relay.picture_messages(i)
+    t0 = time.time()
+    for m in msgs:
+        if i != relay.cur and relay.pics[relay.cur] and relay.have.get(relay.cur) != relay.pics[relay.cur].id:
+            log.info("switching to the picture on screen")
+            return False
+        if not await screen.send(m):
+            return False
+    relay.sent_at[(i, p.id)] = time.time()
+    for _ in range(30):   # the device reports within a frame of finishing
+        if relay.have.get(i) == p.id:
+            break
+        await asyncio.sleep(0.1)
+    log.info("sent %s: %d KB in %d messages, %.1f s", relay.src.slots[i], len(p.data) // 1024, len(msgs),
+             time.time() - t0)
+    return True
+
+
+async def run(source: Source, args):
+    relay = Relay(source)
+    screen = None if args.print else PicScreen(args.host, source.name, relay.on_report)
+    if screen:
+        await screen.start()
+    limits = httpx.Limits(max_connections=4)
+    async with httpx.AsyncClient(limits=limits, headers={"User-Agent": UA}) as http:
+        fetcher = Fetcher(http, source.name)
+        if args.once:
+            for i in range(relay.n):
+                await relay.refresh(fetcher, i)
+            _print_once(relay, args)
+            return
+        clock_at = 0.0
+        while True:
+            now = time.time()
+            due = [i for i in range(relay.n) if relay.next_fetch[i] <= now]
+            if due:   # one fetch per pass, the picture on screen first
+                await relay.refresh(fetcher, relay.cur if relay.cur in due else due[0])
+            if screen and screen.service:
+                meta = "\n".join(relay.meta_lines())
+                if meta != relay.meta_sent or now - clock_at > 300:
+                    for m in _chunks([f"clock\t{int(now)}"] + meta.split("\n")):
+                        if not await screen.send(m):
+                            break
+                    else:
+                        relay.meta_sent, clock_at = meta, now
+                i = relay.missing() if now - relay.report_at < 120 else None
+                if i is not None:
+                    await _send_picture(screen, relay, i)
+                    continue
+            elif not screen:
+                print("----", time.strftime("%H:%M:%S"))
+                print("\n".join(relay.meta_lines()))
+            if not screen:
+                await asyncio.sleep(60)
+            else:
+                await asyncio.sleep(1)
+                if not screen.service:
+                    relay.meta_sent = ""
+
+
+def _print_once(relay: Relay, args):
+    print("\n".join(relay.meta_lines()))
+    stream = ["\n".join([f"clock\t{int(time.time())}"] + relay.meta_lines())]
+    for i, p in enumerate(relay.pics):
+        if not p:
+            print(f"# slot {i} {relay.src.slots[i]}: no picture")
+            continue
+        msgs = relay.picture_messages(i)
+        stream += msgs
+        print(f"# slot {i} {relay.src.slots[i]}: {p.w}x{p.h} at {p.x},{p.y}, {len(p.data)} bytes, id {p.id:08x}, "
+              f"{len(msgs)} messages of up to {max(len(m) for m in msgs)} chars")
+    if args.save:
+        d = Path(args.save)
+        d.mkdir(parents=True, exist_ok=True)
+        for i, p in enumerate(relay.pics):
+            if p:
+                preview(p.shown).save(d / f"{relay.src.name}_{i}.png")
+        (d / f"{relay.src.name}.txt").write_text("\n====\n".join(stream), encoding="ascii", newline="\n")
+        print(f"# saved to {d}")
+
+
+def run_main(source: Source):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--host", default=f"sensecap-{source.name}.local")
+    ap.add_argument("--print", action="store_true", help="print the lines instead of sending them")
+    ap.add_argument("--once", action="store_true", help="fetch every picture once, print, exit")
+    ap.add_argument("--save", help="with --once: write previews and the message stream here")
+    args = ap.parse_args()
+    if args.once:
+        args.print = True
+    setup_logging(source.name, console=True)
+    try:
+        asyncio.run(run(source, args))
+    except KeyboardInterrupt:
+        pass

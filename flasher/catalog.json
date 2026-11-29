@@ -353,11 +353,12 @@
       "id": "rankings",
       "category": "Dashboards",
       "name": "Rankings",
-      "about": "What the World Reads replays a week of English Wikipedia pageviews. Swipe to Hacker News Race for live front-page ranks, points and comments.",
+      "about": "Yesterday's most-read English Wikipedia articles and a replay of their week, the Hacker News front page, and its top thirty by age and points. Tap any row for its card.",
       "yaml": "firmware/rankings.yaml",
       "host": "sensecap-rankings",
       "companion": "rankings",
-      "maker": "Codex"
+      "maker": "Codex, reworked by Claude",
+      "updated": "2026-11-29 15:32"
     },
     {
       "id": "newwebsites",
@@ -437,11 +438,12 @@
       "id": "arcticice",
       "category": "Live",
       "name": "Arctic Ice",
-      "about": "A thirty-day replay of Arctic sea ice extent, with the historical median edge for each date.",
+      "about": "Today's Arctic sea ice from NSIDC by concentration, a 30-day replay of ice forming and melting, this season against past years, and every year on this date. Tap a sea for its numbers.",
       "yaml": "firmware/arcticice.yaml",
       "host": "sensecap-arcticice",
       "companion": "arcticice",
-      "maker": "Codex"
+      "maker": "Codex, reworked by Claude",
+      "updated": "2026-11-29 15:32"
     },
     {
       "id": "scanner",
@@ -726,6 +728,26 @@
       "yaml": "firmware/windfarm.yaml",
       "host": "sensecap-windfarm",
       "companion": "windfarm",
+      "maker": "Claude"
+    },
+    {
+      "id": "deepsky",
+      "category": "Media",
+      "name": "Deep Sky",
+      "about": "NASA's Astronomy Picture of the Day, the Sun right now, the newest Mars rover photo and the whole Earth, nearly full screen with a caption card.",
+      "yaml": "firmware/deepsky.yaml",
+      "host": "sensecap-deepsky",
+      "companion": "deepsky",
+      "maker": "Claude"
+    },
+    {
+      "id": "opencams",
+      "category": "Media",
+      "name": "Open Cameras",
+      "about": "Maine DOT traffic cameras and national park webcams nearly full screen, with each image's real age.",
+      "yaml": "firmware/opencams.yaml",
+      "host": "sensecap-opencams",
+      "companion": "opencams",
       "maker": "Claude"
     }
   ]

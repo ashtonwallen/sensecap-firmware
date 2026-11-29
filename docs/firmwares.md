@@ -9,7 +9,7 @@ Everything the flasher offers, from `flasher/catalog.json`. How to use each one 
 | **Perch** | Claude Code and Codex sessions as birds on a wire. A bird turns orange and the screen brightens when a session needs you. | yes |
 | **Desk** | Read-only pages, swipe to change: Main (clock, weather, next event, tasks and upkeep, agent summary, Focus timer, door camera), Services, Week, Agents, Markets. | yes |
 | **Ticker** | Headlines one at a time with a crawl along the bottom. Situation Room when it's running, otherwise the dashboard's news feeds. Tap for the next one. | yes |
-| **Rankings** | What the World Reads replays a week of English Wikipedia pageviews. Swipe to Hacker News Race for live front-page ranks, points and comments. | yes |
+| **Rankings** | Yesterday's most-read English Wikipedia articles and a replay of their week, the Hacker News front page, and its top thirty by age and points. Tap any row for its card. | yes |
 | **Night Window** | Sunlight, forecast clouds and Moon altitude for Portland. Shows the longest remaining clear, dark observing window. | yes |
 | **Engine Room** | This PC as a ship's engine room. Pistons pump with CPU load, the boiler glows with the GPU, and the crew panic on spikes. | yes |
 
@@ -32,7 +32,7 @@ Everything the flasher offers, from `flasher/catalog.json`. How to use each one 
 | **Rivers** | Maine rivers now. Live USGS gauges as falls, rapids, dams and bends that rise, freeze and flood with the real flow. | yes |
 | **Deep Space Network** | NASA dishes at Goldstone, Madrid and Canberra and the spacecraft they are talking to now. Real directions, distances, light time and data rates. | yes |
 | **Ocean Profiles** | Argo robot floats in the western North Atlantic. Where each last surfaced, how long ago, and the temperature and salinity profile it sent. | yes |
-| **Arctic Ice** | A thirty-day replay of Arctic sea ice extent, with the historical median edge for each date. | yes |
+| **Arctic Ice** | Today's Arctic sea ice from NSIDC by concentration, a 30-day replay of ice forming and melting, this season against past years, and every year on this date. Tap a sea for its numbers. | yes |
 | **Scanner** | Channel the Uniden scanner is stopped on in large type, with recent transmissions and local transcripts. | yes |
 | **Wind** | Real 10 m wind over New England and North Atlantic as flowing particle streams, coloured by speed, with forecast steps to +24 h. | yes |
 | **Migration** | Night bird migration over Cumberland County, Maine and Northeast estimated from NEXRAD: streams, birds aloft, heading, height, tonight's curve. | yes |
@@ -73,6 +73,8 @@ Everything the flasher offers, from `flasher/catalog.json`. How to use each one 
 | **Go TV** | Live nine-line games from Online Go Server with a wooden board, group liberties, captures and move history. Recorded games fill breaks in coverage. | yes |
 | **Chess** | Lichess TV live on the desk. Big board, clocks, material, results; classic games when offline. Tap board to change channel. | yes |
 | **Now Playing** | Spotify current track on a spinning record. Art, progress, next up, device. Tap art to save the track. | yes |
+| **Deep Sky** | NASA's Astronomy Picture of the Day, the Sun right now, the newest Mars rover photo and the whole Earth, nearly full screen with a caption card. | yes |
+| **Open Cameras** | Maine DOT traffic cameras and national park webcams nearly full screen, with each image's real age. | yes |
 
 ## Pets
 

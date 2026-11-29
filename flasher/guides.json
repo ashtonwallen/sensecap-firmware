@@ -2083,25 +2083,16 @@
       "title": "Touch",
       "items": [
         [
-          "Tap",
-          "On What the World Reads, steps to the next day now."
-        ],
-        [
           "Swipe left / right",
-          "Switches between What the World Reads and Hacker News Race."
-        ]
-      ]
-    },
-    {
-      "title": "Pages",
-      "items": [
-        [
-          "What the World Reads",
-          "Replays up to a week of top English Wikipedia articles by daily views, one day at a time, changing every 12 seconds."
+          "Wikipedia, Wikipedia Week, Hacker News, Points."
         ],
         [
-          "Hacker News Race",
-          "Live front page with points and comments; it does not step through days."
+          "Tap a row or dot",
+          "Its card; tap the card to close."
+        ],
+        [
+          "Tap in Wikipedia Week",
+          "Pauses or resumes."
         ]
       ]
     },
@@ -2109,12 +2100,24 @@
       "title": "On screen",
       "items": [
         [
-          "Number at the right of a row",
-          "Places gained (+) or lost (-) compared with the previous day or snapshot."
+          "Wikipedia",
+          "Yesterday's top 10 English articles by views, with their move since the day before."
         ],
         [
-          "Bars",
-          "Length is relative to the top item on the page."
+          "Wikipedia Week",
+          "The last 7 days replayed, bars trading places."
+        ],
+        [
+          "Hacker News",
+          "The front page's top 10 with points, comments and age."
+        ],
+        [
+          "Points",
+          "The top 30 by age and points, sized by comments."
+        ],
+        [
+          "Rank line on a card",
+          "Only covers the time since the PC side started."
         ]
       ]
     },
@@ -2122,8 +2125,8 @@
       "title": "Needs",
       "items": [
         [
-          "PC companion",
-          "Reads Wikimedia pageview data and the Hacker News API; no keys."
+          "PC side",
+          "Wikimedia pageviews hourly, Hacker News every 2 minutes."
         ]
       ]
     }
@@ -2496,12 +2499,24 @@
       "title": "Touch",
       "items": [
         [
-          "Tap",
-          "Pauses or resumes the replay; HOLD shows when paused."
+          "Swipe left / right",
+          "Map, 30 Days, Season, Years."
         ],
         [
-          "Swipe left / right",
-          "Step one day forward / back and pause."
+          "Tap a sea on the map",
+          "Its card: extent, change in 7 days, average, rank, a year-long line. Tap the card or the sea again to close."
+        ],
+        [
+          "Tap in 30 Days",
+          "Pauses or resumes; tap the strip of days to jump to one."
+        ],
+        [
+          "Tap in Season",
+          "That day's values; tap again to clear."
+        ],
+        [
+          "Tap a year in Years",
+          "That year's card."
         ]
       ]
     },
@@ -2509,25 +2524,28 @@
       "title": "On screen",
       "items": [
         [
-          "Daily map",
-          "Arctic sea ice for each of the latest thirty days, with the date and extent."
+          "Map",
+          "Ice by concentration, white is solid pack. The orange line is the 1981-2010 median edge for the date."
         ],
         [
-          "Dashed line",
-          "The 1981-2010 median ice edge for that date."
+          "Footer",
+          "Total extent and its rank among all years on this date."
         ],
         [
-          "DAY n/N or HOLD n/N",
-          "Position in the thirty day replay."
-        ]
-      ]
-    },
-    {
-      "title": "Over time",
-      "items": [
+          "30 Days",
+          "A day a second; cyan is ice that formed since the day before, amber ice that went."
+        ],
         [
-          "Replay",
-          "Plays a day every second or so, rests longer on the newest day, then loops."
+          "Season",
+          "This year, last year, the 2012 record low and the 1981-2010 band."
+        ],
+        [
+          "Years",
+          "Extent on this date and each year's minimum since 1979."
+        ],
+        [
+          "Hatched cells",
+          "No reading, mostly around the pole."
         ]
       ]
     },
@@ -2535,8 +2553,8 @@
       "title": "Needs",
       "items": [
         [
-          "PC companion",
-          "Downloads NSIDC Sea Ice Index maps; the screen says WAITING FOR NSIDC until they arrive."
+          "PC side",
+          "NSIDC Sea Ice Index, refreshed every 6 hours."
         ]
       ]
     }
@@ -4343,6 +4361,108 @@
         [
           "PC side",
           "Wind and sea from Open-Meteo and NOAA buoys, grid figures from ISO New England, ships from aisstream.io with the same key as Harbor."
+        ]
+      ]
+    }
+  ],
+  "deepsky": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Swipe left / right",
+          "Next picture."
+        ],
+        [
+          "Tap",
+          "Caption card; tap again to close."
+        ],
+        [
+          "Swipe up",
+          "The list; tap a row to go there, swipe down to close."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Pictures",
+          "Astronomy Picture of the Day, the Sun right now, the newest Mars rover photo, the whole Earth."
+        ],
+        [
+          "Strip",
+          "The picture's name, and its date or how old the image is."
+        ],
+        [
+          "LOADING",
+          "A picture arriving from the PC; it takes a few seconds."
+        ],
+        [
+          "Earth",
+          "About three days old; that is how long DSCOVR's pictures take to reach the archive."
+        ],
+        [
+          "Mars",
+          "Raw images from the rover, as new as NASA has published."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Fetches the pictures from NASA and sends them over Wi-Fi."
+        ]
+      ]
+    }
+  ],
+  "opencams": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Swipe left / right",
+          "Next picture."
+        ],
+        [
+          "Tap",
+          "Caption card; tap again to close."
+        ],
+        [
+          "Swipe up",
+          "The list; tap a row to go there, swipe down to close."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Cameras",
+          "Maine DOT traffic cameras and National Park Service webcams."
+        ],
+        [
+          "Strip",
+          "The camera's name and how old the image is."
+        ],
+        [
+          "STALE",
+          "In amber: the camera hasn't changed for hours."
+        ],
+        [
+          "AGE UNKNOWN",
+          "The PC hasn't seen that traffic camera change yet; 511 gives no capture time."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Fetches the camera stills and sends them over Wi-Fi."
         ]
       ]
     }

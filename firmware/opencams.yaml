@@ -1,0 +1,59 @@
+# Open Cameras: public still-image webcams (Maine DOT traffic cameras, national park cameras), one at a time on nearly the full screen, with each image's real age and STALE when a camera has stopped updating.
+# Swipe left/right for the next picture; tap for the caption card; swipe up for the list, tap a row to go there.
+# No LVGL: picture.h draws at full 480x480 through pixels.h. Data comes from companion/sensecap/opencams.py.
+substitutions:
+  name: sensecap-opencams
+  friendly: Open Cameras
+
+esphome:
+  includes:
+    - opencams.h  # first: it sets the 480x480 canvas before pixels.h
+    - picture.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          opencams::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_opencams
+      variables:
+        data: string
+      then:
+        - lambda: opencams::update(data);
+
+# What the screen shows and holds ("slot cN slot:id ..."): the companion sends only missing pictures.
+text_sensor:
+  - platform: template
+    id: view_sel
+    name: View
+    update_interval: never
+
+interval:
+  - interval: 100ms
+    then:
+      - lambda: |-
+          opencams::frame();
+          static std::string shown;
+          static int resend = 0;
+          std::string r = pic::report();
+          if (r != shown || ++resend >= 600) {
+            shown = r, resend = 0;
+            id(view_sel).publish_state(r);
+          }
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          if (t.is_valid()) pic::set_time((uint32_t) t.timestamp);
