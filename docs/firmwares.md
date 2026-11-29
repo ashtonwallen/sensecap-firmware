@@ -75,6 +75,8 @@ Everything the flasher offers, from `flasher/catalog.json`. How to use each one 
 | **Now Playing** | Spotify current track on a spinning record. Art, progress, next up, device. Tap art to save the track. | yes |
 | **Deep Sky** | NASA's Astronomy Picture of the Day, the Sun right now, the newest Mars rover photo and the whole Earth, nearly full screen with a caption card. | yes |
 | **Open Cameras** | Maine DOT traffic cameras and national park webcams nearly full screen, with each image's real age. | yes |
+| **Old Newspapers** | Front pages from this date 100 years ago from the Library of Congress, Maine papers first, each as the whole page, the top and the lead story. | yes |
+| **Museum** | Public-domain paintings from the Met, the Art Institute of Chicago and the Rijksmuseum, one at a time; the one on screen changes every 20 minutes. | yes |
 
 ## Pets
 

@@ -1,4 +1,4 @@
-// Shared by the picture firmwares (deepsky.h, opencams.h, and later newspapers and museum): one picture
+// Shared by the picture firmwares (deepsky.h, opencams.h, newspapers.h, museum.h): one picture
 // at a time, nearly full screen, received from the PC in chunks and presented once.
 //
 // Layout: the picture area is 480 x 448 at the top, a 32 px label strip below it (name on the left, date or
@@ -10,7 +10,8 @@
 // to RGB565. The device only copies rows. Lines arriving through the set_<name> action, tab separated:
 //   clock  unix                                   the PC's clock (used until SNTP has the time)
 //   n      count  title                           how many pictures, and the firmware's title
-//   m      slot  name  place  taken_unix  stale_after_s  style   (style D = date on the strip, A = age)
+//   m      slot  name  place  taken_unix  stale_after_s  style   (style D = date on the strip, A = age,
+//                                                                 P = the place text, e.g. a date before 1970)
 //   cb     slot                                   caption card for slot follows (clears the old one)
 //   c      slot  kind  text                       kind T title, S sub line, B body, C credit, A age line
 //   p      slot  id_hex  x  y  w  h  offset  total      then '\n' and the payload: one picture chunk
@@ -161,7 +162,9 @@ inline void strip_text(char *right, size_t n, bool &is_stale) {
   if (!slots || cur >= count || !slots[cur].known) return;
   const Slot &s = slots[cur];
   char a[24];
-  if (s.style == 'D' && s.taken) {
+  if (s.style == 'P') {
+    snprintf(right, n, "%.18s", s.place);  // kept short so the name keeps room
+  } else if (s.style == 'D' && s.taken) {
     date_str(s.taken, right, n);
   } else {
     age_str(s.taken, a, sizeof a);
@@ -236,7 +239,8 @@ inline void draw_card() {
     } else if (k == 'A') {  // image age, kept current by the device
       char a[24], b[48];
       age_str(s.taken, a, sizeof a);
-      if (s.style == 'D' && s.taken) { date_str(s.taken, a, sizeof a); snprintf(b, sizeof b, "%s", a); }
+      if (s.style == 'P') snprintf(b, sizeof b, "%s", s.place);
+      else if (s.style == 'D' && s.taken) { date_str(s.taken, a, sizeof a); snprintf(b, sizeof b, "%s", a); }
       else snprintf(b, sizeof b, a[0] ? "IMAGE %s OLD" : "IMAGE AGE UNKNOWN", a);
       int w = text_fit(16, y, b, C_DIM, 2, 448);
       if (stale(s)) px::text(16 + w + 16, y, "STALE", C_AMBER, 2);
@@ -259,7 +263,8 @@ inline void draw_list() {
     if (!slots || !slots[i].known) continue;
     const Slot &s = slots[i];
     char a[24], b[40];
-    if (s.style == 'D' && s.taken) date_str(s.taken, b, sizeof b);
+    if (s.style == 'P') snprintf(b, sizeof b, "%.18s", s.place);
+    else if (s.style == 'D' && s.taken) date_str(s.taken, b, sizeof b);
     else { age_str(s.taken, a, sizeof a); snprintf(b, sizeof b, "%s", a[0] ? a : "-"); }
     bool st = stale(s);
     if (st) snprintf(b, sizeof b, "STALE");

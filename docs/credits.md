@@ -30,6 +30,8 @@
 - Ocean Profiles uses [Argo float data](https://doi.org/10.17882/42182) through [Ifremer ERDDAP](https://erddap.ifremer.fr/erddap/tabledap/ArgoFloats.html).
 - Night Window uses hourly [Open-Meteo forecast data](https://open-meteo.com/en/docs) and locally calculated solar and lunar positions.
 - Arctic Ice uses the [NSIDC Sea Ice Index, version 4](https://nsidc.org/data/seaice_index), including its daily Northern Hemisphere extent and 1981–2010 median edges.
+- Old Newspapers uses front pages, IIIF images and ALTO OCR from [Chronicling America](https://www.loc.gov/collections/chronicling-america/), Library of Congress, through the [loc.gov API](https://www.loc.gov/apis/). Pages digitized by the state partners of the National Digital Newspaper Program; the pages are in the public domain.
+- Museum uses public-domain images from [The Metropolitan Museum of Art Open Access](https://metmuseum.github.io/) (CC0), the [Art Institute of Chicago API](https://api.artic.edu/docs/) (CC0 images; data CC0) and [Rijksmuseum data services](https://data.rijksmuseum.nl/) (public domain images, CC0 data). Each work's own credit line is shown on its card.
 
 - Wind: Open-Meteo (CC BY 4.0).
 - Migration: Iowa Environmental Mesonet NEXRAD, NOAA/NWS NCEP radar services. County boundaries: US Census.

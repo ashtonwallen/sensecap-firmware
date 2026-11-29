@@ -749,6 +749,26 @@
       "host": "sensecap-opencams",
       "companion": "opencams",
       "maker": "Claude"
+    },
+    {
+      "id": "newspapers",
+      "category": "Media",
+      "name": "Old Newspapers",
+      "about": "Front pages from this date 100 years ago from the Library of Congress, Maine papers first, each as the whole page, the top and the lead story.",
+      "yaml": "firmware/newspapers.yaml",
+      "host": "sensecap-newspapers",
+      "companion": "newspapers",
+      "maker": "Claude"
+    },
+    {
+      "id": "museum",
+      "category": "Media",
+      "name": "Museum",
+      "about": "Public-domain paintings from the Met, the Art Institute of Chicago and the Rijksmuseum, one at a time; the one on screen changes every 20 minutes.",
+      "yaml": "firmware/museum.yaml",
+      "host": "sensecap-museum",
+      "companion": "museum",
+      "maker": "Claude"
     }
   ]
 }

@@ -4466,5 +4466,95 @@
         ]
       ]
     }
+  ],
+  "newspapers": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Swipe left / right",
+          "Next picture."
+        ],
+        [
+          "Tap",
+          "Caption card; tap again to close."
+        ],
+        [
+          "Swipe up",
+          "The list; tap a row to go there, swipe down to close."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Papers",
+          "Front pages from this date 100 years ago, Maine papers first."
+        ],
+        [
+          "Each paper three times",
+          "The whole page, the top around the lead headline, and the start of the lead story at a readable size."
+        ],
+        [
+          "Card",
+          "Paper, city, date, and the headline when the scan's text reads cleanly."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Fetches the pages from the Library of Congress."
+        ]
+      ]
+    }
+  ],
+  "museum": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Swipe left / right",
+          "Next picture."
+        ],
+        [
+          "Tap",
+          "Caption card; tap again to close."
+        ],
+        [
+          "Swipe up",
+          "The list; tap a row to go there, swipe down to close."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Paintings",
+          "Public-domain paintings from the Met, the Art Institute of Chicago and the Rijksmuseum."
+        ],
+        [
+          "Change",
+          "The one on screen changes after 20 minutes. Recent ones aren't repeated."
+        ],
+        [
+          "Card",
+          "Title, artist, date, medium, museum and credit line."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Fetches the paintings from the three museums."
+        ]
+      ]
+    }
   ]
 }

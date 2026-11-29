@@ -1,4 +1,4 @@
-"""Shared PC side for the picture firmwares (Deep Sky, Open Cameras; later Old Newspapers and Museum).
+"""Shared PC side for the picture firmwares (Deep Sky, Open Cameras, Old Newspapers, Museum).
 
 A firmware's companion is one small module with a Source subclass: it lists its slots and fetches one
 picture with its caption (a Shot). This module does everything else:
@@ -6,7 +6,8 @@ picture with its caption (a Shot). This module does everything else:
   - polite HTTP with a disk cache under logs/pictures/<name>/ (ETag / Last-Modified, gitignored)
   - fitting: crop a little towards the 480 x 448 picture area (at most max_crop of either side), then fit,
     resized in linear light so stars and fine bright detail keep their brightness
-  - quantising to the panel's RGB565 with Floyd-Steinberg (serpentine) or 8x8 ordered dithering
+  - quantising to the panel's RGB565 with Floyd-Steinberg (serpentine) or 8x8 ordered dithering, or
+    "tone": one-channel Floyd-Steinberg along a paper-to-ink ramp (grey or sepia, no colour noise; scans)
   - image age: the source's own time when it has one, otherwise the time this PC saw the image change,
     kept across restarts, and STALE when it has not changed for the source's stale_after
   - the caption card, wrapped and cut to fit the screen without scrolling
@@ -51,7 +52,7 @@ log = logging.getLogger("sensecap.picrelay")
 AREA_W, AREA_H = 480, 448          # picture area; the label strip is the 32 rows below
 CHUNK_CHARS = 24000                 # payload characters per message (18000 bytes), under the 32 KiB cap
 CACHE = LOGS / "pictures"
-UA = "SenseCAP-picture-relay/1.0 (personal display)"
+UA = "SenseCAP-picture-relay/1.0 (+https://github.com/ashtonwallen/sensecap-firmware)"
 
 # Card layout, mirrored from picture.h: title 3x (28 px rows, 24 chars), the rest 2x (20 px rows, 37 chars).
 TITLE_COLS, COLS, CARD_MAX_H, MAX_LINES = 24, 37, 310, 18
@@ -65,7 +66,7 @@ class Shot:
     name: str                         # strip and list label
     place: str = ""
     taken: int | None = None          # unix time of the image; None = track when this PC sees it change
-    style: str = "A"                  # 'A' shows the age on the strip, 'D' the date (UTC)
+    style: str = "A"                  # 'A' shows the age on the strip, 'D' the date (UTC), 'P' the place text
     stale_after: int = 0              # seconds without a change before STALE (0 = never)
     title: str = ""
     subs: list[str] = field(default_factory=list)
@@ -74,7 +75,9 @@ class Shot:
     age_line: bool = True             # a live age/date line on the card
     max_crop: float = 0.18            # how much of the long side may be cut to fill the area
     crop: tuple[float, float, float, float] | None = None   # fractions (l, t, r, b) cut first
-    dither: str = "fs"                # "fs" or "bayer"
+    dither: str = "fs"                # "fs", "bayer" or "tone" (ramp from tone[0], paper, to tone[1], ink)
+    tone: tuple[int, int] = (0xF2E8D4, 0x1C1814)
+    linear: bool = True               # resize in linear light (False keeps thin dark print lines dark)
     trim_bands: bool = False          # cut near-black caption bands off the top and bottom (webcams)
 
 
@@ -83,6 +86,7 @@ class Source:
     name = "pictures"
     title = "PICTURES"
     slots: list[str] = []
+    headers: dict[str, str] = {}      # extra request headers some APIs ask for (optional)
 
     async def fetch(self, http: httpx.AsyncClient, i: int) -> Shot | None:
         raise NotImplementedError
@@ -90,6 +94,9 @@ class Source:
     def interval(self, i: int, on_screen: bool) -> float:
         """Seconds between fetches of slot i."""
         return 300 if on_screen else 1800
+
+    def on_view(self, cur: int):
+        """Called when the screen reports a different picture on screen (optional)."""
 
 
 # ---- HTTP with a disk cache ----------------------------------------------------------------------------
@@ -183,7 +190,8 @@ def trim_bands(im: Image.Image, limit: float = 0.2) -> Image.Image:
     return im.crop((0, top, im.size[0], bot)) if (top or bot < h) and bot - top > h / 2 else im
 
 
-def fit(im: Image.Image, max_crop: float = 0.18, crop=None, area=(AREA_W, AREA_H), trim=False) -> np.ndarray:
+def fit(im: Image.Image, max_crop: float = 0.18, crop=None, area=(AREA_W, AREA_H), trim=False,
+        linear: bool = True) -> np.ndarray:
     """RGB float array (0..1, sRGB) at most area in size: cut up to max_crop of the long side towards the
     area's shape, then scale to fit, resampling in linear light."""
     im = im.convert("RGB")
@@ -206,9 +214,11 @@ def fit(im: Image.Image, max_crop: float = 0.18, crop=None, area=(AREA_W, AREA_H
     ow, oh = max(1, min(area[0], round(w * s))), max(1, min(area[1], round(h * s)))
     if w > ow * 3:   # cheap first step for big sources (box filter, still in sRGB but far from the end size)
         im = im.reduce(max(1, w // (ow * 2)))
-    lin = _to_linear(np.asarray(im, dtype=np.float32) / 255.0).astype(np.float32)
+    a = np.asarray(im, dtype=np.float32) / 255.0
+    lin = _to_linear(a).astype(np.float32) if linear else a
     chans = [np.asarray(Image.fromarray(lin[:, :, c], mode="F").resize((ow, oh), Image.LANCZOS)) for c in range(3)]
-    return _to_srgb(np.stack(chans, axis=2))
+    out = np.stack(chans, axis=2)
+    return _to_srgb(out) if linear else np.clip(out, 0, 1)
 
 
 _BAYER = np.array([[0, 32, 8, 40, 2, 34, 10, 42], [48, 16, 56, 24, 50, 18, 58, 26],
@@ -228,9 +238,9 @@ def bayer565(rgb: np.ndarray) -> np.ndarray:
 
 def _fs_fast(v: np.ndarray) -> np.ndarray:
     """Floyd-Steinberg on plain Python floats (about 10x faster than numpy per pixel)."""
-    h, w, _ = v.shape
-    out = np.empty((h, w, 3), dtype=np.float32)
-    for c in range(3):
+    h, w, nc = v.shape
+    out = np.empty((h, w, nc), dtype=np.float32)
+    for c in range(nc):
         cur = v[0, :, c].tolist()
         for y in range(h):
             nxt = v[y + 1, :, c].tolist() if y + 1 < h else [0.0] * w
@@ -264,9 +274,32 @@ def _fs_fast(v: np.ndarray) -> np.ndarray:
     return out
 
 
-def quantise(rgb: np.ndarray, method: str = "fs") -> np.ndarray:
+def _ramp(paper: int, ink: int, n: int = 64) -> np.ndarray:
+    """n RGB565 words from ink (0) to paper (n-1), mixed in sRGB like the grey values that index it."""
+    def srgb(c):
+        return np.array([(c >> 16) & 255, (c >> 8) & 255, c & 255], dtype=np.float64) / 255
+    t = np.linspace(0, 1, n)[:, None]
+    rgb = srgb(ink) * (1 - t) + srgb(paper) * t
+    q = np.clip(np.round(rgb * _LEVELS), 0, _LEVELS).astype(np.uint16)
+    return (q[:, 0] << 11) | (q[:, 1] << 5) | q[:, 2]
+
+
+def tone565(rgb: np.ndarray, paper: int, ink: int) -> np.ndarray:
+    """Greyscale scans (newsprint, microfilm): levels stretched so the paper is paper and the ink is ink, then
+    one-channel Floyd-Steinberg along a 64-step paper-to-ink ramp, so there is no colour noise."""
+    g = rgb[:, :, 0] * 0.299 + rgb[:, :, 1] * 0.587 + rgb[:, :, 2] * 0.114
+    lo, hi = np.percentile(g, 1.5), np.percentile(g, 92)
+    g = np.clip((g - lo) / max(hi - lo, 0.05), 0, 1) ** 1.15
+    n = 64
+    idx = np.clip(_fs_fast((g * (n - 1))[:, :, None]), 0, n - 1).astype(np.int64)
+    return _ramp(paper, ink, n)[idx[:, :, 0]]
+
+
+def quantise(rgb: np.ndarray, method: str = "fs", tone=(0xF2E8D4, 0x1C1814)) -> np.ndarray:
     if method == "bayer":
         return bayer565(rgb)
+    if method == "tone":
+        return tone565(rgb, *tone)
     q = np.clip(_fs_fast(rgb * _LEVELS), 0, _LEVELS).astype(np.uint16)
     return (q[:, :, 0] << 11) | (q[:, :, 1] << 5) | q[:, :, 2]
 
@@ -396,8 +429,8 @@ class Relay:
         self.shots[i] = shot
         if self.prepared_key[i] != shot.key:
             t0 = time.time()
-            rgb = fit(shot.image, shot.max_crop, shot.crop, trim=shot.trim_bands)
-            q = quantise(rgb, shot.dither)
+            rgb = fit(shot.image, shot.max_crop, shot.crop, trim=shot.trim_bands, linear=shot.linear)
+            q = quantise(rgb, shot.dither, shot.tone)
             h, w = q.shape
             data = q.astype("<u2").tobytes()
             self.pics[i] = Picture(zlib.crc32(data) or 1, (AREA_W - w) // 2, (AREA_H - h) // 2, w, h, data, q)
@@ -432,6 +465,7 @@ class Relay:
         cur = int(parts[0])
         if cur != self.cur and cur < self.n:
             self.cur = cur
+            self.src.on_view(cur)
             self.next_fetch[cur] = min(self.next_fetch[cur], time.time())  # on screen now: refresh it soon
             log.info("on screen: %s", self.src.slots[cur])
         self.have = {}
@@ -528,7 +562,7 @@ async def run(source: Source, args):
     if screen:
         await screen.start()
     limits = httpx.Limits(max_connections=4)
-    async with httpx.AsyncClient(limits=limits, headers={"User-Agent": UA}) as http:
+    async with httpx.AsyncClient(limits=limits, headers={"User-Agent": UA, **source.headers}) as http:
         fetcher = Fetcher(http, source.name)
         if args.once:
             for i in range(relay.n):
