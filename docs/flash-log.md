@@ -146,3 +146,8 @@
 - 2026-11-29 00:52 installed Wind Farm (192.168.0.210)
 - 2026-11-29 00:55 installed Wind Farm (192.168.0.210)
 - 2026-11-29 00:57 installed Wind Farm (192.168.0.210)
+- 2026-11-29 11:07 installed Cupola (192.168.0.210)
+- 2026-11-29 13:22 installed Plane Spotter (192.168.0.210)
+- 2026-11-29 15:07 installed Wind (192.168.0.210)
+- 2026-11-29 15:14 installed Wind (192.168.0.210)
+- 2026-11-29 15:17 installed Wind (192.168.0.210)

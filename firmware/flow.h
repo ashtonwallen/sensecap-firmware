@@ -282,4 +282,42 @@ inline void render() {
   full = false;
 }
 
+// Like render(), but rows from `direct_from` down go straight to the panel (byte-swapped in internal RAM) instead of
+// through px::buf, which saves a full write, read, compare and copy of each row in slow external RAM. Rows above
+// `direct_from` (where the firmware draws text over the map) go into px::buf as before; the caller sends those.
+inline void render_direct(int direct_from) {
+  const uint16_t sea = pal[0], land = pal[1];
+  const int d = decay;
+  alignas(4) static uint16_t line[W];
+  for (int y = full ? 0 : parity; y < MAP_H; y += full ? 1 : 2) {
+    const uint16_t *b = base + y * W;
+    uint8_t *t = trail + y * W;
+    bool direct = y >= direct_from;
+    uint16_t *o = direct ? line : px::buf + y * W;
+    for (int x = 0; x < W; x += 4) {
+      if (*(const uint32_t *) (t + x) == 0) {
+        o[x] = b[x], o[x + 1] = b[x + 1], o[x + 2] = b[x + 2], o[x + 3] = b[x + 3];
+        continue;
+      }
+      for (int k = x; k < x + 4; k++) {
+        uint8_t tv = t[k];
+        uint16_t bv = b[k];
+        if (!tv) {
+          o[k] = bv;
+          continue;
+        }
+        o[k] = bv == sea ? lut_w[tv] : bv == land ? lut_l[tv] : bv;
+        t[k] = (tv & 31) > d ? tv - d : 0;
+      }
+    }
+    if (direct) {
+      uint32_t *w = (uint32_t *) line;
+      for (int i = 0; i < W / 2; i++) w[i] = ((w[i] & 0x00FF00FFu) << 8) | ((w[i] >> 8) & 0x00FF00FFu);
+      px::panel->draw_pixels_at(0, y, W, 1, (const uint8_t *) line, esphome::display::COLOR_BITNESS_565, true);
+    }
+  }
+  parity ^= 1;
+  full = false;
+}
+
 }  // namespace flow

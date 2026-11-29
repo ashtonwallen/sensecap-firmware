@@ -98,6 +98,19 @@ inline void legend() {
   px::text(x0 + 8 + 7 * sw - 2, y0 + 14, marks[3], C_FAINT, 1);
 }
 
+// Rows of the top line, where the slot and view names are drawn over the map.
+static const int TOP_ROWS = 28;
+// Sends rows [y0, y1) of px::buf to the panel.
+inline void send_rows(int y0, int y1) {
+  alignas(4) static uint16_t line[480];
+  for (int y = y0; y < y1; y++) {
+    const uint32_t *s = (const uint32_t *) (px::buf + y * px::W);
+    uint32_t *w = (uint32_t *) line;
+    for (int i = 0; i < px::W / 2; i++) w[i] = ((s[i] & 0x00FF00FFu) << 8) | ((s[i] >> 8) & 0x00FF00FFu);
+    px::panel->draw_pixels_at(0, y, px::W, 1, (const uint8_t *) line, esphome::display::COLOR_BITNESS_565, true);
+  }
+}
+
 inline void draw_top() {
   bool none = status == "NO DATA" || status == "WAITING";
   if (none) txt_sh(8, 8, status, status == "WAITING" ? C_DIM : C_NONE, 2);
@@ -185,10 +198,18 @@ inline void frame() {
     dx = s.u * k, dy = -s.v * k;
     return true;
   });
-  flow::render();
+  // Map rows below the top line go straight to the panel; the top line and the strip go through px::buf.
+  bool all = flow::full;
+  flow::render_direct(TOP_ROWS);
   draw_top();
-  draw_strip();
-  px::present();
+  // The strip only changes with the slot, the view or new text from the PC.
+  static std::string strip_was;
+  std::string sk = std::to_string(view) + "/" + std::to_string(slot) + "/" + line1[view][slot] + "/" + line2[view][slot];
+  for (int i = 0; i < NS; i++) sk += fld(view, i).ok ? '1' : '0';
+  bool strip_new = all || sk != strip_was;
+  if (strip_new) strip_was = sk, draw_strip();
+  send_rows(0, TOP_ROWS);
+  if (strip_new) send_rows(MAP_H, px::H);
 }
 
 }  // namespace wind
