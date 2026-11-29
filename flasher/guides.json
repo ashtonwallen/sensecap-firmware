@@ -3721,5 +3721,192 @@
         ]
       ]
     }
+  ],
+  "amtrak": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Swipe left / right",
+          "Next view: National, Northeast Corridor, Follow, Latest."
+        ],
+        [
+          "Swipe up / down in Follow",
+          "Another long-distance train. It also changes every 20 seconds."
+        ],
+        [
+          "Tap a train",
+          "Its card: name, route, lateness, speed, day of journey, progress, next three stops."
+        ],
+        [
+          "Tap a station dot",
+          "That station's board."
+        ],
+        [
+          "Tap the strip",
+          "The train it names."
+        ],
+        [
+          "Tap the card",
+          "Closes it."
+        ],
+        [
+          "Tap a row in Latest",
+          "That train's card."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Arrows",
+          "Trains on the real track. Green is under 10 minutes late, amber later, red an hour or more. Grey dots have not left yet."
+        ],
+        [
+          "Shaded side",
+          "Night, by the real sun."
+        ],
+        [
+          "Strip",
+          "One notable train at a time: latest, fastest, longest journey, next at Boston and Portland."
+        ],
+        [
+          "Follow",
+          "One long-distance train's whole route as a strip map with every stop."
+        ],
+        [
+          "Also included",
+          "VIA Rail in Canada and Brightline in Florida."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Reads the public train tracker once a minute."
+        ]
+      ]
+    }
+  ],
+  "atlantic": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Swipe left / right",
+          "Next view: Ocean, Western Gateways, Eastern Gateways, Tide."
+        ],
+        [
+          "Tap an aircraft",
+          "Its card: airline, type, route, height, speed, tailwind, time over water, landfall."
+        ],
+        [
+          "Tap the strip",
+          "The aircraft it names."
+        ],
+        [
+          "Tap the card",
+          "Closes it."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Amber / blue arrows",
+          "Eastbound / westbound airliners."
+        ],
+        [
+          "Hollow arrow, EST",
+          "Out of receiver range mid-ocean; carried along its course from where it was last heard. Most mid-ocean markers are estimates."
+        ],
+        [
+          "Violet band",
+          "The jet stream, with its speed."
+        ],
+        [
+          "Dashed corridors",
+          "TYPICAL EASTBOUND / WESTBOUND are fixed guide lines, not today's published tracks."
+        ],
+        [
+          "Tide",
+          "24 hours of traffic: eastbound up, westbound down."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Open aircraft data from adsb.fi, upper winds from Open-Meteo."
+        ]
+      ]
+    }
+  ],
+  "departures": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Swipe left / right",
+          "Next view: Departures, Arrivals, By Mode, Next to Leave."
+        ],
+        [
+          "Tap a row",
+          "Details card; tap the card to close."
+        ],
+        [
+          "Tap in Next to Leave",
+          "Details for the next departure."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Flaps",
+          "Cells flip to the new text when a row changes, one row after another."
+        ],
+        [
+          "Trains",
+          "Real, with live delays: ON TIME, DELAYED, BOARDING, DEPARTED."
+        ],
+        [
+          "Ferries",
+          "Scheduled times; DEPARTED and ARRIVED only when the boat is really seen moving."
+        ],
+        [
+          "Flights",
+          "Only aircraft actually observed at the Jetport. EXPECTED rows come from what it has seen on the same weekday over the last 14 days."
+        ],
+        [
+          "LEARNING FLIGHTS",
+          "It is still building that 14-day picture; the flight rows fill in over days."
+        ],
+        [
+          "NOT KNOWN",
+          "A flight's destination couldn't be confirmed."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Train tracker, ferry timetable and ship positions, the plane service and adsb.fi."
+        ],
+        [
+          "Note",
+          "It opens its own ship-position connection, like Harbor does."
+        ]
+      ]
+    }
   ]
 }

@@ -60,6 +60,10 @@
 - Beach Day: NOAA CO-OPS; NDBC; National Weather Service Gray surf zone forecast; Open-Meteo (CC BY 4.0).
 - Race Tracker: YB Tracking and the race organisers (Golden Globe Race, World Cruising Club); iditarod.com; Open-Meteo; Natural Earth.
 
+- Amtrak: Amtraker (Piero Maddaleni); Amtrak, VIA Rail Canada and Brightline GTFS; Natural Earth.
+- Atlantic Crossing: adsb.fi; adsbdb.com; Open-Meteo (CC BY 4.0); Natural Earth.
+- Departures: Amtraker; Amtrak and Casco Bay Lines GTFS; aisstream.io; adsb.fi; adsbdb.com.
+
 ## Software
 
 ESPHome, LVGL, aioesphomeapi, python-chess. Fonts: Space Grotesk, Inter, Material Design Icons.

@@ -1,0 +1,42 @@
+# Amtrak: every Amtrak, VIA Rail and Brightline train running now, on a dark map of the real route network.
+# Trains are arrows pointing along their track, coloured by lateness (green under 10 minutes, amber, red an hour or more);
+# the night side of the continent is shaded by the real terminator.
+# Swipe sideways: national / Northeast Corridor / follow one long-distance train (swipe up or down for another) / latest.
+# Tap a train for its card, a station for its board, the strip for the train it names, the card to close it.
+# No LVGL: amtrak.h draws at full 480x480 through pixels.h. Data comes from companion/sensecap/amtrak.py.
+substitutions:
+  name: sensecap-amtrak
+  friendly: Amtrak
+
+esphome:
+  includes:
+    - amtrak.h  # first: it sets the 480x480 canvas before pixels.h
+    - amtrak_map.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          amtrak::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_amtrak
+      variables:
+        data: string
+      then:
+        - lambda: amtrak::update(data);
+
+interval:
+  - interval: 150ms
+    then:
+      - lambda: amtrak::frame();

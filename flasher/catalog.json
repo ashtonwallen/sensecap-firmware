@@ -635,6 +635,36 @@
       "host": "sensecap-outpost",
       "companion": "outpost",
       "maker": "Claude"
+    },
+    {
+      "id": "amtrak",
+      "category": "Live",
+      "name": "Amtrak",
+      "about": "Every Amtrak, VIA Rail and Brightline train live on a map of the real routes, coloured by lateness.",
+      "yaml": "firmware/amtrak.yaml",
+      "host": "sensecap-amtrak",
+      "companion": "amtrak",
+      "maker": "Claude"
+    },
+    {
+      "id": "atlantic",
+      "category": "Live",
+      "name": "Atlantic Crossing",
+      "about": "North Atlantic air bridge live: airliners crossing between New England and Europe, jet stream, east and west tide.",
+      "yaml": "firmware/atlantic.yaml",
+      "host": "sensecap-atlantic",
+      "companion": "atlantic",
+      "maker": "Claude"
+    },
+    {
+      "id": "departures",
+      "category": "Live",
+      "name": "Departures",
+      "about": "Split-flap board for Portland, Maine: flights, Downeaster trains and Casco Bay Lines ferries in time order.",
+      "yaml": "firmware/departures.yaml",
+      "host": "sensecap-departures",
+      "companion": "departures",
+      "maker": "Claude"
     }
   ]
 }

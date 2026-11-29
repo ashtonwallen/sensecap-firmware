@@ -50,6 +50,9 @@ Everything the flasher offers, from `flasher/catalog.json`. How to use each one 
 | **Cupola** | View down from the space station right now: real ground track, day and night, city lights, cloud, lightning, aurora. | yes |
 | **Beach Day** | Old Orchard Beach right now: Pier, Ferris wheel, crowd, tide and rip flag from live readings. Four more beaches and an hourly score. | yes |
 | **Race Tracker** | Long races live: course map with every competitor, leader's boat or dog team in real weather, standings, countdown to next start. | yes |
+| **Amtrak** | Every Amtrak, VIA Rail and Brightline train live on a map of the real routes, coloured by lateness. | yes |
+| **Atlantic Crossing** | North Atlantic air bridge live: airliners crossing between New England and Europe, jet stream, east and west tide. | yes |
+| **Departures** | Split-flap board for Portland, Maine: flights, Downeaster trains and Casco Bay Lines ferries in time order. | yes |
 
 ## Media
 

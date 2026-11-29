@@ -1,0 +1,43 @@
+# Atlantic Crossing: the North Atlantic air bridge now, from New England to Western Europe.
+# Airliners over the ocean are arrows with short trails (amber eastbound, blue westbound); one heard on its way out is
+# carried along its great circle and drawn hollow (estimated) until it is heard again. Jet stream as a violet band,
+# the day's NAT tracks (or two dashed typical corridors when the track message cannot be read).
+# Swipe sideways: ocean / western gateways / eastern gateways / tide (24 h of east and west traffic).
+# Tap an aircraft for its card, the strip for the aircraft it names, the card to close it.
+# No LVGL: atlantic.h draws at full 480x480 through pixels.h. Data comes from companion/sensecap/atlantic.py.
+substitutions:
+  name: sensecap-atlantic
+  friendly: Atlantic Crossing
+
+esphome:
+  includes:
+    - atlantic.h  # first: it sets the 480x480 canvas before pixels.h
+    - atlantic_map.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          atlantic::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_atlantic
+      variables:
+        data: string
+      then:
+        - lambda: atlantic::update(data);
+
+interval:
+  - interval: 150ms
+    then:
+      - lambda: atlantic::frame();

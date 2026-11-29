@@ -1,0 +1,40 @@
+# Departures: a split-flap board for Portland, Maine: flights, Downeaster trains and Casco Bay Lines ferries in time order.
+# Rows flip through the drum to their new text, one row after another. Trains carry real delays; ferries are the
+# timetable plus the moment the boat is seen leaving; flights are only what has been seen at the Jetport or learned from it.
+# Swipe sideways: departures / arrivals / by mode / next to leave (big countdown). Tap a row for details, the details to close.
+# No LVGL: departures.h draws at full 480x480 through pixels.h. Data comes from companion/sensecap/departures.py.
+substitutions:
+  name: sensecap-departures
+  friendly: Departures
+
+esphome:
+  includes:
+    - departures.h  # first: it sets the 480x480 canvas before pixels.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          departures::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_departures
+      variables:
+        data: string
+      then:
+        - lambda: departures::update(data);
+
+interval:
+  - interval: 50ms
+    then:
+      - lambda: departures::frame();
