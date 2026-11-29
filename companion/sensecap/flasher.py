@@ -442,6 +442,52 @@ def installed_dates() -> dict:
 
 # ---- window -------------------------------------------------------------------------
 
+APP_ID = "ashtonwallen.SenseCAP.Flasher"
+
+
+def _taskbar_identity(hwnd: int, icon: str, command: str) -> None:
+    """Puts the app ID, icon and relaunch command on the window itself, so the taskbar button and a pin use
+    this icon without looking it up through a shortcut (that lookup gave a blank page icon)."""
+    import ctypes
+    from ctypes import wintypes
+
+    class GUID(ctypes.Structure):
+        _fields_ = [("a", wintypes.DWORD), ("b", wintypes.WORD), ("c", wintypes.WORD), ("d", ctypes.c_ubyte * 8)]
+
+    def guid(s: str) -> GUID:
+        import uuid
+        u = uuid.UUID(s)
+        g = GUID(u.fields[0], u.fields[1], u.fields[2])
+        g.d[:] = list(u.bytes[8:])
+        return g
+
+    class PROPERTYKEY(ctypes.Structure):
+        _fields_ = [("fmtid", GUID), ("pid", wintypes.DWORD)]
+
+    class PROPVARIANT(ctypes.Structure):
+        _fields_ = [("vt", ctypes.c_ushort), ("r1", ctypes.c_ushort), ("r2", ctypes.c_ushort), ("r3", ctypes.c_ushort),
+                    ("p", ctypes.c_void_p), ("pad", ctypes.c_void_p)]
+
+    store = ctypes.c_void_p()
+    iid = guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99")  # IPropertyStore
+    if ctypes.windll.shell32.SHGetPropertyStoreForWindow(wintypes.HWND(hwnd), ctypes.byref(iid), ctypes.byref(store)):
+        return
+    vtbl = ctypes.cast(ctypes.cast(store, ctypes.POINTER(ctypes.c_void_p))[0], ctypes.POINTER(ctypes.c_void_p))
+    set_value = ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p, ctypes.POINTER(PROPERTYKEY), ctypes.POINTER(PROPVARIANT))(vtbl[6])
+    commit = ctypes.WINFUNCTYPE(ctypes.c_long, ctypes.c_void_p)(vtbl[7])
+    release = ctypes.WINFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p)(vtbl[2])
+    fmt = guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3")  # System.AppUserModel.*
+    keep = []
+    # RelaunchCommand (2), RelaunchIconResource (3), RelaunchDisplayNameResource (4) before ID (5): the ID last
+    for pid, text in ((2, command), (3, icon + ",0"), (4, "SenseCAP Flasher"), (5, APP_ID)):
+        buf = ctypes.create_unicode_buffer(text)
+        keep.append(buf)
+        pv = PROPVARIANT(vt=31, p=ctypes.cast(buf, ctypes.c_void_p))  # VT_LPWSTR
+        set_value(store, ctypes.byref(PROPERTYKEY(fmt, pid)), ctypes.byref(pv))
+    commit(store)
+    release(store)
+
+
 def app():
     import tkinter as tk
     from tkinter import ttk
@@ -449,13 +495,22 @@ def app():
     BG, PANEL, FG, DIM, ACC, NEW = "#16161a", "#202026", "#e8e6e3", "#9a978f", "#e0a458", "#8fd18f"
     try:  # its own taskbar identity, so it groups with its shortcut and keeps its icon instead of Python's
         import ctypes
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("ashtonwallen.SenseCAP.Flasher")
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
     except Exception:
         pass
     root = tk.Tk()
     root.title("SenseCAP Flasher")
     try:
         root.iconbitmap(default=str(ROOT / "flasher" / "icon.ico"))
+    except Exception:
+        pass
+    try:
+        import ctypes
+        import sys
+        root.update_idletasks()
+        frame = ctypes.windll.user32.GetParent(root.winfo_id()) or root.winfo_id()
+        exe = Path(sys.prefix) / "Scripts" / "pythonw.exe"  # the venv's, so a pin relaunches with its packages
+        _taskbar_identity(frame, str(ROOT / "flasher" / "icon.ico"), f'"{exe}" -m sensecap.flasher')
     except Exception:
         pass
     root.geometry("920x640")
