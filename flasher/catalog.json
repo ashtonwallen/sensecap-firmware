@@ -511,7 +511,8 @@
       "yaml": "firmware/engine.yaml",
       "host": "sensecap-engine",
       "companion": "engine",
-      "maker": "Claude"
+      "maker": "Claude",
+      "updated": "2026-11-28 23:28"
     },
     {
       "id": "moosehead",

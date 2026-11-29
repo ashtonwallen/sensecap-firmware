@@ -1,9 +1,10 @@
-# Engine Room: this PC's live stats as a ship's engine room cutaway.
-# Main engine = CPU (one piston per core group), boiler = GPU (fire follows load, shell glows with heat),
-# tank = memory, cargo holds = disks, signal lamps = network, ventilator = GPU fan, brass gauges = temperatures,
-# chalkboard = top processes. A stoker and an engineer work harder with load, wipe their brows when hot,
-# nap when idle and panic on spikes.
-# Tap a machine for its exact numbers (tap again to close); swipe left/right for the gauges page.
+# Engine Room: this PC's live stats as a cutaway of a steamship's engine room.
+# Main engine = CPU (crankshaft speed follows total load, each cylinder's stroke its core group), Scotch boiler = GPU
+# (fire and firelight follow load, the shell glows with heat, gauge glass = video memory), forced-draught fan = GPU fan,
+# header tank = memory, cargo holds = disks, signal lamps = network, telegraph = overall load, chalkboard = top
+# processes, porthole = day or night. A stoker and an engineer work harder with load, wipe their brows when hot,
+# nap when idle and panic on spikes. With no PC data the ship lies at anchor with banked fires.
+# Tap a machine for its exact numbers on the strip (tap again to close); swipe left/right for the gauges page.
 # No LVGL: engine.h draws at 240x240 (2x) through pixels.h. Data comes from companion/sensecap/engine.py.
 substitutions:
   name: sensecap-engine

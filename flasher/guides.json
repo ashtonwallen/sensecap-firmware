@@ -2904,7 +2904,7 @@
           "CPU load, cores, per-group loads and clock speed."
         ],
         [
-          "Tap the boiler, ventilator or gauges",
+          "Tap the boiler or fan",
           "GPU name, load, temperature, memory, fan and watts."
         ],
         [
@@ -2913,19 +2913,23 @@
         ],
         [
           "Tap the lamps",
-          "Network up and down rates."
+          "Network sent and received rates."
         ],
         [
           "Tap the chalkboard",
           "Top processes with CPU and memory."
         ],
         [
+          "Tap the telegraph or porthole",
+          "Order, uptime and overall load."
+        ],
+        [
           "Tap a hold",
           "That disk's fill and free space."
         ],
         [
-          "Tap the same machine or the card",
-          "Closes the card."
+          "Tap the same machine or the strip",
+          "Closes the numbers."
         ],
         [
           "Swipe left / right",
@@ -2941,12 +2945,20 @@
       "title": "On screen",
       "items": [
         [
-          "Pistons",
-          "One per group of CPU cores, pumping at its load; red when pegged."
+          "Engine",
+          "The crankshaft turns with CPU load; each cylinder's stroke follows its cores; the heads glow when pegged."
         ],
         [
           "Boiler",
-          "Fire height is GPU load, glow is temperature, sight glass is video memory."
+          "Fire is GPU load, shell glow is temperature, the gauge glass is video memory."
+        ],
+        [
+          "Telegraph and strip",
+          "Overall load as an engine order, from STAND BY to FULL AHEAD."
+        ],
+        [
+          "Tank, lamps, fan",
+          "Memory, network traffic, GPU fan."
         ],
         [
           "Crew",
@@ -2954,7 +2966,15 @@
         ],
         [
           "Holds",
-          "One per disk, filled with crates."
+          "One per disk, stacked with cargo by how full it is."
+        ],
+        [
+          "Porthole",
+          "Day, dusk or night outside, by the clock."
+        ],
+        [
+          "No PC",
+          "Ship at anchor, fires banked, crew asleep."
         ]
       ]
     },
