@@ -4,9 +4,13 @@ Approved work, in build order. Updated 2026-11-28.
 
 ## Building now
 
-- Polish pass 1: Deep Space Network, Ocean Profiles
-- Polish pass 2: Rivers, MBTA
-- Moosehead: Mount Kineo across the lake, drawn from live weather, wind, ice and season
+- Batch 1: Amtrak (whole network), Atlantic Crossing, Departures (split-flap board for Portland)
+- Batch 2: Straits, Container Port, Lights (Casco Bay lights flashing their real patterns)
+
+## Next batches
+
+- Batch 3: Research Fleet, Offshore Platform, Wind Farm
+- Batch 4: Appalachian Trail, Propagation (ham radio contacts on a globe)
 
 ## Polish queue
 
