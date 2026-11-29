@@ -1,15 +1,27 @@
 """Feeds the Open Cameras firmware (opencams.yaml) through the shared picture relay (picrelay.py): public
-still-image webcams, one at a time, each with its real image age and STALE when it has stopped changing.
+still-image webcams in groups, one at a time, each with its real image age and STALE when it has stopped changing.
 
-  Maine DOT traffic cameras   New England 511's public camera list and stills (newengland511.org/map/Cctv/<id>),
-                              the same ones its map shows; list cached for a week. 511 gives no capture time,
-                              so the age counts from when this PC saw the picture change (kept across restarts).
-  NPS air quality cameras     www.nps.gov/featurecontent/ard/webcams/images/<park>.jpg, with the capture time
-                              from the park list NPSsitelist.txt (National Park Service, public domain)
-  NPS webcams                 the still behind each www.nps.gov/media/webcam/view.htm page, aged by its
-                              Last-Modified time
-The camera on screen is fetched every minute, the others every 15 minutes. Portland Head Light has no public
-still image (only third-party video streams), so it is not here.
+  New England 511       Maine, New Hampshire and Vermont DOT cameras from New England 511's public camera list
+                        and stills (newengland511.org/map/Cctv/<id>); list cached for a week. 511 gives no capture
+                        time, so the age counts from when this PC saw the picture change (kept across restarts).
+  NPS air quality       www.nps.gov/featurecontent/ard/webcams/images/<park>.jpg, with the capture time from the
+                        park list NPSsitelist.txt (National Park Service, public domain)
+  NPS webcams           the still behind each www.nps.gov/media/webcam/view.htm page (only ones hosted on
+                        nps.gov; partner cameras on other sites are skipped), aged by its Last-Modified time
+  USGS HVO              Hawaiian Volcano Observatory stills (volcanoes.usgs.gov/.../M.jpg), Last-Modified
+  USGS AVO ashcam       Alaska Volcano Observatory webcam API (avo.alaska.edu/ashcam-api), which also carries
+                        FAA weather cameras; capture time from the API
+  DriveBC               BC Ministry of Transportation highway cameras (Open Government Licence - British
+                        Columbia); capture time from www.drivebc.ca/api/webcams/<id>/
+  Digitraffic           Fintraffic road weather cameras (CC BY 4.0), Last-Modified
+  NZ Transport Agency   trafficnz.info camera stills (CC BY 4.0, attribution to NZ Transport Agency), Last-Modified
+  Australian Antarctic  station webcams, the newest still linked from each station's page, with the time from
+  Division              its file name. Personal, non-commercial display of the unaltered image: shown uncropped,
+                        with the copyright credit on the card.
+
+The camera on screen is fetched every minute, the rest of its group every 15 minutes, everything else hourly
+(conditional requests, so an unchanged picture costs a 304). Only the camera on screen and its two neighbours
+in its group are held on the screen.
 
 Run: uv run python -m sensecap.opencams [--host sensecap-opencams.local] [--print] [--once [--save DIR]]
 """
@@ -24,67 +36,200 @@ from .picrelay import Fetcher, Shot, Source
 
 NE511 = "https://newengland511.org"
 NPS = "https://www.nps.gov"
+HVO = "https://volcanoes.usgs.gov"
+AVO = "https://avo.alaska.edu/ashcam-api/webcamApi/webcams"
+DRIVEBC = "https://www.drivebc.ca"
+AAD = "https://www.antarctica.gov.au/antarctic-operations/webcams"
 
-# (name, place, kind, ref): kind 511 = location text on New England 511; aq = NPS air quality park code;
-# nps = NPS webcam page id.
-CAMS = [
-    ("PORTLAND, I-295", "Portland, Maine", "511", "I-295 Mile 05 NB (Portland)"),
-    ("SOUTH PORTLAND, I-295", "South Portland, Maine", "511", "I-295 Mile 03 SB (South Portland)"),
-    ("BRUNSWICK, ROUTE 1", "Brunswick, Maine", "511", "RT1 Mile 77 NB (Brunswick)"),
-    ("WISCASSET, ROUTE 1", "Wiscasset, Maine", "511", "Rt 1 Mile 095 (Wiscasset)"),
-    ("ROCKLAND FERRY", "Rockland, Maine", "511", "Rockland Terminal approach"),
-    ("VERONA ISLAND, ROUTE 1", "Verona Island, Maine", "511", "RT1 Mile 172 SB (Verona Island)"),
-    ("BANGOR, I-95", "Bangor, Maine", "511", "I-95 Mile 180 NB (Bangor)"),
-    ("MONSON, ROUTE 6", "Monson, Maine", "511", "Rt6 Monson (RWIS)"),
-    ("FRYEBURG, ROUTE 302", "Fryeburg, Maine", "511", "RT 302 Mile 53 EB (Fryeburg)"),
-    ("CARIBOU, ROUTE 1", "Caribou, Maine", "511", "RT1 Mile 460 (Caribou)"),
-    ("ACADIA", "Acadia National Park, Maine", "aq", "acad"),
-    ("BUNKER HILL, LOOKING EAST", "Boston, Massachusetts", "nps", "B157B8BD-C808-C652-965AA8D1EC0CCCA4"),
-    ("DORCHESTER HEIGHTS, EAST", "Boston, Massachusetts", "nps", "5A35A7A4-0CCF-4AF4-A02A-545094FB42E1"),
-    ("GRAND CANYON", "Grand Canyon NP, Arizona", "aq", "grca"),
+# (group, colour, [(name, place, kind, ref)]). Names are "PLACE, VIEW": the picker puts the part before the
+# comma on the first line. kind: 511 = "State|location text" on New England 511; aq = NPS air quality park
+# code; nps = NPS webcam page id; hvo = USGS image path; avo = ashcam webcam code; bc = DriveBC camera id;
+# fi = Digitraffic preset id; nz = trafficnz camera id; aad = Antarctic station.
+GROUPS = [
+    ("MAINE COAST", 0x3FA7B5, [
+        ("BRUNSWICK, ROUTE 1", "Brunswick, Maine", "511", "Maine|RT1 Mile 77 NB (Brunswick)"),
+        ("BATH, ROUTE 1", "Bath, Maine", "511", "Maine|RT1 Mile 6.7 SB Bath"),
+        ("WISCASSET, ROUTE 1", "Wiscasset, Maine", "511", "Maine|Rt 1 Mile 095 (Wiscasset)"),
+        ("EDGECOMB, ROUTE 1", "Edgecomb, Maine", "511", "Maine|RT1 Mile 95 SB (Edgecomb)"),
+        ("ROCKLAND, FERRY", "Rockland, Maine", "511", "Maine|Rockland Terminal approach"),
+        ("BELFAST, ROUTE 1", "Belfast, Maine", "511", "Maine|Rt1 Mile 3 SB (Belfast)"),
+        ("VERONA ISLAND, ROUTE 1", "Verona Island, Maine", "511", "Maine|RT1 Mile 172 SB (Verona Island)"),
+        ("ELLSWORTH, ROUTE 1A", "Ellsworth, Maine", "511", "Maine|RT1A Mile 63 NB (Ellsworth)"),
+        ("ACADIA", "Acadia National Park, Maine", "aq", "acad"),
+    ]),
+    ("MAINE ROADS", 0x8AA65A, [
+        ("PORTLAND, I-295", "Portland, Maine", "511", "Maine|I-295 Mile 05 NB (Portland)"),
+        ("SOUTH PORTLAND, I-295", "South Portland, Maine", "511", "Maine|I-295 Mile 03 SB (South Portland)"),
+        ("BANGOR, I-95", "Bangor, Maine", "511", "Maine|I-95 Mile 180 NB (Bangor)"),
+        ("MONSON, ROUTE 6", "Monson, Maine", "511", "Maine|Rt6 Monson (RWIS)"),
+        ("FRYEBURG, ROUTE 302", "Fryeburg, Maine", "511", "Maine|RT 302 Mile 53 EB (Fryeburg)"),
+        ("SANDY RIVER, ROUTE 4", "Sandy River Plantation, Maine", "511",
+         "Maine|Maine DOT - Rt. 4 SB Sandy River RWIS"),
+        ("WESLEY, ROUTE 9", "Wesley, Maine", "511", "Maine|Maine DOT - Rt. 9 EB Wesley RWIS"),
+        ("CARIBOU, ROUTE 1", "Caribou, Maine", "511", "Maine|RT1 Mile 460 (Caribou)"),
+        ("ALLAGASH, ROUTE 161", "Allagash, Maine", "511", "Maine|Rt 161 mile 81 (Allagash)"),
+    ]),
+    ("NEW ENGLAND", 0xC9773E, [
+        ("CONWAY, ROUTE 16", "Conway, New Hampshire", "511", "New Hampshire|16 NH 302 Eastman"),
+        ("STOWE, ROUTE 108", "Stowe, Vermont", "511", "Vermont|Stowe VT-108"),
+        ("MENDON, ROUTE 4", "Mendon, Vermont", "511", "Vermont|MENDON MOUNTAIN US-4 East"),
+        ("WESTMORE, ROUTE 5A", "Westmore, Vermont", "511", "Vermont|WESTMORE VT-5A South"),
+        ("RIPTON, ROUTE 125", "Ripton, Vermont", "511", "Vermont|Ripton VT-125 Snowbowl"),
+        ("GRAND ISLE, ROUTE 314", "Grand Isle, Vermont", "511", "Vermont|GRAND ISLE VT-314 West"),
+        ("BUELS GORE, ROUTE 17", "Buels Gore, Vermont", "511", "Vermont|BUELS GORE VT-17 East"),
+        ("SEARSBURG, ROUTE 9", "Searsburg, Vermont", "511", "Vermont|SEARSBURG VT-9 East"),
+        ("BELLOWS FALLS, BRIDGE", "Bellows Falls, Vermont", "511", "Vermont|Bellows Falls Arch Bridge CCTV"),
+    ]),
+    ("WESTERN PARKS", 0xD9A441, [
+        ("YELLOWSTONE, WASHBURN", "Yellowstone NP, Wyoming", "nps", "81B4689E-1DD8-B71B-0B8741319EA29FD3"),
+        ("YELLOWSTONE, MAMMOTH", "Yellowstone NP, Wyoming", "nps", "696F20E1-F421-B232-FE72D6D85B157422"),
+        ("GLACIER, LAKE MCDONALD", "Glacier NP, Montana", "nps", "81B4690A-1DD8-B71B-0B2D069E1CB02E6A"),
+        ("MOUNT RAINIER", "Mount Rainier NP, Washington", "nps", "81B46307-1DD8-B71B-0B72918A4B2EB790"),
+        ("MOUNT RAINIER, TATOOSH", "Mount Rainier NP, Washington", "nps", "81B46402-1DD8-B71B-0B95C911C1395AAC"),
+        ("OLYMPIC, HURRICANE RIDGE", "Olympic NP, Washington", "nps", "81B46251-1DD8-B71B-0B29B9750DE273B5"),
+        ("CRATER LAKE", "Crater Lake NP, Oregon", "nps", "BAB9400D-C123-A696-F87EB5B6A61F30D6"),
+        ("ROCKY MOUNTAIN, LONGS PEAK", "Rocky Mountain NP, Colorado", "nps", "81B46847-1DD8-B71B-0B46D032F33B54DF"),
+        ("GRAND CANYON", "Grand Canyon NP, Arizona", "aq", "grca"),
+        ("GRAND TETON", "Grand Teton NP, Wyoming", "aq", "grte"),
+        ("YOSEMITE, TURTLEBACK DOME", "Yosemite NP, California", "aq", "yose"),
+        ("BIG BEND", "Big Bend NP, Texas", "aq", "bibe"),
+    ]),
+    ("EASTERN PARKS", 0x5E9E6E, [
+        ("LOOK ROCK, SMOKIES", "Great Smoky Mtns NP, Tennessee", "aq", "grsm"),
+        ("PURCHASE KNOB, SMOKIES", "Great Smoky Mtns, N. Carolina", "aq", "grpk"),
+        ("KUWOHI, SMOKIES", "Great Smoky Mtns NP, Tennessee", "aq", "grcd"),
+        ("SHENANDOAH", "Shenandoah NP, Virginia", "aq", "shen"),
+        ("WASHINGTON, NATIONAL MALL", "Washington, D.C.", "aq", "wash"),
+        ("BOSTON LIGHT, EAST", "Boston Harbor, Massachusetts", "nps", "D5BED697-F515-890D-5B26E4B45F0CE3D8"),
+        ("BUNKER HILL, SOUTH", "Boston, Massachusetts", "nps", "B1447BC9-A568-BC47-B0BE8A051F9D441E"),
+        ("DORCHESTER HTS, EAST", "Boston, Massachusetts", "nps", "5A35A7A4-0CCF-4AF4-A02A-545094FB42E1"),
+    ]),
+    ("VOLCANOES", 0xE0563C, [
+        ("KILAUEA, HALEMAUMAU", "Hawaii Volcanoes NP, Hawaii", "hvo", "/cams/S2cam/images/M.jpg"),
+        ("KILAUEA, CALDERA", "Hawaii Volcanoes NP, Hawaii", "hvo", "/observatories/hvo/cams/K2cam/images/M.jpg"),
+        ("KILAUEA, WEST VENT", "Hawaii Volcanoes NP, Hawaii", "hvo", "/observatories/hvo/cams/V1cam/images/M.jpg"),
+        ("MAUNA LOA, FROM MAUNA KEA", "Mauna Kea, Hawaii", "hvo", "/observatories/hvo/cams/MKcam/images/M.jpg"),
+        ("HAWAII VOLCANOES", "Hawaii Volcanoes NP, Hawaii", "aq", "havo"),
+        ("SPURR, SUMMIT", "Mount Spurr, Alaska", "avo", "spurr_spcl-summit"),
+        ("REDOUBT", "Redoubt Volcano, Alaska", "avo", "redoubt"),
+        ("AUGUSTINE, FROM HOMER", "Homer, Alaska", "avo", "augustine"),
+        ("SHISHALDIN", "Unimak Island, Alaska", "avo", "shishaldin_brpk"),
+        ("PAVLOF", "Alaska Peninsula, Alaska", "avo", "pavlof_blha"),
+        ("CLEVELAND", "Chuginadak Island, Alaska", "avo", "cleveland_clco"),
+    ]),
+    ("ALASKA", 0x7FA8D8, [
+        ("DENALI", "Denali NP, Alaska", "aq", "dena"),
+        ("GLACIER BAY, LAGOON", "Glacier Bay NP, Alaska", "nps", "81B46702-1DD8-B71B-0BF47E9DB5A237C2"),
+        ("GLACIER BAY, LOWER BAY", "Glacier Bay NP, Alaska", "nps", "81B4672D-1DD8-B71B-0B04336F55ECDD47"),
+        ("HOMER, SOUTHWEST", "Homer, Alaska", "avo", "homer-SW"),
+        ("ANCHORAGE, NORTHWEST", "Anchorage, Alaska", "avo", "anchorage-NW"),
+        ("SITKA, WEST", "Sitka, Alaska", "avo", "sitka-W"),
+        ("LAKE CLARK PASS", "Lake Clark Pass, Alaska", "avo", "lakeClarkPassEast-NE"),
+    ]),
+    ("CANADA", 0xC84B4B, [
+        ("ROGERS PASS", "Rogers Pass, British Columbia", "bc", "101"),
+        ("KICKING HORSE, CANYON", "Golden, British Columbia", "bc", "214"),
+        ("COQUIHALLA SUMMIT", "Coquihalla, British Columbia", "bc", "685"),
+        ("DUFFEY LAKE ROAD", "Lillooet, British Columbia", "bc", "182"),
+    ]),
+    ("FINLAND", 0x9FC3E6, [
+        ("KILPISJARVI, ROAD 21", "Enontekio, Finland", "fi", "C1453501"),
+        ("SAARISELKA, ROAD 4", "Inari, Finland", "fi", "C1450401"),
+        ("NUORGAM, ROAD 970", "Utsjoki, Finland", "fi", "C1453301"),
+        ("ARCTIC CIRCLE, ROAD 4", "Rovaniemi, Finland", "fi", "C1452601"),
+    ]),
+    ("NEW ZEALAND", 0x4FB08A, [
+        ("DESERT ROAD, SUMMIT", "Waiouru, New Zealand", "nz", "608"),
+        ("LINDIS PASS", "Lindis Pass, New Zealand", "nz", "725"),
+        ("PUKAKI, HIGHWAY 80", "Twizel, New Zealand", "nz", "731"),
+        ("FRANZ JOSEF", "Franz Josef, New Zealand", "nz", "664"),
+    ]),
+    ("ANTARCTICA", 0xDDE6EE, [
+        ("CASEY STATION", "Casey, Antarctica", "aad", "casey"),
+        ("DAVIS STATION", "Davis, Antarctica", "aad", "davis"),
+        ("MAWSON STATION", "Mawson, Antarctica", "aad", "mawson"),
+    ]),
 ]
-STALE = {"511": 2 * 3600, "aq": 3 * 3600, "nps": 12 * 3600}
+CAMS = [c for _, _, cams in GROUPS for c in cams]
+GROUP_OF = [gi for gi, (_, _, cams) in enumerate(GROUPS) for _ in cams]
+FIRST = [sum(len(g[2]) for g in GROUPS[:gi]) for gi in range(len(GROUPS))]
+
+STALE = {"511": 2 * 3600, "aq": 3 * 3600, "nps": 12 * 3600, "hvo": 2 * 3600, "avo": 3 * 3600, "bc": 2 * 3600,
+         "fi": 2 * 3600, "nz": 2 * 3600, "aad": 6 * 3600}
 TZ = {"EST": -5, "EDT": -4, "CST": -6, "CDT": -5, "MST": -7, "MDT": -6, "PST": -8, "PDT": -7,
       "AKST": -9, "AKDT": -8, "HST": -10}
 DIRS = {"NB": "NORTHBOUND", "SB": "SOUTHBOUND", "EB": "EASTBOUND", "WB": "WESTBOUND"}
 
 
+def _key(body: bytes) -> str:
+    return hashlib.sha1(body).hexdigest()
+
+
 class OpenCams(Source):
     name = "opencams"
     title = "OPEN CAMERAS"
-    slots = [c[3] for c in CAMS]
+    slots = [c[3].split("|")[-1] for c in CAMS]   # 511 keys as before, so known change times carry over
+    groups = [(name, colour, FIRST[gi], len(cams)) for gi, (name, colour, cams) in enumerate(GROUPS)]
+    headers = {"Digitraffic-User": "sensecap-firmware"}   # Fintraffic asks apps to name themselves
+
+    def __init__(self):
+        self.cur = 0
+
+    # ---- the relay's hooks: what matters is the camera on screen and the rest of its group -------------
+    def _ring(self, cur):
+        g = GROUP_OF[cur]
+        first, n = FIRST[g], len(GROUPS[g][2])
+        out = [cur]
+        for d in range(1, n):
+            for j in (first + (cur - first + d) % n, first + (cur - first - d) % n):
+                if j not in out:
+                    out.append(j)
+        return out
+
+    def order(self, cur):
+        return self._ring(cur)
+
+    def on_view(self, cur):
+        self.cur = cur
+        return self._ring(cur)[1:3]
 
     def interval(self, i, on_screen):
-        return 60 if on_screen else 900
+        if on_screen:
+            return 60
+        return 900 if GROUP_OF[i] == GROUP_OF[self.cur] else 3600
 
+    # ---- fetching ---------------------------------------------------------------------------------------
     async def fetch(self, f: Fetcher, i: int):
         name, place, kind, ref = CAMS[i]
-        if kind == "511":
-            return await self._ne511(f, name, place, ref)
-        if kind == "aq":
-            return await self._aq(f, name, place, ref)
-        return await self._nps(f, name, place, ref)
+        return await getattr(self, "_ne511" if kind == "511" else "_" + kind)(f, name, place, ref)
+
+    @staticmethod
+    def _shot(im, body, name, place, kind, taken, text, credit, subs=None, **kw):
+        kw.setdefault("max_crop", 0.25)
+        kw.setdefault("trim_bands", True)
+        return Shot(im, _key(body), name, place, taken=taken, style="A", stale_after=STALE[kind], title=name,
+                    subs=subs or [place], body=text, credit=credit, **kw)
 
     async def _ne511(self, f, name, place, ref):
-        q = json.dumps({"columns": [{"data": "state", "name": "", "search": {"value": "Maine"}}],
-                        "start": 0, "length": 400})
+        state, loc = ref.split("|", 1)
+        q = json.dumps({"columns": [{"data": "state", "name": "", "search": {"value": state}}],
+                        "start": 0, "length": 600})
         cams = (await f.json(f"{NE511}/List/GetData/Cameras", 7 * 86400, query=q))["data"]
-        cam = next((c for c in cams if c.get("location", "").strip() == ref), None)
+        cam = next((c for c in cams if c.get("location", "").strip() == loc), None)
         if not cam or not cam.get("images"):
-            picrelay.log.info("511 camera not listed any more: %s", ref)
+            picrelay.log.info("511 camera not listed any more: %s", loc)
             return None
         img = cam["images"][0]
         if img.get("disabled") or img.get("blocked"):
             return None
         im, body, _ = await f.image(NE511 + img["imageUrl"], 50)
         road = cam.get("roadway") or ""
-        m = re.search(r"\b(NB|SB|EB|WB)\b", ref)
-        subs = [place, f"{road} {DIRS[m.group(1)]}" if m else road]
-        return Shot(im, hashlib.sha1(body).hexdigest(), name, place, taken=None, style="A", stale_after=STALE["511"],
-                    title=name, subs=subs,
-                    body="Maine DOT traffic camera. 511 gives no capture time, so the age counts from when this PC "
-                         "last saw the picture change.",
-                    credit="MAINE DOT VIA NEW ENGLAND 511", max_crop=0.25, trim_bands=True)
+        m = re.search(r"\b(NB|SB|EB|WB)\b", loc)
+        dot = {"Maine": "MAINE DOT", "New Hampshire": "NHDOT", "Vermont": "VTRANS"}[state]
+        return self._shot(im, body, name, place, "511", None,
+                          f"{state} traffic camera. 511 gives no capture time, so the age counts from when this "
+                          "PC last saw the picture change.",
+                          f"{dot} VIA NEW ENGLAND 511", subs=[place, f"{road} {DIRS[m.group(1)]}" if m else road])
 
     async def _aq(self, f, name, place, park):
         lst = await f.get(f"{NPS}/featurecontent/ard/webcams/json/NPSsitelist.txt", 600)
@@ -99,10 +244,9 @@ class OpenCams(Source):
                 t = dt.datetime(int(y), int(mo), int(d), h, int(mi), tzinfo=dt.timezone(dt.timedelta(hours=TZ[tz])))
                 taken = int(t.timestamp())
         im, body, _ = await f.image(f"{NPS}/featurecontent/ard/webcams/images/{park}.jpg", 50)
-        return Shot(im, hashlib.sha1(body).hexdigest(), name, place, taken=taken, style="A",
-                    stale_after=STALE["aq"], title=name, subs=[place],
-                    body="National Park Service air quality camera. The time is the park's own capture time.",
-                    credit="NATIONAL PARK SERVICE", max_crop=0.25, trim_bands=True)
+        return self._shot(im, body, name, place, "aq", taken,
+                          "National Park Service air quality camera. The time is the park's own capture time.",
+                          "NATIONAL PARK SERVICE")
 
     async def _nps(self, f, name, place, cam_id):
         page, _ = await f.get(f"{NPS}/media/webcam/view.htm", 86400, id=cam_id)
@@ -111,11 +255,72 @@ class OpenCams(Source):
             return None
         url = html.unescape(m.group(1))
         url = url if url.startswith("http") else NPS + url
+        if not url.startswith(NPS + "/"):
+            picrelay.log.info("NPS webcam %s is hosted elsewhere now: skipped", cam_id)
+            return None
         im, body, meta = await f.image(url, 50)
-        return Shot(im, hashlib.sha1(body).hexdigest(), name, place, taken=meta.get("last_modified") or None,
-                    style="A", stale_after=STALE["nps"], title=name, subs=[place],
-                    body="National Park Service webcam. The age comes from the image file's own time.",
-                    credit="NATIONAL PARK SERVICE", max_crop=0.25, trim_bands=True)
+        return self._shot(im, body, name, place, "nps", meta.get("last_modified") or None,
+                          "National Park Service webcam. The age comes from the image file's own time.",
+                          "NATIONAL PARK SERVICE")
+
+    async def _hvo(self, f, name, place, path):
+        im, body, meta = await f.image(HVO + path, 50)
+        return self._shot(im, body, name, place, "hvo", meta.get("last_modified") or None,
+                          "USGS Hawaiian Volcano Observatory webcam. The age comes from the image file's own time.",
+                          "USGS HAWAIIAN VOLCANO OBSERVATORY")
+
+    async def _avo(self, f, name, place, code):
+        cams = (await f.json(AVO, 600))["webcams"]
+        cam = next((c for c in cams if c.get("webcamCode") == code), None)
+        if not cam or not cam.get("currentImageUrl"):
+            picrelay.log.info("AVO webcam not listed: %s", code)
+            return None
+        im, body, _ = await f.image(cam["currentImageUrl"], 50)
+        faa = cam.get("faaInd") == "Y"
+        text = ("FAA weather camera, shared through the Alaska Volcano Observatory." if faa else
+                "Alaska Volcano Observatory webcam.") + " The time is the camera's own capture time."
+        return self._shot(im, body, name, place, "avo", cam.get("lastImageTimestamp") or None, text,
+                          "FAA VIA USGS ALASKA VOLCANO OBSERVATORY" if faa else "USGS ALASKA VOLCANO OBSERVATORY")
+
+    async def _bc(self, f, name, place, cid):
+        info = await f.json(f"{DRIVEBC}/api/webcams/{cid}/", 120)
+        if not info.get("is_on", True):
+            return None
+        taken = None
+        try:
+            taken = int(dt.datetime.fromisoformat(info["last_update_modified"]).timestamp())
+        except (KeyError, TypeError, ValueError):
+            pass
+        im, body, _ = await f.image(f"{DRIVEBC}/images/{cid}.jpg", 50)
+        caption = re.sub(r"\s+", " ", info.get("caption") or "").strip()
+        return self._shot(im, body, name, place, "bc", taken,
+                          (caption + " " if caption else "") + "The time is DriveBC's own.",
+                          "DRIVEBC, OPEN GOVERNMENT LICENCE - BC")
+
+    async def _fi(self, f, name, place, preset):
+        im, body, meta = await f.image(f"https://weathercam.digitraffic.fi/{preset}.jpg", 50)
+        return self._shot(im, body, name, place, "fi", meta.get("last_modified") or None,
+                          "Finnish road weather camera. The age comes from the image file's own time.",
+                          "FINTRAFFIC DIGITRAFFIC, CC BY 4.0")
+
+    async def _nz(self, f, name, place, cid):
+        im, body, meta = await f.image(f"https://trafficnz.info/camera/{cid}.jpg", 50)
+        return self._shot(im, body, name, place, "nz", meta.get("last_modified") or None,
+                          "New Zealand state highway camera. The age comes from the image file's own time.",
+                          "NZ TRANSPORT AGENCY WAKA KOTAHI, CC BY 4.0")
+
+    async def _aad(self, f, name, place, station):
+        page, _ = await f.get(f"{AAD}/{station}/", 170)
+        m = re.search(r"https://images\.antarctica\.gov\.au/webcams/%s/[0-9/]+/[A-Z](\d{10})s\.jpg" % station,
+                      page.decode("utf-8", "replace"))
+        if not m:
+            return None
+        taken = int(dt.datetime.strptime(m.group(1), "%y%m%d%H%M").replace(tzinfo=dt.timezone.utc).timestamp())
+        im, body, _ = await f.image(m.group(0), 3600)   # one file name per picture
+        return self._shot(im, body, name, place, "aad", taken,
+                          "Australian Antarctic Division station webcam, sent home every few minutes; dark frames "
+                          "are skipped. Shown uncropped.",
+                          "COPYRIGHT COMMONWEALTH OF AUSTRALIA, AAD", max_crop=0.0, trim_bands=False)
 
 
 def main():

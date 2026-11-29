@@ -87,6 +87,9 @@ class Source:
     title = "PICTURES"
     slots: list[str] = []
     headers: dict[str, str] = {}      # extra request headers some APIs ask for (optional)
+    # Optional groups of consecutive slots, (name, 0xRRGGBB, first slot, count): sent as "g" lines; the
+    # firmware's picker lists them and swipes stay inside one. Firmwares without a picker ignore them.
+    groups: list[tuple[str, int, int, int]] = []
 
     async def fetch(self, http: httpx.AsyncClient, i: int) -> Shot | None:
         raise NotImplementedError
@@ -95,8 +98,14 @@ class Source:
         """Seconds between fetches of slot i."""
         return 300 if on_screen else 1800
 
+    def order(self, cur: int) -> list[int] | None:
+        """Slots worth holding on the device, most wanted first (optional; default: on screen, then its
+        neighbours by slot number)."""
+        return None
+
     def on_view(self, cur: int):
-        """Called when the screen reports a different picture on screen (optional)."""
+        """Called when the screen reports a different picture on screen (optional). May return slots to
+        fetch soon (for example the new neighbours)."""
 
 
 # ---- HTTP with a disk cache ----------------------------------------------------------------------------
@@ -383,6 +392,7 @@ class Relay:
         self.pics: list[Picture | None] = [None] * self.n
         self.prepared_key: list[str | None] = [None] * self.n
         self.next_fetch = [0.0] * self.n
+        self.fails = [0] * self.n
         self.cur = 0
         self.have: dict[int, int] = {}
         self.cap = 6
@@ -422,12 +432,16 @@ class Relay:
             shot = None
         self.next_fetch[i] = time.time() + self.src.interval(i, i == self.cur)
         if not shot:
-            if self.shots[i] is None:
-                self.next_fetch[i] = time.time() + 120
+            if self.shots[i] is None:   # nothing yet: try again soon, backing off to half an hour
+                self.fails[i] += 1
+                self.next_fetch[i] = time.time() + min(1800, 120 * 2 ** (self.fails[i] - 1))
             return
+        self.fails[i] = 0
         shot.taken = self._taken(i, shot)
         self.shots[i] = shot
-        if self.prepared_key[i] != shot.key:
+        if self.prepared_key[i] == shot.key:
+            shot.image = None
+        else:
             t0 = time.time()
             rgb = fit(shot.image, shot.max_crop, shot.crop, trim=shot.trim_bands, linear=shot.linear)
             q = quantise(rgb, shot.dither, shot.tone)
@@ -435,18 +449,28 @@ class Relay:
             data = q.astype("<u2").tobytes()
             self.pics[i] = Picture(zlib.crc32(data) or 1, (AREA_W - w) // 2, (AREA_H - h) // 2, w, h, data, q)
             self.prepared_key[i] = shot.key
+            shot.image = None   # only the prepared picture is kept
             log.info("%s ready: %dx%d in %.1f s", self.src.slots[i], w, h, time.time() - t0)
 
-    def meta_lines(self) -> list[str]:
-        out = [f"n\t{self.n}\t{clean(self.src.title, 24)}"]
+    def meta_blocks(self) -> list[tuple[str, list[str]]]:
+        """The caption data in blocks that can be sent on their own: the header (count, title, groups),
+        then one block per slot."""
+        head = [f"n\t{self.n}\t{clean(self.src.title, 24)}"]
+        head += [f"g\t{gi}\t{first}\t{count}\t{colour:06x}\t{screen_text(name, 20)}"
+                 for gi, (name, colour, first, count) in enumerate(self.src.groups)]
+        out = [("head", head)]
         for i, s in enumerate(self.shots):
             if not s:
                 continue
             taken = int(s.taken or 0)
-            out.append(f"m\t{i}\t{screen_text(s.name, 26)}\t{screen_text(s.place, 30)}\t{taken}\t{s.stale_after}\t{s.style}")
-            out.append(f"cb\t{i}")
-            out += [f"c\t{i}\t{k}\t{t}" for k, t in card_lines(s)]
+            b = [f"m\t{i}\t{screen_text(s.name, 26)}\t{screen_text(s.place, 30)}\t{taken}\t{s.stale_after}\t{s.style}",
+                 f"cb\t{i}"]
+            b += [f"c\t{i}\t{k}\t{t}" for k, t in card_lines(s)]
+            out.append((str(i), b))
         return out
+
+    def meta_lines(self) -> list[str]:
+        return [ln for _, b in self.meta_blocks() for ln in b]
 
     def picture_messages(self, i: int) -> list[str]:
         p = self.pics[i]
@@ -465,8 +489,11 @@ class Relay:
         cur = int(parts[0])
         if cur != self.cur and cur < self.n:
             self.cur = cur
-            self.src.on_view(cur)
+            soon = self.src.on_view(cur)
             self.next_fetch[cur] = min(self.next_fetch[cur], time.time())  # on screen now: refresh it soon
+            for k, j in enumerate(soon or []):
+                if 0 <= j < self.n and j != cur:
+                    self.next_fetch[j] = min(self.next_fetch[j], time.time() + 2 + k)
             log.info("on screen: %s", self.src.slots[cur])
         self.have = {}
         for p in parts[1:]:
@@ -482,6 +509,9 @@ class Relay:
 
     def wanted(self) -> list[int]:
         """Slots worth holding on the device, most wanted first: on screen, then its neighbours."""
+        order = self.src.order(self.cur)
+        if order:
+            return order[: max(1, self.cap - 1)]
         order = [self.cur]
         for d in range(1, self.n):
             for j in ((self.cur + d) % self.n, (self.cur - d) % self.n):
@@ -569,20 +599,33 @@ async def run(source: Source, args):
                 await relay.refresh(fetcher, i)
             _print_once(relay, args)
             return
-        clock_at = 0.0
+        clock_at = full_at = 0.0
+        sent: dict[str, str] = {}   # caption block -> the text the screen has
         while True:
             now = time.time()
             due = [i for i in range(relay.n) if relay.next_fetch[i] <= now]
-            if due:   # one fetch per pass, the picture on screen first
-                await relay.refresh(fetcher, relay.cur if relay.cur in due else due[0])
+            if due:   # one fetch per pass, the picture on screen first, then the ones the screen holds
+                first = next((j for j in relay.wanted() if j in due), due[0])
+                await relay.refresh(fetcher, first)
             if screen and screen.service:
-                meta = "\n".join(relay.meta_lines())
-                if meta != relay.meta_sent or now - clock_at > 300:
-                    for m in _chunks([f"clock\t{int(now)}"] + meta.split("\n")):
+                # Only the caption blocks that changed (the header first); all of them every 30 minutes
+                # and after a reconnect.
+                if not relay.meta_sent or now - full_at > 1800:
+                    sent, full_at = {}, now
+                blocks = [(k, "\n".join(b)) for k, b in relay.meta_blocks()]
+                new = [(k, t) for k, t in blocks if sent.get(k) != t]
+                if new and new[0][0] != "head":
+                    new.insert(0, blocks[0])
+                if new or now - clock_at > 300:
+                    lines = [f"clock\t{int(now)}"]
+                    for _, t in new:
+                        lines += t.split("\n")
+                    for m in _chunks(lines):
                         if not await screen.send(m):
                             break
                     else:
-                        relay.meta_sent, clock_at = meta, now
+                        sent.update(new)
+                        relay.meta_sent, clock_at = "sent", now
                 i = relay.missing() if now - relay.report_at < 120 else None
                 if i is not None:
                     await _send_picture(screen, relay, i)

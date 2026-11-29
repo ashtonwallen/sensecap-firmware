@@ -757,11 +757,12 @@
       "id": "opencams",
       "category": "Media",
       "name": "Open Cameras",
-      "about": "Maine DOT traffic cameras and national park webcams nearly full screen, with each image's real age.",
+      "about": "80 public still webcams in 11 groups: Maine roads and coast, national parks, volcanoes, Alaska, Canada, Finland, New Zealand and Antarctica, each with its real age. Hold for the picker.",
       "yaml": "firmware/opencams.yaml",
       "host": "sensecap-opencams",
       "companion": "opencams",
-      "maker": "Claude"
+      "maker": "Claude",
+      "updated": "2026-11-29 18:37"
     },
     {
       "id": "newspapers",

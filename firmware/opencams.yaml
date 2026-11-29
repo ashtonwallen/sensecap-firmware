@@ -1,5 +1,5 @@
-# Open Cameras: public still-image webcams (Maine DOT traffic cameras, national park cameras), one at a time on nearly the full screen, with each image's real age and STALE when a camera has stopped updating.
-# Swipe left/right for the next picture; tap for the caption card; swipe up for the list, tap a row to go there.
+# Open Cameras: about 80 public still-image webcams in groups (Maine DOT, New England 511, national parks, USGS volcano cameras, Alaska, BC, Finland, New Zealand, Antarctica), one at a time on nearly the full screen, with each image's real age and STALE when a camera has stopped updating.
+# Swipe left/right for the next camera in the group; tap for the caption card; hold for the picker's groups page, swipe up for the current group's cameras.
 # No LVGL: picture.h draws at full 480x480 through pixels.h. Data comes from companion/sensecap/opencams.py.
 substitutions:
   name: sensecap-opencams

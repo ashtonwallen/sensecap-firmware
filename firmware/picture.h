@@ -6,6 +6,12 @@
 // over it); swipe left/right for the next or previous picture; swipe up for the list of pictures (tap a
 // row to go there, swipe down to close).
 //
+// Groups (optional, "g" lines; firmwares whose PC side sends none behave as above): swipes step through the
+// group on screen only, and the list is replaced by a picker like Diorama's. Hold a finger still for 0.7 s
+// for the groups page; swipe up for the current group's pictures. Two columns of 60 px cells, seven rows a
+// page, a colour stripe per group, the current one outlined; the bottom row is CLOSE (or GROUPS) and PAGE n.
+// Tap a group to open it, a picture to go there; swipe sideways for pages, down to close. Drawn once.
+//
 // The PC (companion/sensecap/picrelay.py) does all the image work: crop, fit, linear-light resize, dither
 // to RGB565. The device only copies rows. Lines arriving through the set_<name> action, tab separated:
 //   clock  unix                                   the PC's clock (used until SNTP has the time)
@@ -14,6 +20,7 @@
 //                                                                 P = the place text, e.g. a date before 1970)
 //   cb     slot                                   caption card for slot follows (clears the old one)
 //   c      slot  kind  text                       kind T title, S sub line, B body, C credit, A age line
+//   g      index  first_slot  count  rrggbb  name     a group of consecutive slots (optional)
 //   p      slot  id_hex  x  y  w  h  offset  total      then '\n' and the payload: one picture chunk
 // A chunk message carries only that header line and the payload. Payload: the picture's RGB565 words
 // (little-endian, row-major, w*h of them) packed 3 bytes to 4 characters, each character 48 + 6 bits.
@@ -33,14 +40,27 @@
 #ifndef PIC_CACHE
 #define PIC_CACHE 6
 #endif
+#ifndef PIC_MAXSLOT
+#define PIC_MAXSLOT 16  // captions are kept for this many pictures (about 850 bytes each, PSRAM)
+#endif
 
 namespace pic {
 
 static_assert(px::W == 480 && px::SCALE == 1, "picture.h must be included before pixels.h");
 
-static const int AREA_H = 448, STRIP_Y = 448, MAXSLOT = 16, MAXLINE = 18, NCACHE = PIC_CACHE;
-static const int LIST_TOP = 36, LIST_ROW = 29;
+static const int AREA_H = 448, STRIP_Y = 448, MAXSLOT = PIC_MAXSLOT, MAXLINE = 18, NCACHE = PIC_CACHE;
+static const int LIST_TOP = 36, LIST_ROW = 29, MAXGROUP = 14;
 static_assert(NCACHE >= 2 && NCACHE <= 10, "PIC_CACHE must be 2..10");
+static_assert(MAXSLOT >= 1 && MAXSLOT <= 255, "PIC_MAXSLOT must be 1..255");
+
+struct Group {
+  char name[21];
+  uint16_t colour;
+  int first, count;
+};
+inline Group groups[MAXGROUP];
+inline int ngroups = 0;
+inline int pk_level = 0, pk_group = 0, pk_page = 0;  // picker: 0 groups page, 1 a group's pictures
 
 struct Slot {
   char name[27], place[31];
@@ -63,7 +83,7 @@ struct Entry {
 inline Slot *slots = nullptr;  // PSRAM, taken on the first line from the PC
 inline Entry cache[NCACHE];
 inline char title[25] = "PICTURES";
-inline int count = 0, cur = 0, view = 0;  // view: 0 picture, 1 card, 2 list
+inline int count = 0, cur = 0, view = 0;  // view: 0 picture, 1 card, 2 list, 3 picker
 inline bool pc_seen = false, dirty = true, strip_dirty = false;
 inline int shown_entry = -1, load_pct = -1;
 inline uint32_t epoch = 0, epoch_at = 0, use_tick = 0, last_tick = 0;
@@ -199,6 +219,7 @@ inline void draw_placeholder() {
     px::text_center(240, AREA_H / 2 - 10, "WAITING FOR PC", C_FAINT, 3);
     return;
   }
+  if (view == 1) return;  // the card covers it and names the picture
   const char *name = (slots && cur < count && slots[cur].known) ? slots[cur].name : "PICTURE";
   char b[40];
   int r = receiving_for(cur);
@@ -276,7 +297,149 @@ inline void draw_list() {
   }
 }
 
+// ---- groups and the picker ---------------------------------------------------------------------------
+inline void go(int slot);
+inline int group_of(int slot) {
+  for (int g = 0; g < ngroups; g++)
+    if (slot >= groups[g].first && slot < groups[g].first + groups[g].count) return g;
+  return -1;
+}
+// The pictures of group g that have captions (the ones that can be shown), in order; returns how many.
+inline int group_items(int g, int *out) {
+  int n = 0;
+  if (g < 0 || g >= ngroups || !slots) return 0;
+  for (int i = groups[g].first; i < groups[g].first + groups[g].count && i < count; i++)
+    if (slots[i].known) out[n++] = i;
+  return n;
+}
+inline int picker_len() {
+  static int items[MAXSLOT];
+  return pk_level == 0 ? ngroups : group_items(pk_group, items);
+}
+inline int picker_pages() { return std::max(1, (picker_len() + 13) / 14); }
+
+inline void cell_frame(int x, int y, bool on) {
+  px::rect(x, y, 234, 54, on ? px::rgb(62, 68, 80) : px::rgb(32, 35, 41));
+  if (on) {
+    uint16_t o = px::rgb(235, 235, 225);
+    px::rect(x, y, 234, 3, o), px::rect(x, y + 51, 234, 3, o);
+    px::rect(x, y, 3, 54, o), px::rect(x + 231, y, 3, 54, o);
+  }
+}
+
+inline void draw_picker() {
+  static int items[MAXSLOT];
+  uint16_t txt = px::rgb(230, 230, 224), dim = px::rgb(150, 156, 168), faint = px::rgb(110, 116, 128);
+  px::rect(0, 0, 480, 480, px::rgb(16, 18, 22));
+  int n = pk_level == 0 ? ngroups : group_items(pk_group, items), pages = std::max(1, (n + 13) / 14);
+  for (int r = 0; r < 8; r++)
+    for (int c = 0; c < 2; c++) {
+      int x = c * 240 + 3, y = r * 60 + 3, k = pk_page * 14 + r * 2 + c;
+      if (r == 7) {  // CLOSE / GROUPS and PAGE n
+        const char *t = c == 0 ? (pk_level ? "GROUPS" : "CLOSE") : "";
+        char pg[12];
+        if (c == 1 && pages > 1) snprintf(pg, sizeof pg, "PAGE %d", (pk_page + 1) % pages + 1), t = pg;
+        else if (c == 1 && pk_level) t = "CLOSE";
+        cell_frame(x, y, false);
+        if (t[0]) px::text(x + 16, y + 20, t, px::rgb(170, 176, 188), 2);
+        continue;
+      }
+      if (k >= n) continue;
+      if (pk_level == 0) {
+        const Group &g = groups[k];
+        cell_frame(x, y, k == group_of(cur));
+        px::rect(x + 6, y + 6, 6, 42, g.colour);
+        text_fit(x + 20, y + 10, g.name, txt, 2, 204);
+        int shown = group_items(k, items);
+        char b[24];
+        snprintf(b, sizeof b, shown == 1 ? "%d CAMERA" : "%d CAMERAS", shown);
+        text_fit(x + 20, y + 32, b, dim, 2, 204);
+      } else {
+        int i = items[k];
+        const Slot &s = slots[i];
+        cell_frame(x, y, i == cur);
+        px::rect(x + 6, y + 6, 6, 42, groups[pk_group].colour);
+        char top[27], sub[27] = "";  // "PLACE, VIEW": the place on top, the view below
+        snprintf(top, sizeof top, "%s", s.name);
+        char *comma = strchr(top, ',');
+        if (comma) {
+          *comma = 0;
+          const char *v = comma + 1;
+          while (*v == ' ') v++;
+          snprintf(sub, sizeof sub, "%s", v);
+        }
+        char a[24];
+        bool st = stale(s);
+        if (st) snprintf(a, sizeof a, "STALE");
+        else if (s.style == 'D' && s.taken) date_str(s.taken, a, sizeof a);
+        else age_str(s.taken, a, sizeof a);
+        // The age goes on the second line, or on the first when only that one has room; else the view is cut.
+        int aw = a[0] ? px::text_width(a, 2) + 12 : 0;
+        bool age_top = aw && px::text_width(sub, 2) + aw > 204 && px::text_width(top, 2) + aw <= 204;
+        if (a[0]) px::text(x + 236 - aw, age_top ? y + 10 : y + 32, a, st ? C_AMBER : faint, 2);
+        text_fit(x + 20, y + 10, top, txt, 2, 204 - (age_top ? aw : 0));
+        text_fit(x + 20, y + 32, sub, dim, 2, 204 - (age_top ? 0 : aw));
+      }
+    }
+}
+
+inline void picker_open(int level) {
+  int g = group_of(cur);
+  pk_level = level, pk_group = g < 0 ? 0 : g;
+  if (level == 0) {
+    pk_page = pk_group / 14;
+  } else {
+    static int items[MAXSLOT];
+    int n = group_items(pk_group, items), at = 0;
+    for (int k = 0; k < n; k++)
+      if (items[k] == cur) at = k;
+    pk_page = at / 14;
+  }
+  view = 3, dirty = true;
+}
+
+inline void picker_tap(int x, int y) {
+  static int items[MAXSLOT];
+  int r = y / 60, c = std::min(1, x / 240), pages = picker_pages();
+  if (r >= 7) {
+    if (c == 0 && pk_level) pk_level = 0, pk_page = pk_group / 14;
+    else if (c == 1 && pages > 1) pk_page = (pk_page + 1) % pages;
+    else if (c == 0 || pk_level) view = 0;
+    dirty = true;
+    return;
+  }
+  int k = pk_page * 14 + r * 2 + c;
+  if (pk_level == 0) {
+    if (k < ngroups && group_items(k, items) > 0) {
+      pk_level = 1, pk_group = k, pk_page = 0;
+      for (int j = 0, n = group_items(k, items); j < n; j++)
+        if (items[j] == cur) pk_page = j / 14;
+      dirty = true;
+    }
+  } else if (k < group_items(pk_group, items)) {
+    view = 0;
+    if (items[k] != cur) go(items[k]);
+    dirty = true;
+  }
+}
+
+// Next or previous picture: inside the group on screen when there are groups (skipping ones not known yet).
+inline int step_from(int from, int dir) {
+  int g = group_of(from);
+  if (g < 0 || !slots) return from + dir;
+  int first = groups[g].first, n = std::min(groups[g].count, count - first);
+  for (int d = 1; d < n; d++) {
+    int j = first + (((from - first + dir * d) % n) + n) % n;
+    if (slots[j].known) return j;
+  }
+  return from;
+}
+
 inline void compose() {
+  if (view == 3) {
+    draw_picker();
+    return;
+  }
   if (view == 2) {
     draw_list();
   } else {
@@ -391,9 +554,19 @@ inline void line(const std::string &ln) {
     s.taken = strtoul(f[4].c_str(), nullptr, 10);
     s.stale_after = strtoul(f[5].c_str(), nullptr, 10);
     s.style = f[6].empty() ? 'A' : f[6][0];
-    if (!s.known && (i == cur || view == 2)) dirty = true;
+    if (!s.known && (i == cur || view == 2 || view == 3)) dirty = true;
     s.known = true;
     if (view == 2 || (view == 1 && i == cur)) dirty = true;
+    if (view == 3 && pk_level == 1 && group_of(i) == pk_group) dirty = true;
+  } else if (f[0] == "g" && n >= 6) {  // index first count rrggbb name
+    int g = atoi(f[1].c_str());
+    if (g < 0 || g >= MAXGROUP) return;
+    Group &G = groups[g];
+    snprintf(G.name, sizeof G.name, "%s", f[5].c_str());
+    G.first = std::max(0, atoi(f[2].c_str()));
+    G.count = std::max(0, std::min(MAXSLOT - G.first, atoi(f[3].c_str())));
+    G.colour = px::hex(parse_hex(f[4]));
+    if (g >= ngroups) ngroups = g + 1, dirty = dirty || view == 3;
   } else if (f[0] == "cb") {
     int i = atoi(f[1].c_str());
     if (i >= 0 && i < MAXSLOT) slots[i].nl = 0;
@@ -451,6 +624,10 @@ inline void init(const char *name, uint32_t key) {
 inline void frame() {
   switch (px::poll()) {
     case px::TAP:
+      if (view == 3) {
+        picker_tap(px::event_x, px::event_y);
+        break;
+      }
       if (view == 2) {
         int i = (px::event_y - LIST_TOP) / LIST_ROW;
         if (px::event_y >= LIST_TOP && i >= 0 && i < count) go(i);
@@ -461,13 +638,19 @@ inline void frame() {
       dirty = true;
       break;
     case px::SWIPE_LEFT:
-      if (view != 2) { view = 0; go(cur + 1); }
+      if (view == 3) pk_page = (pk_page + 1) % picker_pages(), dirty = true;
+      else if (view != 2) { view = 0; go(step_from(cur, 1)); }
       break;
     case px::SWIPE_RIGHT:
-      if (view != 2) { view = 0; go(cur - 1); }
+      if (view == 3) pk_page = (pk_page + picker_pages() - 1) % picker_pages(), dirty = true;
+      else if (view != 2) { view = 0; go(step_from(cur, -1)); }
       break;
     case px::SWIPE_UP:
-      if (view != 2 && count > 1) view = 2, dirty = true;
+      if (view != 2 && view != 3 && ngroups) picker_open(1);
+      else if (view != 2 && view != 3 && count > 1) view = 2, dirty = true;
+      break;
+    case px::HOLD:
+      if (view != 3 && ngroups) picker_open(0);
       break;
     case px::SWIPE_DOWN:
       if (view != 0) view = 0, dirty = true;

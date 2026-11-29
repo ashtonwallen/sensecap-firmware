@@ -49,7 +49,7 @@
 - Extremes: NOAA/NWS Aviation Weather Center and National Weather Service; NOAA SWPC; Open-Meteo (CC BY 4.0) including ERA5 normals (Copernicus/ECMWF); Natural Earth.
 
 - Deep Sky: NASA Astronomy Picture of the Day (each image credited on screen as APOD credits it; some belong to their photographers); NASA/SDO and the AIA science team; NASA/JPL-Caltech/ASU raw images from Perseverance (NASA/JPL-Caltech/MSSS for Curiosity); NASA EPIC Team and NOAA DSCOVR.
-- Open Cameras: Maine DOT traffic cameras via New England 511; National Park Service webcams and air quality cameras.
+- Open Cameras: Maine DOT, NHDOT and VTrans traffic cameras via New England 511; National Park Service webcams and air quality cameras; USGS Hawaiian Volcano Observatory and Alaska Volcano Observatory webcams (the AVO feed also carries FAA weather cameras); DriveBC highway cameras ([Open Government Licence – British Columbia](https://www2.gov.bc.ca/gov/content/data/policy-standards/open-data/open-government-licence-bc)); Fintraffic Digitraffic weather cameras (CC BY 4.0); NZ Transport Agency Waka Kotahi traffic cameras (CC BY 4.0); Australian Antarctic Division station webcams, © Commonwealth of Australia, shown unaltered for personal, non-commercial use as its [copyright notice](https://www.antarctica.gov.au/about-us/copyright/) allows.
 
 ## Media recordings
 

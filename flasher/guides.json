@@ -4472,15 +4472,23 @@
       "items": [
         [
           "Swipe left / right",
-          "Next picture."
+          "Next camera in the group."
         ],
         [
           "Tap",
           "Caption card; tap again to close."
         ],
         [
+          "Hold",
+          "The groups; tap one to see its cameras."
+        ],
+        [
           "Swipe up",
-          "The list; tap a row to go there, swipe down to close."
+          "The cameras in this group; tap one to go there."
+        ],
+        [
+          "In the picker",
+          "Swipe sideways for the next page, down to close."
         ]
       ]
     },
@@ -4489,11 +4497,15 @@
       "items": [
         [
           "Cameras",
-          "Maine DOT traffic cameras and National Park Service webcams."
+          "About 80: Maine and New England roads, national parks, volcanoes, Alaska, Canada, Finland, New Zealand and Antarctica."
         ],
         [
           "Strip",
           "The camera's name and how old the image is."
+        ],
+        [
+          "Picker",
+          "Each camera's age; the one on screen outlined."
         ],
         [
           "STALE",
