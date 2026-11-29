@@ -44,7 +44,7 @@ text_sensor:
     update_interval: never
 
 interval:
-  - interval: 100ms
+  - interval: 50ms
     then:
       - lambda: windfarm::frame();
   - interval: 1s

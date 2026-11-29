@@ -65,7 +65,8 @@ inline void backdrop(uint16_t *bg, const Cam &c, const Env &e) {
 }
 
 // The moving swell, drawn over the still water already in px::buf. About 35 000 table lookups a frame.
-inline void swell(const Cam &c, const Env &e, uint32_t ms) {
+// wrote, if given, gets 1 for each row the swell repainted end to end.
+inline void swell(const Cam &c, const Env &e, uint32_t ms, uint8_t *wrote = nullptr) {
   if (!sin_ready) {
     for (int i = 0; i < 256; i++) SIN8[i] = (int8_t) lroundf(sinf(i * 6.2831853f / 256) * 127);
     sin_ready = true;
@@ -89,6 +90,7 @@ inline void swell(const Cam &c, const Env &e, uint32_t ms) {
       dx[k] = (uint32_t) (int32_t) (kk * sinf(ang[k]) * z / c.foc / 6.2831853f * 65536.0f);
     }
     if (!any) continue;
+    if (wrote) wrote[y] = 1;
     uint16_t *row = px::buf + y * 480, base = row[0], lut[8];
     for (int i = 0; i < 8; i++) {
       float s = (i - 3.5f) / 3.5f;

@@ -285,9 +285,49 @@ inline void vessel(const Vessel &v, float X, float Z, uint32_t now, bool label) 
   }
 }
 
-inline void draw_scene(uint32_t now) {
-  scn::swell(cam, env, now);
-  scn::surface(cam, env, now);
+// The backdrop is one colour per row plus a few stars, so each frame repaints rows from this small table in
+// internal RAM instead of copying the 340 KB background out of external RAM (that copy alone took 27 ms).
+inline uint16_t row_col[480];
+inline uint16_t star_xy[256][2], star_c[256];
+inline int n_star = 0;
+inline uint8_t swell_rows[480];
+inline void learn_backdrop() {
+  n_star = 0;
+  for (int y = MAP_Y; y < MAP_Y + MAP_H; y++) {
+    const uint16_t *r = bg + y * 480;
+    uint16_t c = r[0] == r[1] || r[0] == r[2] ? r[0] : r[1];
+    row_col[y] = c;
+    for (int x = 0; x < 480; x++)
+      if (r[x] != c && n_star < 256) star_xy[n_star][0] = x, star_xy[n_star][1] = y, star_c[n_star++] = r[x];
+  }
+}
+inline void fill_row(int y) {
+  uint32_t v = row_col[y] | (uint32_t) row_col[y] << 16, *d = (uint32_t *) (px::buf + y * 480);
+  for (int i = 0; i < 240; i++) d[i] = v;
+}
+// Sky rows now; sea rows get only their first pixel (the swell's base colour) until the swell has run.
+inline void restore_sky(bool sea_too) {
+  for (int y = MAP_Y; y <= cam.hz && y < MAP_Y + MAP_H; y++) fill_row(y);
+  for (int y = cam.hz + 1; y < MAP_Y + MAP_H && sea_too; y++) px::buf[y * 480] = row_col[y];
+  for (int i = 0; i < n_star; i++)
+    if (star_xy[i][1] <= cam.hz) px::buf[star_xy[i][1] * 480 + star_xy[i][0]] = star_c[i];
+}
+inline void restore_sea() {
+  for (int y = cam.hz + 1; y < MAP_Y + MAP_H; y++)
+    if (!swell_rows[y]) fill_row(y);
+  for (int i = 0; i < n_star; i++)
+    if (star_xy[i][1] > cam.hz && !swell_rows[star_xy[i][1]]) px::buf[star_xy[i][1] * 480 + star_xy[i][0]] = star_c[i];
+}
+
+// sea = false: a sky-only frame. The water is left as the last full frame drew it, and only rows down to the
+// horizon are sent, so the rotors (which never reach below the horizon) move twice as often as the swell.
+inline void draw_scene(uint32_t now, bool sea) {
+  if (sea) {
+    memset(swell_rows, 0, sizeof swell_rows);
+    scn::swell(cam, env, now, swell_rows);
+    restore_sea();
+    scn::surface(cam, env, now);
+  }
   if (layout_for != place) layout();
   int order[NSLOT], nv = 0;  // the vessels to show, most interesting first (the PC sorts them)
   for (int i = 0; i < MAXV && nv < NSLOT; i++)
@@ -536,6 +576,7 @@ inline void draw_top() {
   else px::disc(466, 12, 5, px::hex(0xC9D4E4)), px::disc(469, 10, 4, C_PANEL);
 }
 
+inline int strip_key = -1;
 inline void draw_strip() {
   char b[64];
   px::rect(0, STRIP_Y, 480, 480 - STRIP_Y, C_PANEL), px::hline(0, STRIP_Y, 480, C_RULE);
@@ -657,6 +698,30 @@ inline void handle_touch() {
   else if (e == px::SWIPE_RIGHT) go(place - 1);
 }
 
+// Send changed rows to the panel. Each row is read once: byte-swapped two pixels at a time into internal RAM
+// while a hash of it is taken, and pushed only if the hash differs from last time. This replaces px::present(),
+// which compares against and copies a second full frame in slow external RAM on every row.
+inline void present_fast(int y_end, bool strip_too) {
+  static uint32_t row_hash[480];
+  static bool primed = false;
+  alignas(4) static uint16_t strip[480];
+  if (!primed) y_end = 480, strip_too = true;
+  for (int y = 0; y < 480; y++) {
+    if (y >= y_end && (y < STRIP_Y || !strip_too)) continue;
+    const uint32_t *src = (const uint32_t *) (px::buf + y * 480);
+    uint32_t *dst = (uint32_t *) strip, h = 2166136261u;
+    for (int x = 0; x < 240; x++) {
+      uint32_t v = src[x];
+      h = (h ^ v) * 16777619u;
+      dst[x] = ((v & 0x00FF00FFu) << 8) | ((v >> 8) & 0x00FF00FFu);
+    }
+    if (primed && h == row_hash[y]) continue;
+    row_hash[y] = h;
+    px::panel->draw_pixels_at(0, y, 480, 1, (const uint8_t *) strip, esphome::display::COLOR_BITNESS_565, true);
+  }
+  primed = true;
+}
+
 // ---- entry points --------------------------------------------------------------------------------------------
 inline void init() { want_start = true; }
 
@@ -700,16 +765,21 @@ inline void frame() {
   int dq = (int) (env.dl * 16 + 0.5f), cq = (int) (env.cloud * 5 + 0.5f), vq = (int) (logf(sea::clampf(env.vis_km, 0.3f, 30)) * 3 + 4);
   int key = place | view << 4 | dq << 6 | cq << 11 | vq << 14;
   if (view != 0) key = place | view << 4;
+  bool full = true, strip_new = view != 0, bg_new = key != bg_key;
   if (key != bg_key) {
     bg_key = key;
-    if (view == 0) env.dl = dq / 16.0f, scn::backdrop(bg, cam, env);
+    if (view == 0) env.dl = dq / 16.0f, scn::backdrop(bg, cam, env), learn_backdrop(), strip_key = -1;
     else if (view == 1) build_plan();
   }
   if (view == 0) {
-    memcpy(px::buf + MAP_Y * 480, bg + MAP_Y * 480, 480 * MAP_H * 2);
+    static uint32_t fno = 0;
+    full = (++fno & 1) || entered || bg_new;
+    restore_sky(full);
     scn::palette(env);
-    draw_scene(now);
-    draw_strip();
+    draw_scene(now, full);
+    // The strip changes at most once a second; nothing else draws there, so it stays in the buffer between.
+    int sk = place ^ (int) (rx_ms * 31) ^ (int) (now / 1000) << 8 ^ (entered ? 0x55AA : 0);
+    if (sk != strip_key) strip_key = sk, draw_strip(), strip_new = true;
   } else if (view == 1) {
     memcpy(px::buf, bg, 480 * 480 * 2);
     draw_plan(now);
@@ -721,7 +791,7 @@ inline void frame() {
     draw_forecast();
   }
   draw_top();
-  px::present();
+  present_fast(full ? STRIP_Y : cam.hz + 1, strip_new);
 }
 
 }  // namespace windfarm
