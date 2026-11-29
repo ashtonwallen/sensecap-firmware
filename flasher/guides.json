@@ -4604,5 +4604,82 @@
         ]
       ]
     }
+  ],
+  "tower": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap a frequency button",
+          "Listens there instead: the PC retunes the dongle within a second. The choice is remembered."
+        ],
+        [
+          "Tap an entry",
+          "Opens its card: the aircraft it names, matched in live traffic (type, route, altitude, distance and direction from the field, speed), and the full text. Tap to close; it closes by itself after two minutes."
+        ],
+        [
+          "Swipe down / up",
+          "Older entries / newer ones. The view returns to the newest after a minute and a half."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Entries",
+          "One per transmission, newest at the bottom, with time, frequency and length. Old entries move up whole; nothing scrolls mid-line."
+        ],
+        [
+          "Callsigns",
+          "In amber. Underlined when matched to an aircraft in the plane service's live traffic."
+        ],
+        [
+          "Unsure words",
+          "Faint, in brackets with a question mark. An entry the model was unsure of overall is dimmer and marked LOW."
+        ],
+        [
+          "NO CLEAR WORDS",
+          "A transmission was heard but the speech model found no words it could stand behind. Nothing is made up."
+        ],
+        [
+          "NO TRANSMISSIONS YET / QUIET",
+          "Nothing heard yet on the frequencies being watched."
+        ],
+        [
+          "Signal bars",
+          "Top right, lit only while the selected frequency is receiving."
+        ],
+        [
+          "Button line",
+          "A bright line under a button while that frequency is receiving, a faint one if it was heard in the last two minutes. Only frequencies inside the current tuning are watched; Center never shares one with the others."
+        ],
+        [
+          "NO RADIO / RADIO BUSY",
+          "The PC has no dongle for Tower; the reason is under the newest entry (for example SDR Multitool has the dongle, or no data from the PC)."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "SDR dongle",
+          "The RTL-SDR the plane service uses. Tower borrows it through the service's lease while this firmware is on the screen and gives it back when it is not; Plane Spotter shows network aircraft meanwhile."
+        ],
+        [
+          "Speech model",
+          "Whisper large-v3-turbo on the PC's GPU (base.en on the CPU), the same as Scanner. Transcripts are local; nothing is sent anywhere."
+        ],
+        [
+          "Antenna",
+          "Airband is 118-137 MHz, vertically polarised. The tower and approach controllers come in best; aircraft on the ground are often too weak."
+        ],
+        [
+          "Hours",
+          "Portland Tower, Ground and Approach are staffed 0545-0000; overnight Boston Center has the airspace on 132.40."
+        ]
+      ]
+    }
   ]
 }

@@ -34,6 +34,7 @@ Everything the flasher offers, from `flasher/catalog.json`. How to use each one 
 | **Ocean Profiles** | Argo robot floats in the western North Atlantic. Where each last surfaced, how long ago, and the temperature and salinity profile it sent. | yes |
 | **Arctic Ice** | Today's Arctic sea ice from NSIDC by concentration, a 30-day replay of ice forming and melting, this season against past years, and every year on this date. Tap a sea for its numbers. | yes |
 | **Scanner** | Channel the Uniden scanner is stopped on in large type, with recent transmissions and local transcripts. | yes |
+| **Tower** | Portland Jetport air traffic control as text, newest line at the bottom, from the SDR dongle and a local speech model. Callsigns picked out and matched to live aircraft; buttons for Tower, Ground, Approach, ATIS, Center and Guard. | yes |
 | **Wind** | Real 10 m wind over New England and North Atlantic as flowing particle streams, coloured by speed, with forecast steps to +24 h. | yes |
 | **Migration** | Night bird migration over Cumberland County, Maine and Northeast estimated from NEXRAD: streams, birds aloft, heading, height, tonight's curve. | yes |
 | **Mountains** | Sunday River, Sugarloaf and Saddleback trail maps with lifts and trails lit when open, snow, base, summit weather. | yes |

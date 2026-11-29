@@ -459,6 +459,16 @@
       "maker": "Claude"
     },
     {
+      "id": "tower",
+      "category": "Live",
+      "name": "Tower",
+      "about": "Portland Jetport air traffic control as text, newest line at the bottom, from the SDR dongle and a local speech model. Callsigns picked out and matched to live aircraft; buttons for Tower, Ground, Approach, ATIS, Center and Guard.",
+      "yaml": "firmware/tower.yaml",
+      "host": "sensecap-tower",
+      "companion": "tower",
+      "maker": "Claude"
+    },
+    {
       "id": "wind",
       "category": "Live",
       "name": "Wind",

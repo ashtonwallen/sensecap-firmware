@@ -475,9 +475,11 @@ class Transcriber(threading.Thread):
 
     GPU_MODEL = "mobiuslabsgmbh/faster-whisper-large-v3-turbo"
     CPU_MODEL = "base.en"
+    VOCAB = VOCAB             # names put in front of the model; Tower swaps in airport ones
+    NAME = "scanner-transcribe"
 
     def __init__(self, model: str | None, device: str, done):
-        super().__init__(name="scanner-transcribe", daemon=True)
+        super().__init__(name=self.NAME, daemon=True)
         self.want, self.want_device, self.done = model, device, done
         self.jobs: queue.Queue = queue.Queue(maxsize=50)
         self.device: str | None = None
@@ -520,7 +522,7 @@ class Transcriber(threading.Thread):
         if peak < 0.004:                      # digital silence: nothing is plugged in
             return "", 0
         a = a * min(20.0, 0.9 / peak)
-        prompt = VOCAB + (f" {hint}." if hint else "")
+        prompt = self.VOCAB + (f" {hint}." if hint else "")
         try:
             return self._decode(self._load(), a, prompt)
         except RuntimeError as e:

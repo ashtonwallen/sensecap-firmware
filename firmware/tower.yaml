@@ -1,0 +1,68 @@
+# Tower: Portland Jetport (KPWM) air traffic control voice as text, newest line at the bottom.
+# Tap a frequency button to listen there (the PC retunes); tap an entry for the aircraft it names and the full
+# text; swipe down for older entries, up for newer.
+# No LVGL: tower.h draws at full 480x480 through pixels.h. Data comes from companion/sensecap/tower.py,
+# which borrows the SDR dongle from the plane service while this firmware is on the screen.
+substitutions:
+  name: sensecap-tower
+  friendly: Tower
+
+esphome:
+  includes:
+    - tower.h  # first: it sets the 480x480 canvas before pixels.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          tower::init(id(tower_sel));
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_tower
+      variables:
+        data: string
+      then:
+        - lambda: tower::update(data);
+
+globals:
+  - id: tower_sel
+    type: int
+    restore_value: yes
+    initial_value: '0'
+
+# The selected frequency button (TWR, GND, APP, ATIS, CTR, GRD): the PC listens there.
+text_sensor:
+  - platform: template
+    id: view_sel
+    name: View
+    update_interval: never
+
+interval:
+  - interval: 150ms
+    then:
+      - lambda: |-
+          tower::frame();
+          static int resend = 0;
+          if (tower::view_dirty || ++resend >= 400) {
+            tower::view_dirty = false, resend = 0;
+            id(view_sel).publish_state(tower::view());
+          }
+          if (tower::sel_dirty) {
+            tower::sel_dirty = false;
+            id(tower_sel) = tower::sel;
+          }
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          tower::set_time(t.is_valid(), t.hour, t.minute);

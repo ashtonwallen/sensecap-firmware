@@ -78,6 +78,7 @@
 - Wind Farm: Open-Meteo (CC BY 4.0); NOAA NDBC; ISO New England ISO Express; aisstream.io; OpenStreetMap contributors (ODbL).
 
 - Arctic Ice: Sea Ice Index, National Snow and Ice Data Center (G02135 v4); region mask after Meier et al. 2007.
+- Tower: KPWM frequencies and hours from the FAA Chart Supplement via [AirNav](https://www.airnav.com/airport/KPWM) (FAA data effective 26 November 2026); speech to text with [faster-whisper](https://github.com/SYSTRAN/faster-whisper) and OpenAI Whisper large-v3-turbo (MIT); aircraft from SDR Multitool's plane service, adsb.fi and adsbdb.com.
 - Rankings: Wikimedia pageviews and page summary APIs (Wikipedia text CC BY-SA); Hacker News API.
 
 ## Software
