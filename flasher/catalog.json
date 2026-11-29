@@ -696,6 +696,16 @@
       "host": "sensecap-lights",
       "companion": "lights",
       "maker": "Claude"
+    },
+    {
+      "id": "wikilive",
+      "category": "Live",
+      "name": "Wikipedia Live",
+      "about": "Every Wikipedia edit as it happens: titles streaming in, live edit rate, pages many people are editing right now, busiest language editions on a day/night map.",
+      "yaml": "firmware/wikilive.yaml",
+      "host": "sensecap-wikilive",
+      "companion": "wikilive",
+      "maker": "Claude"
     }
   ]
 }

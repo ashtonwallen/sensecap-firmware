@@ -1,0 +1,41 @@
+# Wikipedia Live: every edit to every language edition of Wikipedia, as it happens.
+# Titles appear as they are edited, the rate is charted, the pages many people are editing race, and a map
+# shows which editions are busy. Editors are never named: registered, anonymous or bot is all that is shown.
+# Swipe left/right for stream / pulse / hot / map; swipe up/down for the filter; tap a title for its card.
+# No LVGL: wikilive.h draws at 480x480 through pixels.h. Data comes from companion/sensecap/wikilive.py.
+substitutions:
+  name: sensecap-wikilive
+  friendly: Wikipedia Live
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+esphome:
+  includes:
+    - wikilive.h  # first: it sets the 480x480 canvas before pixels.h
+    - wikilive_map.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          wikilive::init();
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_wikilive
+      variables:
+        data: string
+      then:
+        - lambda: wikilive::update(data);
+
+interval:
+  - interval: 100ms
+    then:
+      - lambda: wikilive::frame();

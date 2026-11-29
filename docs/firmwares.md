@@ -56,6 +56,7 @@ Everything the flasher offers, from `flasher/catalog.json`. How to use each one 
 | **Straits** | World's shipping choke points live from AIS. Eight straits, real traffic lanes, transits counted. | yes |
 | **Container Port** | Big container port from above. Real ships alongside, cranes working, anchorage waiting. | yes |
 | **Lights** | Casco Bay at night. Every lighthouse and buoy flashing its real characteristic. | yes |
+| **Wikipedia Live** | Every Wikipedia edit as it happens: titles streaming in, live edit rate, pages many people are editing right now, busiest language editions on a day/night map. | yes |
 
 ## Media
 

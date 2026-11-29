@@ -67,6 +67,8 @@
 - Straits and Container Port: aisstream.io; OpenStreetMap and OpenSeaMap contributors (ODbL); Natural Earth.
 - Lights: NOAA ENC Direct, CO-OPS, NWS and ETOPO 2022; OpenStreetMap contributors (ODbL); Open-Meteo.
 
+- Wikipedia Live: Wikimedia EventStreams and the MediaWiki API; titles and summaries are Wikipedia content (CC BY-SA 4.0), Wikimedia Foundation; Natural Earth.
+
 ## Software
 
 ESPHome, LVGL, aioesphomeapi, python-chess. Fonts: Space Grotesk, Inter, Material Design Icons.

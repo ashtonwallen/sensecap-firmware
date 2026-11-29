@@ -4103,5 +4103,74 @@
         ]
       ]
     }
+  ],
+  "wikilive": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Swipe left / right, or tap a name in the top bar",
+          "Changes view: Stream, Pulse, Hot, Map."
+        ],
+        [
+          "Swipe up / down in Stream",
+          "Filter: all wikis, English only, no bots."
+        ],
+        [
+          "Swipe up / down in Hot",
+          "English or all languages."
+        ],
+        [
+          "Tap a title, a page, or a circle",
+          "Opens its card; tap again to close. Cards close after 60 seconds."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Stream",
+          "Article titles as they are edited. The dot is the size of the change; green added, coral removed, gold a new article, violet a revert; bots are dim."
+        ],
+        [
+          "ARTICLE IN JAPANESE",
+          "A title the screen's font can't draw, shown by its language instead."
+        ],
+        [
+          "Pulse",
+          "Edits a minute, people against bots, the last hour and the last day."
+        ],
+        [
+          "Hot",
+          "Pages several different people have edited in the last 30 minutes, often breaking news."
+        ],
+        [
+          "Map",
+          "The busiest language editions, placed roughly where each language is spoken. It is not where editors are."
+        ],
+        [
+          "Editors",
+          "Shown only as registered, anonymous or bot. No names or addresses are shown or kept."
+        ],
+        [
+          "Delay",
+          "Every edit waits 25 seconds and is dropped if it gets reverted, so vandalism rarely appears."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Reads Wikimedia's public live stream."
+        ],
+        [
+          "Download",
+          "About 3.5 GB a day while this firmware is on the screen."
+        ]
+      ]
+    }
   ]
 }
