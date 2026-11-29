@@ -449,7 +449,7 @@ def app():
     BG, PANEL, FG, DIM, ACC, NEW = "#16161a", "#202026", "#e8e6e3", "#9a978f", "#e0a458", "#8fd18f"
     try:  # its own taskbar identity, so it groups with its shortcut and keeps its icon instead of Python's
         import ctypes
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("ashtonwallen.SenseCAPFlasher")
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("ashtonwallen.SenseCAP.Flasher")
     except Exception:
         pass
     root = tk.Tk()
