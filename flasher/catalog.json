@@ -707,6 +707,26 @@
       "host": "sensecap-wikilive",
       "companion": "wikilive",
       "maker": "Claude"
+    },
+    {
+      "id": "fleet",
+      "category": "Live",
+      "name": "Research Fleet",
+      "about": "Research ships, icebreakers and ocean robots where they last reported, with missions and the sea there.",
+      "yaml": "firmware/fleet.yaml",
+      "host": "sensecap-fleet",
+      "companion": "fleet",
+      "maker": "Claude"
+    },
+    {
+      "id": "windfarm",
+      "category": "Live",
+      "name": "Wind Farm",
+      "about": "Offshore wind off southern New England: turbines turning in the real wind and sea, output estimated, vessels on site.",
+      "yaml": "firmware/windfarm.yaml",
+      "host": "sensecap-windfarm",
+      "companion": "windfarm",
+      "maker": "Claude"
     }
   ]
 }

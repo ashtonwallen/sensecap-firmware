@@ -1,0 +1,59 @@
+# Wind Farm: offshore wind off southern New England from a still camera along a row of turbines. They face the
+# real hub-height wind and turn at a speed from it, over the real sea state, with the vessels heard on AIS.
+# Tap or swipe sideways for the next farm; swipe up for the lease plan, again for the 48 h forecast; down = back.
+# No LVGL: windfarm.h draws at full 480x480 through pixels.h. Data comes from companion/sensecap/windfarm.py.
+substitutions:
+  name: sensecap-windfarm
+  friendly: Wind Farm
+
+esphome:
+  includes:
+    - windfarm.h  # first: it sets the 480x480 canvas before pixels.h
+    - windfarm_map.h
+    - seascene.h
+    - seakit.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          windfarm::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_windfarm
+      variables:
+        data: string
+      then:
+        - lambda: windfarm::update(data);
+
+# The companion follows this to know which farm is on screen (it only streams that one's vessels).
+text_sensor:
+  - platform: template
+    id: view_sel
+    name: View
+    update_interval: never
+
+interval:
+  - interval: 100ms
+    then:
+      - lambda: windfarm::frame();
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          if (t.is_valid()) sea::set_epoch((uint32_t) t.timestamp);
+          static int shown = -1, resend = 0;
+          if (windfarm::place != shown || ++resend >= 60) {
+            shown = windfarm::place, resend = 0;
+            id(view_sel).publish_state(std::to_string(shown));
+          }

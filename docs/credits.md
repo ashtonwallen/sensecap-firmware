@@ -69,6 +69,9 @@
 
 - Wikipedia Live: Wikimedia EventStreams and the MediaWiki API; titles and summaries are Wikipedia content (CC BY-SA 4.0), Wikimedia Foundation; Natural Earth.
 
+- Research Fleet: AWI O2A, Flotte Océanographique Française (Ifremer), UTM-CSIC, British Antarctic Survey, NOC, NOAA (OMAO, Ocean Exploration, PMEL), SAMOS (FSU COAPS), WHOI, IMOS/AODN (CC BY 4.0), IOOS Glider DAC, R2R, Schmidt Ocean Institute, aisstream.io, Argo via Ifremer, NSIDC Sea Ice Index, Open-Meteo (CC BY 4.0), Natural Earth.
+- Wind Farm: Open-Meteo (CC BY 4.0); NOAA NDBC; ISO New England ISO Express; aisstream.io; OpenStreetMap contributors (ODbL).
+
 ## Software
 
 ESPHome, LVGL, aioesphomeapi, python-chess. Fonts: Space Grotesk, Inter, Material Design Icons.

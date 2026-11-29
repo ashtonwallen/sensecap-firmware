@@ -1,0 +1,47 @@
+# Research Fleet: where the world's research ships, icebreakers and ocean robots last reported, on dark maps
+# with the sea-ice edge, each faded by the age of its report. Tap a vessel for its card; swipe sideways for the
+# next map; swipe up for the list by distance from Portland, again for the ship of the hour; down = back.
+# No LVGL: fleet.h draws at full 480x480 through pixels.h. Data comes from companion/sensecap/fleet.py.
+substitutions:
+  name: sensecap-fleet
+  friendly: Research Fleet
+
+esphome:
+  includes:
+    - fleet.h  # first: it sets the 480x480 canvas before pixels.h
+    - fleet_map.h
+    - seascene.h
+    - seakit.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          fleet::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_fleet
+      variables:
+        data: string
+      then:
+        - lambda: fleet::update(data);
+
+interval:
+  - interval: 100ms
+    then:
+      - lambda: fleet::frame();
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          if (t.is_valid()) sea::set_epoch((uint32_t) t.timestamp);

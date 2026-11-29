@@ -4192,5 +4192,159 @@
         ]
       ]
     }
+  ],
+  "fleet": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap a vessel",
+          "Its card: who runs it, position, speed, report age, mission, and the sea there. Tap the card to close."
+        ],
+        [
+          "Swipe left / right",
+          "Next map: World, North Atlantic, Gulf of Maine, Arctic, Antarctic, Robots."
+        ],
+        [
+          "Swipe up",
+          "List by miles from Portland. Swipe sideways for the next page; tap a row for that vessel."
+        ],
+        [
+          "Swipe up again",
+          "Ship of the hour: one vessel drawn side-on in its own weather. Swipe sideways for another; tap to return to the hourly pick."
+        ],
+        [
+          "Swipe down",
+          "Back."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Sprites",
+          "Research ships, icebreakers, fisheries ships, saildrones and gliders where they last reported. Older reports are fainter."
+        ],
+        [
+          "Tracks",
+          "The last few days. They build up while the PC side runs, so most start short."
+        ],
+        [
+          "Faint dots",
+          "Argo floats."
+        ],
+        [
+          "Pale area",
+          "Sea ice extent."
+        ],
+        [
+          "Strip",
+          "Turns through nearest to Portland, furthest north, furthest south, in sea ice, newest report. The one named is ringed."
+        ],
+        [
+          "REPORTED N H AGO",
+          "Positions are each vessel's own report; nothing is moved along its course."
+        ],
+        [
+          "MISSION NOT PUBLISHED",
+          "That operator doesn't publish the current cruise."
+        ],
+        [
+          "MODEL",
+          "Waves, wind and temperature at the vessel come from a forecast model, not the ship."
+        ],
+        [
+          "Ship drawings",
+          "Generic by type, not portraits of the real ship."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Reads the public position feeds of about a dozen research fleets."
+        ],
+        [
+          "Note",
+          "Some ships report a day behind, and a few only appear when a shore receiver hears them."
+        ]
+      ]
+    }
+  ],
+  "windfarm": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap, or swipe left / right",
+          "Next farm: Vineyard Wind 1, South Fork Wind, Revolution Wind, Block Island, Hornsea 2."
+        ],
+        [
+          "Swipe up",
+          "Plan of the lease: every turbine, substations, vessels, the cable ashore."
+        ],
+        [
+          "Swipe up again",
+          "48-hour forecast: wind, estimated output, waves."
+        ],
+        [
+          "Swipe down",
+          "Back."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Rotors",
+          "Face the real wind at hub height and turn at a speed worked out from it. Still in light wind; parked in storm wind or icing."
+        ],
+        [
+          "MW EST",
+          "Output estimated from the wind and the number of charted turbines. It is not the farm's metered output."
+        ],
+        [
+          "ALL NEW ENGLAND WIND NOW",
+          "Real, from the grid operator."
+        ],
+        [
+          "Sea",
+          "Real swell from the nearest buoy; MODEL when the buoy is silent."
+        ],
+        [
+          "Fog",
+          "Hides the far turbines at the real visibility."
+        ],
+        [
+          "Night",
+          "Red lights pulse together on the towers."
+        ],
+        [
+          "Vessels",
+          "Real ships inside the lease, drawn by type, nearest two named. Often none."
+        ],
+        [
+          "WORK WINDOW",
+          "When waves are next forecast under 1.5 m, the usual limit for crew transfers."
+        ],
+        [
+          "Dashes on the plan",
+          "The export cable to shore; they run faster with more output."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Wind and sea from Open-Meteo and NOAA buoys, grid figures from ISO New England, ships from aisstream.io with the same key as Harbor."
+        ]
+      ]
+    }
   ]
 }

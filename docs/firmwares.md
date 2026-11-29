@@ -57,6 +57,8 @@ Everything the flasher offers, from `flasher/catalog.json`. How to use each one 
 | **Container Port** | Big container port from above. Real ships alongside, cranes working, anchorage waiting. | yes |
 | **Lights** | Casco Bay at night. Every lighthouse and buoy flashing its real characteristic. | yes |
 | **Wikipedia Live** | Every Wikipedia edit as it happens: titles streaming in, live edit rate, pages many people are editing right now, busiest language editions on a day/night map. | yes |
+| **Research Fleet** | Research ships, icebreakers and ocean robots where they last reported, with missions and the sea there. | yes |
+| **Wind Farm** | Offshore wind off southern New England: turbines turning in the real wind and sea, output estimated, vessels on site. | yes |
 
 ## Media
 
