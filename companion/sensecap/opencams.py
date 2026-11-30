@@ -35,6 +35,7 @@ from . import picrelay
 from .picrelay import Fetcher, Shot, Source
 
 NE511 = "https://newengland511.org"
+NE511_OFFLINE = "7063c3929559b480e4c4874b8064082603994c69"   # sha1 of the PNG 511 serves when a feed is down
 NPS = "https://www.nps.gov"
 HVO = "https://volcanoes.usgs.gov"
 AVO = "https://avo.alaska.edu/ashcam-api/webcamApi/webcams"
@@ -60,7 +61,7 @@ GROUPS = [
     ("MAINE ROADS", 0x8AA65A, [
         ("PORTLAND, I-295", "Portland, Maine", "511", "Maine|I-295 Mile 05 NB (Portland)"),
         ("SOUTH PORTLAND, I-295", "South Portland, Maine", "511", "Maine|I-295 Mile 03 SB (South Portland)"),
-        ("BANGOR, I-95", "Bangor, Maine", "511", "Maine|I-95 Mile 180 NB (Bangor)"),
+        ("FALMOUTH, I-295", "Falmouth, Maine", "511", "Maine|I-295 Mile 10 NB (Falmouth)"),
         ("MONSON, ROUTE 6", "Monson, Maine", "511", "Maine|Rt6 Monson (RWIS)"),
         ("FRYEBURG, ROUTE 302", "Fryeburg, Maine", "511", "Maine|RT 302 Mile 53 EB (Fryeburg)"),
         ("SANDY RIVER, ROUTE 4", "Sandy River Plantation, Maine", "511",
@@ -68,6 +69,15 @@ GROUPS = [
         ("WESLEY, ROUTE 9", "Wesley, Maine", "511", "Maine|Maine DOT - Rt. 9 EB Wesley RWIS"),
         ("CARIBOU, ROUTE 1", "Caribou, Maine", "511", "Maine|RT1 Mile 460 (Caribou)"),
         ("ALLAGASH, ROUTE 161", "Allagash, Maine", "511", "Maine|Rt 161 mile 81 (Allagash)"),
+    ]),
+    ("BANGOR", 0xA07CC0, [
+        ("BANGOR, I-95 MILE 180", "Bangor, Maine", "511", "Maine|I-95 Mile 180 NB (Bangor)"),
+        ("BANGOR, I-95 MILE 182", "Bangor, Maine", "511", "Maine|I-95 Mile 182 NB (Bangor)"),
+        ("BANGOR, I-95 SOUTHBOUND", "Bangor, Maine", "511", "Maine|I-95 Mile 182 SB (Bangor)"),
+        ("BANGOR, CHASE ROAD", "Bangor, Maine", "511", "Maine|Bangor"),
+        ("BANGOR, I-395", "Bangor, Maine", "511", "Maine|I-395 Mile 0 WB (Bangor)"),
+        ("BREWER, I-395", "Brewer, Maine", "511", "Maine|I-395 Mile 6 NB (Brewer)"),
+        ("ORONO, I-95", "Orono, Maine", "511", "Maine|I-95 Mile 191 SB (Orono)"),
     ]),
     ("NEW ENGLAND", 0xC9773E, [
         ("CONWAY, ROUTE 16", "Conway, New Hampshire", "511", "New Hampshire|16 NH 302 Eastman"),
@@ -223,6 +233,8 @@ class OpenCams(Source):
         if img.get("disabled") or img.get("blocked"):
             return None
         im, body, _ = await f.image(NE511 + img["imageUrl"], 50)
+        if _key(body) == NE511_OFFLINE:   # 511's "No live camera feed" card: keep the last real picture
+            return None
         road = cam.get("roadway") or ""
         m = re.search(r"\b(NB|SB|EB|WB)\b", loc)
         dot = {"Maine": "MAINE DOT", "New Hampshire": "NHDOT", "Vermont": "VTRANS"}[state]

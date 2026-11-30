@@ -12,6 +12,12 @@
 // page, a colour stripe per group, the current one outlined; the bottom row is CLOSE (or GROUPS) and PAGE n.
 // Tap a group to open it, a picture to go there; swipe sideways for pages, down to close. Drawn once.
 //
+// Shuffle (optional, #define PIC_SHUFFLE <seconds> before including): a SHUFFLE cell after the groups turns
+// it on or off. While on, a random picture comes up every PIC_SHUFFLE seconds (not stale ones while others
+// are fresh, none twice until all have been shown). The next one is chosen ahead and reported to the PC, so
+// it is usually loaded before the switch. Swipe left for the next one now, right for the previous one;
+// tapping a picture in the picker turns it off. Paused while the card or picker is open. Kept across restarts.
+//
 // The PC (companion/sensecap/picrelay.py) does all the image work: crop, fit, linear-light resize, dither
 // to RGB565. The device only copies rows. Lines arriving through the set_<name> action, tab separated:
 //   clock  unix                                   the PC's clock (used until SNTP has the time)
@@ -36,6 +42,7 @@
 #include "pixels.h"
 
 #include "esphome/core/preferences.h"
+#include "esp_random.h"
 
 #ifndef PIC_CACHE
 #define PIC_CACHE 6
@@ -90,6 +97,18 @@ inline uint32_t epoch = 0, epoch_at = 0, use_tick = 0, last_tick = 0;
 inline char strip_shown[64] = "";
 inline esphome::ESPPreferenceObject pref;
 inline uint32_t pref_key = 0;
+#ifdef PIC_SHUFFLE
+static const bool HAS_SHUFFLE = true;
+static const uint32_t SHUFFLE_MS = PIC_SHUFFLE * 1000u;
+#else
+static const bool HAS_SHUFFLE = false;
+static const uint32_t SHUFFLE_MS = 60000u;
+#endif
+inline bool shuffle = false;
+inline int sh_next = -1, sh_prev = -1;
+inline uint32_t sh_at = 0;
+inline uint8_t sh_seen[MAXSLOT];
+inline esphome::ESPPreferenceObject sh_pref;
 
 // ---- colours ----------------------------------------------------------------------------------------
 inline uint16_t C_BG, C_STRIP, C_RULE, C_TXT, C_DIM, C_FAINT, C_AMBER, C_CARD, C_SEL;
@@ -208,9 +227,14 @@ inline void draw_strip() {
     x -= sw + 14;
     px::text(x, STRIP_Y + 10, "STALE", C_AMBER, 2);
   }
+  if (shuffle) {
+    int sw = px::text_width("SHUFFLE", 2);
+    x -= sw + 14;
+    px::text(x, STRIP_Y + 10, "SHUFFLE", C_FAINT, 2);
+  }
   const char *name = (slots && cur < count && slots[cur].known) ? slots[cur].name : title;
   text_fit(12, STRIP_Y + 10, name, C_TXT, 2, x - 12 - 18);
-  snprintf(strip_shown, sizeof strip_shown, "%d|%s|%d", cur, right, st);
+  snprintf(strip_shown, sizeof strip_shown, "%d|%s|%d%d", cur, right, st, shuffle);
 }
 
 inline void draw_placeholder() {
@@ -314,7 +338,7 @@ inline int group_items(int g, int *out) {
 }
 inline int picker_len() {
   static int items[MAXSLOT];
-  return pk_level == 0 ? ngroups : group_items(pk_group, items);
+  return pk_level == 0 ? ngroups + HAS_SHUFFLE : group_items(pk_group, items);
 }
 inline int picker_pages() { return std::max(1, (picker_len() + 13) / 14); }
 
@@ -331,7 +355,7 @@ inline void draw_picker() {
   static int items[MAXSLOT];
   uint16_t txt = px::rgb(230, 230, 224), dim = px::rgb(150, 156, 168), faint = px::rgb(110, 116, 128);
   px::rect(0, 0, 480, 480, px::rgb(16, 18, 22));
-  int n = pk_level == 0 ? ngroups : group_items(pk_group, items), pages = std::max(1, (n + 13) / 14);
+  int n = pk_level == 0 ? ngroups + HAS_SHUFFLE : group_items(pk_group, items), pages = std::max(1, (n + 13) / 14);
   for (int r = 0; r < 8; r++)
     for (int c = 0; c < 2; c++) {
       int x = c * 240 + 3, y = r * 60 + 3, k = pk_page * 14 + r * 2 + c;
@@ -345,7 +369,15 @@ inline void draw_picker() {
         continue;
       }
       if (k >= n) continue;
-      if (pk_level == 0) {
+      if (pk_level == 0 && k == ngroups) {  // the SHUFFLE cell
+        cell_frame(x, y, shuffle);
+        px::rect(x + 6, y + 6, 6, 42, shuffle ? txt : faint);
+        text_fit(x + 20, y + 10, "SHUFFLE", txt, 2, 204);
+        char b[24];
+        if (shuffle) snprintf(b, sizeof b, "ON, EVERY %d S", (int) (SHUFFLE_MS / 1000));
+        else snprintf(b, sizeof b, "OFF");
+        text_fit(x + 20, y + 32, b, dim, 2, 204);
+      } else if (pk_level == 0) {
         const Group &g = groups[k];
         cell_frame(x, y, k == group_of(cur));
         px::rect(x + 6, y + 6, 6, 42, g.colour);
@@ -398,6 +430,67 @@ inline void picker_open(int level) {
   view = 3, dirty = true;
 }
 
+// ---- shuffle -----------------------------------------------------------------------------------------
+inline void shuffle_save() {
+  if (!pref_key || !HAS_SHUFFLE) return;
+  uint8_t v = shuffle;
+  sh_pref.save(&v);
+}
+// A random known picture other than the one on screen and not shown yet this round; fresh ones before
+// stale ones. Starts a new round when every one has been shown. -1 when there is nothing else to show.
+inline int shuffle_pick() {
+  if (!slots || count < 2) return -1;
+  static int cand[MAXSLOT];
+  for (int round = 0; round < 2; round++) {
+    for (int fresh = 1; fresh >= 0; fresh--) {
+      int n = 0;
+      for (int i = 0; i < count && i < MAXSLOT; i++)
+        if (slots[i].known && i != cur && !sh_seen[i] && (!fresh || !stale(slots[i]))) cand[n++] = i;
+      if (n) return cand[px::rnd() % (uint32_t) n];
+    }
+    memset(sh_seen, 0, sizeof sh_seen);
+    if (cur >= 0 && cur < MAXSLOT) sh_seen[cur] = 1;
+  }
+  return -1;
+}
+inline void shuffle_go(int slot) {
+  if (slot < 0) return;
+  sh_prev = cur;
+  view = 0;
+  go(slot);
+  if (cur < MAXSLOT) sh_seen[cur] = 1;
+  sh_next = shuffle_pick();
+  sh_at = esphome::millis();
+}
+inline void shuffle_set(bool on) {
+  shuffle = on;
+  memset(sh_seen, 0, sizeof sh_seen);
+  sh_prev = -1;
+  if (on) {
+    if (cur < MAXSLOT) sh_seen[cur] = 1;
+    sh_next = shuffle_pick();
+    sh_at = esphome::millis();
+  } else {
+    sh_next = -1;
+  }
+  shuffle_save();
+  dirty = true;
+}
+// Called every frame: switch when the time is up and the next picture has arrived (or after a further
+// half period without it, so a camera that never loads doesn't stop the shuffle).
+inline void shuffle_tick() {
+  if (!shuffle || view != 0) {
+    if (shuffle && view != 0) sh_at = esphome::millis();  // paused while the card or picker is open
+    return;
+  }
+  if (sh_next < 0 || sh_next >= count || !slots || !slots[sh_next].known) {
+    sh_next = shuffle_pick();
+    if (sh_next < 0) return;
+  }
+  uint32_t t = esphome::millis() - sh_at;
+  if (t >= SHUFFLE_MS && (entry_for(sh_next) >= 0 || t >= SHUFFLE_MS + SHUFFLE_MS / 2)) shuffle_go(sh_next);
+}
+
 inline void picker_tap(int x, int y) {
   static int items[MAXSLOT];
   int r = y / 60, c = std::min(1, x / 240), pages = picker_pages();
@@ -409,6 +502,12 @@ inline void picker_tap(int x, int y) {
     return;
   }
   int k = pk_page * 14 + r * 2 + c;
+  if (pk_level == 0 && HAS_SHUFFLE && k == ngroups) {
+    shuffle_set(!shuffle);
+    view = 0;
+    if (shuffle && sh_next >= 0 && entry_for(sh_next) >= 0) shuffle_go(sh_next);  // start on a new one
+    return;
+  }
   if (pk_level == 0) {
     if (k < ngroups && group_items(k, items) > 0) {
       pk_level = 1, pk_group = k, pk_page = 0;
@@ -418,6 +517,7 @@ inline void picker_tap(int x, int y) {
     }
   } else if (k < group_items(pk_group, items)) {
     view = 0;
+    if (shuffle) shuffle_set(false);
     if (items[k] != cur) go(items[k]);
     dirty = true;
   }
@@ -603,6 +703,7 @@ inline void update(const std::string &data) {
 inline std::string report() {
   char b[200];
   int n = snprintf(b, sizeof b, "%d c%d", cur, NCACHE);
+  if (shuffle && sh_next >= 0) n += snprintf(b + n, sizeof b - n, " n%d", sh_next);
   for (int i = 0; i < NCACHE && n < (int) sizeof b - 16; i++)
     if (cache[i].slot >= 0 && cache[i].done) n += snprintf(b + n, sizeof b - n, " %d:%08x", cache[i].slot, (unsigned) cache[i].id);
   return std::string(b);
@@ -617,6 +718,12 @@ inline void init(const char *name, uint32_t key) {
     pref = esphome::global_preferences->make_preference<uint8_t>(key, true);
     uint8_t v = 0;
     if (pref.load(&v)) cur = v;
+    if (HAS_SHUFFLE) {
+      sh_pref = esphome::global_preferences->make_preference<uint8_t>(key + 1, true);
+      uint8_t s = 0;
+      if (sh_pref.load(&s)) shuffle = s;
+      px::rng_state = esp_random() | 1;
+    }
   }
   dirty = true;
 }
@@ -639,10 +746,12 @@ inline void frame() {
       break;
     case px::SWIPE_LEFT:
       if (view == 3) pk_page = (pk_page + 1) % picker_pages(), dirty = true;
+      else if (view != 2 && shuffle) shuffle_go(sh_next >= 0 ? sh_next : shuffle_pick());
       else if (view != 2) { view = 0; go(step_from(cur, 1)); }
       break;
     case px::SWIPE_RIGHT:
       if (view == 3) pk_page = (pk_page + picker_pages() - 1) % picker_pages(), dirty = true;
+      else if (view != 2 && shuffle && sh_prev >= 0) shuffle_go(sh_prev);
       else if (view != 2) { view = 0; go(step_from(cur, -1)); }
       break;
     case px::SWIPE_UP:
@@ -658,6 +767,7 @@ inline void frame() {
     default:
       break;
   }
+  shuffle_tick();
   if (dirty) {
     dirty = strip_dirty = false;
     compose();
@@ -672,7 +782,7 @@ inline void frame() {
   char right[40], key[64];
   bool st;
   strip_text(right, sizeof right, st);
-  snprintf(key, sizeof key, "%d|%s|%d", cur, right, st);
+  snprintf(key, sizeof key, "%d|%s|%d%d", cur, right, st, shuffle);
   if (strcmp(key, strip_shown) == 0) return;
   if (view != 0) { dirty = true; return; }  // card or list shows ages too: redraw all of it
   draw_strip();

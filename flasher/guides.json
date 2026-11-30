@@ -4483,6 +4483,14 @@
           "The groups; tap one to see its cameras."
         ],
         [
+          "SHUFFLE",
+          "Last cell on the groups page: a random camera every minute, each one once before any repeats. Tap it again to stop; picking a camera also stops it."
+        ],
+        [
+          "Swipe while shuffling",
+          "Left for another random camera now, right for the one before."
+        ],
+        [
           "Swipe up",
           "The cameras in this group; tap one to go there."
         ],
@@ -4497,11 +4505,11 @@
       "items": [
         [
           "Cameras",
-          "About 80: Maine and New England roads, national parks, volcanoes, Alaska, Canada, Finland, New Zealand and Antarctica."
+          "About 90: Maine roads, Bangor, the Maine coast, New England, national parks, volcanoes, Alaska, Canada, Finland, New Zealand and Antarctica."
         ],
         [
           "Strip",
-          "The camera's name and how old the image is."
+          "The camera's name, SHUFFLE when that is on, and how old the image is."
         ],
         [
           "Picker",

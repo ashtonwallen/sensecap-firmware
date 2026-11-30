@@ -394,6 +394,7 @@ class Relay:
         self.next_fetch = [0.0] * self.n
         self.fails = [0] * self.n
         self.cur = 0
+        self.next: int | None = None   # shuffle: where the screen goes next
         self.have: dict[int, int] = {}
         self.cap = 6
         self.report_at = 0.0
@@ -496,8 +497,11 @@ class Relay:
                     self.next_fetch[j] = min(self.next_fetch[j], time.time() + 2 + k)
             log.info("on screen: %s", self.src.slots[cur])
         self.have = {}
+        nxt = None
         for p in parts[1:]:
-            if p.startswith("c") and p[1:].isdigit():
+            if p.startswith("n") and p[1:].isdigit():
+                nxt = int(p[1:]) if int(p[1:]) < self.n else None
+            elif p.startswith("c") and p[1:].isdigit():
                 self.cap = int(p[1:])
             elif ":" in p:
                 a, b = p.split(":", 1)
@@ -505,18 +509,24 @@ class Relay:
                     self.have[int(a)] = int(b, 16)
                 except ValueError:
                     pass
+        if nxt is not None and nxt != self.next:   # shuffle: the picture the screen goes to next
+            self.next_fetch[nxt] = min(self.next_fetch[nxt], time.time() + 1)
+            log.info("next on screen: %s", self.src.slots[nxt])
+        self.next = nxt
         self.report_at = time.time()
 
     def wanted(self) -> list[int]:
-        """Slots worth holding on the device, most wanted first: on screen, then its neighbours."""
+        """Slots worth holding on the device, most wanted first: on screen, then the one shuffle goes to
+        next (when on), then its neighbours."""
         order = self.src.order(self.cur)
-        if order:
-            return order[: max(1, self.cap - 1)]
-        order = [self.cur]
-        for d in range(1, self.n):
-            for j in ((self.cur + d) % self.n, (self.cur - d) % self.n):
-                if j not in order:
-                    order.append(j)
+        if not order:
+            order = [self.cur]
+            for d in range(1, self.n):
+                for j in ((self.cur + d) % self.n, (self.cur - d) % self.n):
+                    if j not in order:
+                        order.append(j)
+        if self.next is not None and self.next != self.cur:
+            order = [self.cur, self.next] + [j for j in order if j not in (self.cur, self.next)]
         return order[: max(1, self.cap - 1)]
 
     def missing(self) -> int | None:

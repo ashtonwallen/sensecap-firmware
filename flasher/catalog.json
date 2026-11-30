@@ -757,7 +757,7 @@
       "id": "opencams",
       "category": "Media",
       "name": "Open Cameras",
-      "about": "80 public still webcams in 11 groups: Maine roads and coast, national parks, volcanoes, Alaska, Canada, Finland, New Zealand and Antarctica, each with its real age. Hold for the picker.",
+      "about": "87 public still webcams in 12 groups: Maine roads, Bangor and the coast, national parks, volcanoes, Alaska, Canada, Finland, New Zealand and Antarctica, each with its real age. Hold for the picker, which also has SHUFFLE.",
       "yaml": "firmware/opencams.yaml",
       "host": "sensecap-opencams",
       "companion": "opencams",
