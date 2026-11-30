@@ -810,12 +810,12 @@
       "id": "livecam",
       "category": "Media",
       "name": "Live Cams",
-      "about": "Live video from public cameras, starting with the Monterey Bay Aquarium's jelly cam, at full screen size and 15 frames a second, a few seconds behind live.",
+      "about": "Live video at full screen size and about 15 frames a second from 44 public cameras, in seven groups: Sea (the Monterey Bay Aquarium's jellies, kelp forest, sharks and otters, a reef and a Japanese shark tank), Birds (Cornell Lab feeders and nests), Wild (Namibian waterholes, elephants, wolves, manatees), Volcanoes (Kilauea, Iceland, Etna, Fuego), Space (the ISS and launch sites), Maine (Portland Head Light, Bar Harbor, Katahdin and more) and Places (Shibuya, Niagara Falls, icebergs, trains). Tap for the next camera in the group, swipe for the next group, hold for the picker. The picture runs a few seconds behind live.",
       "yaml": "firmware/livecam.yaml",
       "host": "sensecap-livecam",
       "companion": "livecam",
       "maker": "Claude",
-      "updated": "2026-11-30 14:25"
+      "updated": "2026-11-30 15:20"
     },
     {
       "id": "trailcam",

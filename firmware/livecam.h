@@ -1,16 +1,24 @@
-// Live Cams: live video from public cameras, as a stream of JPEG frames from the PC.
+// Live Cams: live video from public cameras (aquariums, bird feeders, waterholes, volcanoes, space, Maine), as
+// JPEG frames from the PC at 15 a second.
 // The PC (companion/sensecap/livecam.py) pulls the camera's live stream, crops it square and sends JPEG frames on a
 // steady clock. This side decodes them with Espressif's esp_new_jpeg (SIMD on the S3, about 35 ms for 480 x 480).
 // Two tasks overlap the work: one on core 0 decodes a frame into one of two screen buffers while one on core 1
 // pushes the other to the panel (about 33 ms), so a frame takes about as long as the slower of the two.
 // A full-size frame is decoded as RGB565 straight into a screen buffer; a smaller one is decoded as RGB888 and
 // scaled up (2x, 3x) with ordered dithering.
+// Touch: tap = next camera in the group; swipe left/right = next/previous group; hold = the picker (groups on the
+// left, their cameras on the right; tap a camera to show it, anywhere else to close). The camera is remembered across
+// restarts and reported to the PC, which switches streams. Pictures still in flight from the old camera are dropped.
 // Messages to the set_livecam action:
-//   "f<TAB>seq<TAB>offset<TAB>total\n<payload>"   a piece of frame `seq`, bytes packed 3 to 4 characters (+48)
-//   "c<TAB>text"                                  caption line along the bottom ("" for none)
-//   "o<TAB>dither"                                "1": decode full-size frames as RGB888 and dither them too
-// View text sensor: "s<seq on screen> n<frames shown> d<decode ms> p<push ms> b<bad frames> i<ms idle before the
-// last frame arrived> c<ms between the last two frames>".
+//   "f<TAB>seq<TAB>offset<TAB>total<TAB>cam\n<payload>"   a piece of frame `seq` of camera `cam`, bytes
+//                                                    packed 3 to 4 characters (+48)
+//   "l<TAB>group|name<TAB>group|name..."             the camera list, in order
+//   "c<TAB>text"                                     caption line along the bottom ("" for none)
+//   "s<TAB>text"                                     status under the camera's name while it loads ("OFFLINE")
+//   "w<TAB>cam"                                      choose a camera, as a tap would
+//   "o<TAB>dither"                                   "1": decode full-size frames as RGB888 and dither them too
+// View text sensor: "v<camera> s<seq on screen> n<frames shown> d<decode ms> p<push ms> b<bad frames> i<ms idle
+// before the last frame arrived> c<ms between the last two frames>".
 #pragma once
 
 #define PX_W 480
@@ -33,6 +41,7 @@ inline int fill = 0;
 inline uint32_t rx_seq = 0, rx_total = 0, rx_got = 0;
 inline uint8_t *job_data = nullptr;
 inline uint32_t job_seq = 0, job_len = 0;
+inline int job_cam = 0;
 // decoding (core 0) into fb[back], then queued for pushing (core 1); slot_free counts buffers not waiting or pushing
 inline uint16_t *fb[2] = {nullptr, nullptr};
 inline int fb_w[2] = {0, 0}, fb_h[2] = {0, 0};
@@ -40,6 +49,7 @@ inline int back = 0;
 struct Ready {
   uint16_t *buf;
   uint32_t seq;
+  int cam;  // -1: the picker or loading screen in `ui`
 };
 inline QueueHandle_t ready_q = nullptr;
 inline uint8_t *rgb = nullptr;  // RGB888 decode buffer for frames that are scaled or dithered (16-byte aligned)
@@ -49,6 +59,22 @@ inline volatile uint32_t shown_seq = 0, shown = 0, bad = 0, decode_ms = 0, push_
 inline volatile uint32_t done_us = 0, idle_ms = 0, cycle_ms = 0;
 inline volatile bool dither_full = false;
 inline char caption[40] = "";
+
+// cameras and menus (main loop)
+static const int MAX_CAMS = 64, PK_ROWS = 8, PK_Y = 44, PK_H = 54, PK_GX = 8, PK_GW = 168, PK_CX = 184, PK_CW = 288;
+inline std::string cam_group[MAX_CAMS], cam_name[MAX_CAMS];
+inline int ncams = 0;
+inline volatile int want = 0;        // the camera chosen on screen
+inline volatile int shown_cam = -1;  // the camera of the frame on screen
+inline volatile bool picking = false, tuning = true;
+inline bool ui_dirty = true;
+inline int pick_group = 0;
+inline std::string status = "WAITING FOR PC";
+inline uint16_t *ui = nullptr;  // picker / loading screen, pushed through the same queue as frames
+inline volatile bool ui_busy = false;
+inline SemaphoreHandle_t px_lock = nullptr;  // px::text draws into px::buf: one drawer at a time
+inline esphome::ESPPreferenceObject cam_pref;
+inline uint16_t C_TXT, C_DIM, C_PANEL, C_BAR, C_RULE, C_STEP;
 
 static const uint8_t BAYER[4][4] = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
 
@@ -112,8 +138,12 @@ inline void draw_caption(uint16_t *b) {
       uint16_t v = b[j * px::W + i];
       b[j * px::W + i] = px::quarter((uint16_t) ((v >> 8) | (v << 8)));
     }
-  px::buf = b;  // px::text draws into px::buf; only the decoder task uses it once the tasks run
+  xSemaphoreTake(px_lock, portMAX_DELAY);
+  uint16_t *save = px::buf;
+  px::buf = b;
   px::text(10, y0 + 7, text, px::hex(0xE8EEF4), 2);
+  px::buf = save;
+  xSemaphoreGive(px_lock);
   swap_rows(b, y0, px::H);
 }
 
@@ -155,6 +185,7 @@ inline void decoder_task(void *) {
     xSemaphoreTake(job_sem, portMAX_DELAY);
     const uint8_t *data = job_data;
     uint32_t len = job_len, seq = job_seq;
+    int cam = job_cam;
     xSemaphoreTake(slot_free, portMAX_DELAY);  // fb[back] is no longer being pushed
     uint32_t t0 = esphome::micros();
     bool ok = render(data, len);
@@ -165,7 +196,7 @@ inline void decoder_task(void *) {
       xSemaphoreGive(slot_free);
       continue;
     }
-    Ready r{fb[back], seq};
+    Ready r{fb[back], seq, cam};
     back ^= 1;
     xQueueSend(ready_q, &r, portMAX_DELAY);
   }
@@ -181,8 +212,17 @@ inline void pusher_task(void *) {
   for (;;) {
     Ready r;
     xQueueReceive(ready_q, &r, portMAX_DELAY);
+    if (r.cam < 0) {
+      push(r.buf);
+      ui_busy = false;
+      continue;
+    }
+    if (picking || r.cam != want) {  // the picker is up, or a picture from the camera before
+      xSemaphoreGive(slot_free);
+      continue;
+    }
     push(r.buf);
-    shown_seq = r.seq, shown++;
+    shown_seq = r.seq, shown++, shown_cam = r.cam, tuning = false;
     uint32_t now = esphome::micros();
     cycle_ms = (now - done_us + 500) / 1000, done_us = now;
     xSemaphoreGive(slot_free);
@@ -190,8 +230,11 @@ inline void pusher_task(void *) {
 }
 
 inline void chunk(const std::string &head, const char *payload, size_t plen) {
-  std::string f[4];
-  if (px::split(head, f, 4) < 4 || !rx[0]) return;
+  std::string f[5];
+  int nf = px::split(head, f, 5);
+  if (nf < 4 || !rx[0]) return;
+  int cam = nf >= 5 ? atoi(f[4].c_str()) : (int) want;
+  if (cam != want) return;  // still in flight from the camera before
   uint32_t seq = strtoul(f[1].c_str(), nullptr, 10), off = strtoul(f[2].c_str(), nullptr, 10);
   uint32_t total = strtoul(f[3].c_str(), nullptr, 10);
   if (total == 0 || total > MAX_FRAME) return;
@@ -208,10 +251,165 @@ inline void chunk(const std::string &head, const char *payload, size_t plen) {
   }
   if (rx_got < rx_total) return;
   xSemaphoreTake(decoder_free, portMAX_DELAY);  // at most one frame decoding; the PC keeps the rest in flight
-  job_data = dst, job_len = rx_total, job_seq = rx_seq;
+  job_data = dst, job_len = rx_total, job_seq = rx_seq, job_cam = cam;
   fill ^= 1;
   rx_got = 0, rx_total = 0;
   xSemaphoreGive(job_sem);
+}
+
+// ---- cameras, loading screen and picker (main loop) ------------------------------------------------
+inline std::string fit(const std::string &s, int sc, int width) {
+  std::string t = s;
+  while (!t.empty() && px::text_width(t.c_str(), sc) > width) t.pop_back();
+  return t;
+}
+inline void txt(int x, int y, const std::string &s, uint16_t c, int sc) { px::text(x, y, s.c_str(), c, sc); }
+
+inline std::vector<std::string> groups() {
+  std::vector<std::string> g;
+  for (int i = 0; i < ncams; i++)
+    if (g.empty() || g.back() != cam_group[i]) g.push_back(cam_group[i]);
+  return g;
+}
+inline std::vector<int> cams_in(const std::string &g) {
+  std::vector<int> v;
+  for (int i = 0; i < ncams; i++)
+    if (cam_group[i] == g) v.push_back(i);
+  return v;
+}
+inline int group_of(int cam) {
+  auto g = groups();
+  for (int i = 0; i < (int) g.size(); i++)
+    if (cam >= 0 && cam < ncams && g[i] == cam_group[cam]) return i;
+  return 0;
+}
+
+// Draws into `ui` and queues it for the panel after any frames already waiting.
+template<typename F> inline void show_ui(F draw) {
+  while (ui_busy) vTaskDelay(1);
+  xSemaphoreTake(px_lock, portMAX_DELAY);
+  uint16_t *save = px::buf;
+  px::buf = ui;
+  draw();
+  px::buf = save;
+  xSemaphoreGive(px_lock);
+  swap_rows(ui, 0, px::H);
+  ui_busy = true;
+  Ready r{ui, 0, -1};
+  xQueueSend(ready_q, &r, portMAX_DELAY);
+}
+
+inline void draw_loading() {
+  show_ui([] {
+    px::rect(0, 0, px::W, px::H, 0);
+    bool known = want < ncams;
+    if (known) {
+      std::string g = cam_group[want], n = fit(cam_name[want], 3, px::W - 24);
+      txt(px::W / 2 - px::text_width(g.c_str(), 2) / 2, 186, g, C_DIM, 2);
+      txt(px::W / 2 - px::text_width(n.c_str(), 3) / 2, 214, n, C_TXT, 3);
+    }
+    std::string st = status.empty() ? std::string("LOADING") : status;
+    txt(px::W / 2 - px::text_width(st.c_str(), 2) / 2, known ? 262 : 233, st, st == "OFFLINE" ? C_STEP : C_DIM, 2);
+  });
+}
+
+inline void draw_picker() {
+  show_ui([] {
+    px::rect(0, 0, px::W, px::H, C_PANEL);
+    txt(PK_GX + 4, 14, "LIVE CAMS", C_DIM, 2);
+    auto g = groups();
+    for (int i = 0; i < (int) g.size() && i < PK_ROWS; i++) {
+      int y = PK_Y + i * PK_H;
+      bool on = i == pick_group;
+      px::rect(PK_GX, y, PK_GW, PK_H - 6, on ? C_RULE : C_BAR);
+      if (on) px::rect(PK_GX, y, 4, PK_H - 6, C_STEP);
+      txt(PK_GX + 14, y + (PK_H - 6) / 2 - 7, fit(g[i], 2, PK_GW - 20), on ? C_TXT : C_DIM, 2);
+    }
+    if (pick_group < (int) g.size()) {
+      auto c = cams_in(g[pick_group]);
+      for (int i = 0; i < (int) c.size() && i < PK_ROWS; i++) {
+        int y = PK_Y + i * PK_H;
+        bool on = c[i] == want;
+        px::rect(PK_CX, y, PK_CW, PK_H - 6, on ? C_RULE : C_BAR);
+        if (on) px::rect(PK_CX, y, 4, PK_H - 6, C_STEP);
+        txt(PK_CX + 14, y + (PK_H - 6) / 2 - 7, fit(cam_name[c[i]], 2, PK_CW - 20), on ? C_TXT : C_DIM, 2);
+      }
+    }
+  });
+}
+
+inline void set_cam(int c) {
+  if (c < 0 || c >= ncams) return;
+  if (c != want) {
+    want = c;
+    uint8_t b = (uint8_t) c;
+    cam_pref.save(&b);
+    status = "";
+    tuning = true;
+  }
+  ui_dirty = true;
+}
+
+inline void set_list(const std::string &body) {
+  int n = 0;
+  size_t s = 0;
+  while (n < MAX_CAMS && s <= body.size()) {
+    size_t t = body.find('\t', s);
+    std::string item = body.substr(s, t == std::string::npos ? std::string::npos : t - s);
+    size_t bar = item.find('|');
+    if (bar != std::string::npos) cam_group[n] = item.substr(0, bar), cam_name[n] = item.substr(bar + 1), n++;
+    if (t == std::string::npos) break;
+    s = t + 1;
+  }
+  ncams = n;
+  if (want >= ncams) want = 0;
+  if (status == "WAITING FOR PC") status = "";
+  ui_dirty = true;
+}
+
+inline void handle_touch() {
+  px::Event e = px::poll();
+  if (e == px::NONE || ncams == 0) return;
+  auto g = groups();
+  if (picking) {
+    if (e == px::TAP) {
+      int r = (px::event_y - PK_Y) / PK_H;
+      bool row = px::event_y >= PK_Y && r < PK_ROWS;
+      if (row && px::event_x >= PK_GX && px::event_x < PK_GX + PK_GW && r < (int) g.size()) {
+        pick_group = r, ui_dirty = true;
+        return;
+      }
+      auto c = cams_in(g[std::min(pick_group, (int) g.size() - 1)]);
+      if (row && px::event_x >= PK_CX && r < (int) c.size()) set_cam(c[r]);
+      picking = false, ui_dirty = true;
+    } else if (e != px::HOLD) {
+      picking = false, ui_dirty = true;
+    }
+    return;
+  }
+  int gi = group_of(want);
+  if (e == px::HOLD) {
+    picking = true, pick_group = gi, ui_dirty = true;
+  } else if (e == px::TAP) {
+    auto c = cams_in(g[gi]);
+    for (int i = 0; i < (int) c.size(); i++)
+      if (c[i] == want) {
+        set_cam(c[(i + 1) % c.size()]);
+        break;
+      }
+  } else if (e == px::SWIPE_LEFT || e == px::SWIPE_RIGHT) {
+    int ng = (gi + (e == px::SWIPE_LEFT ? 1 : (int) g.size() - 1)) % (int) g.size();
+    set_cam(cams_in(g[ng])[0]);
+  }
+}
+
+// Every 20 ms from the main loop: touch, and the picker or loading screen when it changed.
+inline void frame() {
+  handle_touch();
+  if (!ui_dirty) return;
+  ui_dirty = false;
+  if (picking) draw_picker();
+  else if (tuning) draw_loading();
 }
 
 inline void update(const std::string &data) {
@@ -226,12 +424,20 @@ inline void update(const std::string &data) {
     caption[n] = 0;
   } else if (data.size() >= 3 && data[0] == 'o' && data[1] == '\t') {
     dither_full = data[2] == '1';
+  } else if (data.size() >= 3 && data[0] == 'w' && data[1] == '\t') {
+    set_cam(atoi(data.c_str() + 2));
+  } else if (data.size() >= 2 && data[0] == 'l' && data[1] == '\t') {
+    set_list(data.substr(2));
+  } else if (data.size() >= 2 && data[0] == 's' && data[1] == '\t') {
+    std::string st = data.substr(2, 38);
+    if (st != status) status = st, ui_dirty = true;
+    if (!st.empty() && !tuning) tuning = true, ui_dirty = true;
   }
 }
 
 inline std::string report() {
   char b[96];
-  snprintf(b, sizeof b, "s%u n%u d%u p%u b%u i%u c%u", (unsigned) shown_seq, (unsigned) shown,
+  snprintf(b, sizeof b, "v%d s%u n%u d%u p%u b%u i%u c%u", (int) want, (unsigned) shown_seq, (unsigned) shown,
            (unsigned) decode_ms, (unsigned) push_ms, (unsigned) bad, (unsigned) idle_ms, (unsigned) cycle_ms);
   return b;
 }
@@ -242,13 +448,16 @@ inline void init() {
   heap_caps_free(px::buf), heap_caps_free(px::prev), px::prev = nullptr;
   for (auto &b : fb) b = (uint16_t *) heap_caps_aligned_alloc(16, px::W * px::H * 2, MALLOC_CAP_SPIRAM);
   rgb = (uint8_t *) heap_caps_aligned_alloc(16, px::W * px::H * 3, MALLOC_CAP_SPIRAM);
+  ui = (uint16_t *) heap_caps_malloc(px::W * px::H * 2, MALLOC_CAP_SPIRAM);
   px::buf = fb[0];
   memset(fb[0], 0, px::W * px::H * 2);
   memset(fb[1], 0, px::W * px::H * 2);
-  px::text(px::W / 2 - px::text_width("WAITING FOR PC", 2) / 2, px::H / 2 - 7, "WAITING FOR PC", px::hex(0x8A9BB0), 2);
-  swap_rows(fb[0], 0, px::H);
-  push(fb[0]);
-  back = 1;
+  C_TXT = px::hex(0xEEF2F6), C_DIM = px::hex(0x8A9BB0), C_PANEL = px::hex(0x0D1925), C_RULE = px::hex(0x233649);
+  C_BAR = px::hex(0x1B2D40), C_STEP = px::hex(0xFFB547);
+  cam_pref = esphome::global_preferences->make_preference<uint8_t>(0x4C495643u, true);
+  uint8_t b;
+  if (cam_pref.load(&b) && b < MAX_CAMS) want = b;
+  px_lock = xSemaphoreCreateMutex();
   job_sem = xSemaphoreCreateBinary();
   ready_q = xQueueCreate(2, sizeof(Ready));
   decoder_free = xSemaphoreCreateBinary();

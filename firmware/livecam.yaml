@@ -1,6 +1,7 @@
-# Live Cams: live video from public cameras (Monterey Bay Aquarium first), a few frames a second.
-# No LVGL: livecam.h decodes each JPEG frame with the ESP32-S3's ROM decoder and pushes it to the panel.
-# Frames come from companion/sensecap/livecam.py, one at a time; the View text sensor says which is on screen.
+# Live Cams: live video from public cameras at 15 frames a second, in groups (Sea, Birds, Wild, Volcanoes, Space,
+# Maine, Places). Tap for the next camera in the group, swipe for the next group, hold for the picker.
+# No LVGL: livecam.h decodes each JPEG frame with Espressif's esp_new_jpeg and pushes it to the panel. Frames come
+# from companion/sensecap/livecam.py; the View text sensor says which camera is chosen and which frame is on screen.
 substitutions:
   name: sensecap-livecam
   friendly: Live Cams
@@ -64,6 +65,7 @@ interval:
   - interval: 20ms
     then:
       - lambda: |-
+          live::frame();
           static std::string sent;
           static uint32_t at = 0;
           std::string r = live::report();
