@@ -55,6 +55,7 @@ CACHE = LOGS / "pictures"
 UA = "SenseCAP-picture-relay/1.0 (+https://github.com/ashtonwallen/sensecap-firmware)"
 
 # Card layout, mirrored from picture.h: title 3x (28 px rows, 24 chars), the rest 2x (20 px rows, 37 chars).
+FETCH_AT_ONCE = 6   # due pictures fetched together; after a restart a big source fills in quickly
 TITLE_COLS, COLS, CARD_MAX_H, MAX_LINES = 24, 37, 310, 18
 
 
@@ -119,6 +120,7 @@ class Source:
 class Fetcher:
     def __init__(self, http: httpx.AsyncClient, name: str):
         self.http = http
+        self.locks: dict[str, asyncio.Lock] = {}   # one request per URL at a time (shared lists, cache files)
         self.dir = CACHE / name
         self.dir.mkdir(parents=True, exist_ok=True)
 
@@ -127,6 +129,12 @@ class Fetcher:
         return self.dir / f"{h}.bin", self.dir / f"{h}.json"
 
     async def get(self, url: str, max_age: float = 0, **params) -> tuple[bytes, dict]:
+        full = str(httpx.URL(url, params=params)) if params else url
+        lock = self.locks.setdefault(full, asyncio.Lock())
+        async with lock:
+            return await self._get(url, max_age, **params)
+
+    async def _get(self, url: str, max_age: float = 0, **params) -> tuple[bytes, dict]:
         """Body and info {fetched, last_modified (unix or 0), etag}. Uses the cached copy when younger
         than max_age, sends a conditional request otherwise, and falls back to the cache on errors."""
         full = str(httpx.URL(url, params=params)) if params else url
@@ -628,9 +636,12 @@ async def run(source: Source, args):
             except Exception as exc:
                 log.warning("tick: %s", exc)
             due = [i for i in range(relay.n) if relay.next_fetch[i] <= now]
-            if due:   # one fetch per pass, the picture on screen first, then the ones the screen holds
-                first = next((j for j in relay.wanted() if j in due), due[0])
-                await relay.refresh(fetcher, first)
+            if due:   # the picture on screen first, then the ones the screen holds, then the rest
+                wanted = [j for j in relay.wanted() if j in due]
+                batch = (wanted + [j for j in due if j not in wanted])[:FETCH_AT_ONCE]
+                if relay.cur in due:   # the picture on screen alone, so a slow camera can't hold it up
+                    batch = [relay.cur]
+                await asyncio.gather(*(relay.refresh(fetcher, j) for j in batch))
             if screen and screen.service:
                 # Only the caption blocks that changed (the header first); all of them every 30 minutes
                 # and after a reconnect.

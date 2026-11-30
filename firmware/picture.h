@@ -387,7 +387,8 @@ inline void draw_picker() {
         text_fit(x + 20, y + 10, g.name, txt, 2, 204);
         int shown = group_items(k, items);
         char b[24];
-        snprintf(b, sizeof b, shown == 1 ? "%d CAMERA" : "%d CAMERAS", shown);
+        if (shown == 0) snprintf(b, sizeof b, "LOADING");
+        else snprintf(b, sizeof b, shown == 1 ? "%d CAMERA" : "%d CAMERAS", shown);
         text_fit(x + 20, y + 32, b, dim, 2, 204);
       } else {
         int i = items[k];
