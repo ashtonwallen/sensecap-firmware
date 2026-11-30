@@ -1,43 +1,45 @@
-"""Feeds the Seasons firmware (seasons.yaml) through the shared picture relay (picrelay.py): research cameras of the
-PhenoCam Network that photograph forests, fields, grasslands, deserts, tundra and crops every half hour, the latest
-daylight picture from each, plus a PC-composed "year" picture for some of them made from one midday picture per month.
+"""Feeds the Seasons firmware (seasons.yaml): research cameras of the PhenoCam Network, each playing its past year as
+a timelapse of one midday picture per week, oldest first.
 
   Site lists     phenocam.nau.edu/api/cameras/ (position, elevation, vegetation, UTC offset, description and the
-                 site's own acknowledgment) and /api/roilists/ (each camera's greenness series files), both asked for
-                 once a week.
-  Day pages      /webcam/browse/<site>/<YYYY>/<MM>/<DD>/ lists that day's pictures as
-                 /data/archive/<site>/<YYYY>/<MM>/<site>_<YYYY>_<MM>_<DD>_<HHMMSS>.jpg. The time in the name is the
-                 site's local standard time (utc_offset in the camera list). Infrared frames are separate files with
-                 _IR_ in the name and are never used.
-  Pictures       the archive files themselves. A file never changes, so each is downloaded once and kept.
-  Greenness      /data/archive/<site>/ROI/<site>_<veg>_<n>_3day.csv: one row per three days with the midday picture's
-                 file name and gcc_90, the green share of the camera's region of interest. Only the last 60 KB is
-                 asked for (an HTTP range: about the last year and a half), at most once a day.
+                 site's own acknowledgment) and /api/roilists/ (each camera's greenness files), both kept a week.
+  Greenness      /data/archive/<site>/ROI/<site>_<veg>_<n>_1day.csv: one row per day with that day's midday picture
+                 (the file name), the mean colour of the camera's region of interest at midday and gcc_90, the
+                 green share of that region. Only the last 115 KB is asked for (an HTTP range, a little over 400
+                 days), at most every three days.
+  Pictures       /data/archive/<site>/<YYYY>/<MM>/<file>.jpg. A file never changes, so each is downloaded once and
+                 kept on disk for good (the Fetcher cache), and so are the prepared frames made from it.
 
-Latest daylight picture: while the sun is up at a site, /data/latest/<site>.jpg (aged by its Last-Modified time)
-is taken when the sun was at least 8 degrees up then (lower near the poles in winter) and it is neither dark nor an
-infrared-looking grey frame; a copy is kept on disk, so after sunset the last daylight picture stays. The day pages
-are only filled in the next day, so they are used when nothing is kept yet (a first start at night): the newest
-daylight picture of yesterday, or of the last day that had daylight, up to 40 days back in the polar night. When
-the sun has not been up since the picture shown, nothing is asked for.
+The year: 52 target days a week apart, ending on the last Sunday the greenness file has. For each one the PC looks
+at the midday pictures within three days (six when none of those is any good). The first choice is the one whose
+region brightness is closest to the site's usual brightness for that time of year; it is downloaded and measured:
+brightness, clipped highlights, colour (an infrared or grey frame has almost none), contrast, sharpness and haze.
+Each is compared with the site's own median over the year, so a foggy, rain-spotted, snow-blinded or dark frame
+is swapped for the best neighbour when one is better. Weeks with nothing usable are left out.
 
-Year picture: twelve midday pictures from the greenness file, one per month over the past year (the one nearest the
-15th, bright ones first; the newest for this month), in a 3 x 4 grid from the oldest month at the top left to this
-month at the bottom right, above that year's greenness curve. (Twelve vertical slices of the same view were tried
-too: striking for a deciduous forest, but no single month could be read, so the grid was kept.)
+Steady framing: every chosen frame is compared with the median edge map of the year by phase correlation. Small
+shifts (a bumped camera) are cancelled by moving the crop. A site whose camera clearly moved for part of the year,
+or which has fewer than 40 usable weeks, is left out until a later rebuild finds a steady year.
 
-Season in plain words: the season by date and hemisphere, plus what the plants are doing from the greenness curve
-(where it sits between the year's low and high and which way it is going).
+Frames go to the screen as JPEGs (about 30 to 40 KB each; the screen decodes them with the ESP32-S3's ROM JPEG
+decoder), so a whole year fits in its memory. The PC sends the site on screen first, from the frame being shown
+onwards, then the site that comes next. Each frame carries its date, the greenness at that time (for the curve on
+the strip) and the season in words.
 
-Polling: the picture on screen at most every 45 minutes, the others every 6 hours, and never at night. Year pictures
-are rebuilt at most once a day. Data use: PhenoCam imagery and data are CC BY 4.0; each card credits the PhenoCam
-Network and carries the site's own acknowledgment (www.phenocam.nau.edu/webcam/fairuse_statement/).
+Being gentle with phenocam.nau.edu: one request at a time with a short gap after each (longer for sites nobody is
+looking at), and a growing pause after errors. The site on screen and the next ones are built first; the rest are
+filled in afterwards in the background. Each site's picks are kept on disk and the year is rebuilt about every three
+days, so a new week appears soon after the greenness file has it; only new weeks need new pictures.
 
-Run: uv run python -m sensecap.seasons [--host sensecap-seasons.local] [--print] [--once [--save DIR]]
+Data use: PhenoCam imagery and data are CC BY 4.0; each card credits the PhenoCam Network and carries the site's
+own acknowledgment (www.phenocam.nau.edu/webcam/fairuse_statement/).
+
+Run: uv run python -m sensecap.seasons [--host sensecap-seasons.local] [--once [--save DIR] [--sites a,b]]
 """
 from __future__ import annotations
 
-import calendar
+import argparse
+import asyncio
 import datetime as dt
 import hashlib
 import io
@@ -45,111 +47,91 @@ import json
 import math
 import re
 import time
+import zlib
 from dataclasses import dataclass
+from pathlib import Path
 
+import httpx
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageFilter
 
 from . import picrelay
+from .common import clean, setup_logging
 from .openocean import sun_elevation
-from .picrelay import AREA_H, AREA_W, CACHE, UA, Fetcher, Shot, Source
+from .picrelay import CACHE, UA, Fetcher, PicScreen, Shot, card_lines, fit, pack6, screen_text
+
+log = picrelay.log
 
 PC = "https://phenocam.nau.edu"
 LIST_AGE = 7 * 86400       # camera and ROI lists
 KEEP = 10 ** 9             # an archive picture never changes
-ON_SCREEN = 45 * 60        # the picture on screen
-OTHERS = 6 * 3600          # everything else
-YEAR_AGE = 86400           # greenness files and year pictures
-TAIL = 60000               # bytes of a greenness file asked for
-SUN_OK = 8.0               # degrees: a daylight picture
-STALE = 30 * 3600
+CSV_AGE = 3 * 86400        # the greenness file, and how often a year is rebuilt
+TAIL = 115000              # bytes of a 1-day greenness file asked for (a little over 400 days)
+WEEKS = 52
+NEAR, WIDE = 3, 6          # days either side of a target day looked at first, then when nothing there is good
+MIN_WEEKS = 36             # fewer usable weeks than this: the site is left out
+GAP = 0.6                  # seconds between requests while building the site on screen and the next ones
+GAP_IDLE = 2.0             # ... and for the background fill
+OVERLAY = 0.09             # the camera's own caption lines across the top of each picture
+MAX_CROP = 0.22
+JPEG_MAX = 40000           # bytes per frame
+CHUNK = 24000              # payload characters per message (as picrelay)
 CREDIT = "PHENOCAM NETWORK, CC BY 4.0"
+FRAME_VER = "f2"           # part of the prepared-frame cache key
 
 # ---- the sites ---------------------------------------------------------------------------------------------
-# Chosen on 2026-11-29 from the 617 cameras that had sent pictures that week, by looking at each one's latest
-# thumbnail and then the prepared pictures, keeping the ones with a real view (no close-ups of ground plots or
-# canopy, no fouled lenses, no rooftops filling the frame). Left out after looking: proctor (a roof fills a third
-# of the view), Toolik and Utqiagvik (flat snow in the polar night), the Hubbard Brook year (months missing).
-# group, site name, strip/list name, place, year picture, elevation override in metres (None: from the list).
+# group, site name, strip/list name (at most 21 characters, so the strip has room for the curve), place,
+# elevation override in metres (None: from the camera list).
 SITES = [
-    ("ne", "howland1", "HOWLAND FOREST", "HOWLAND, MAINE", True, None),
-    ("ne", "bbc7", "BARTLETT FOREST", "BARTLETT, NEW HAMPSHIRE", True, None),
-    ("ne", "NEON.D01.BART.DP1.00033", "BARTLETT TOWER TOP", "BARTLETT, NEW HAMPSHIRE", True, None),
-    ("ne", "hubbardbrook", "HUBBARD BROOK", "NORTH WOODSTOCK, N.H.", False, None),
-    ("ne", "proctor2", "PROCTOR MAPLE CENTER", "UNDERHILL, VERMONT", False, None),
-    ("ne", "ashburnham", "ASHBURNHAM FOREST", "ASHBURNHAM, MASSACHUSETTS", True, None),
-    ("ne", "harvardfarmnorth", "HARVARD FARM", "PETERSHAM, MASSACHUSETTS", True, None),
-    ("ne", "NEON.D01.HARV.DP1.00033", "HARVARD FOREST TOWER", "PETERSHAM, MASSACHUSETTS", True, None),
-    ("ne", "witnesstree", "THE WITNESS TREE", "HARVARD FOREST, MASS.", True, None),
-    ("ne", "cmarshhighsaltmarsh", "PLUM ISLAND MARSH", "ROWLEY, MASSACHUSETTS", True, None),
-    ("ne", "tidmarshplymouth", "TIDMARSH CRANBERRY BOG", "PLYMOUTH, MASSACHUSETTS", False, None),
-    ("ne", "bostonu", "CHARLES RIVER", "BOSTON, MASSACHUSETTS", False, None),
-    ("east", "NEON.D07.GRSM.DP1.00033", "GREAT SMOKY MOUNTAINS", "TENNESSEE", True, None),
-    ("east", "shenandoah", "PINNACLES OVERLOOK", "SHENANDOAH N.P., VIRGINIA", True, None),
-    ("east", "montmegmsj", "MONT MEGANTIC", "QUEBEC, CANADA", False, None),
-    ("east", "lacclair", "LAC CLAIR", "QUEBEC, CANADA", False, None),
-    ("east", "NEON.D02.SCBI.DP1.00033", "BLUE RIDGE FOOTHILLS", "FRONT ROYAL, VIRGINIA", False, None),
-    ("east", "missouriozarks", "MISSOURI OZARKS", "ASHLAND, MISSOURI", False, None),
-    ("east", "NEON.D05.UNDE.DP1.00033", "UNDERC FOREST", "UPPER PENINSULA, MICHIGAN", False, None),
-    ("east", "huyckpreserveny", "HUYCK PRESERVE", "RENSSELAERVILLE, NEW YORK", False, None),
-    ("west", "NEON.D12.YELL.DP1.00033", "YELLOWSTONE", "YELLOWSTONE N.P., WYOMING", False, None),
-    ("west", "NEON.D10.RMNP.DP1.00033", "ROCKY MOUNTAIN N.P.", "COLORADO", False, None),
-    ("west", "glees", "GLACIER LAKES", "SNOWY RANGE, WYOMING", False, None),
-    ("west", "nevconness1", "MOUNT CONNESS", "SIERRA NEVADA, CALIFORNIA", False, None),
-    ("west", "nevcanspg4a", "SNAKE RANGE SUBALPINE", "GREAT BASIN, NEVADA", False, None),
-    ("west", "snodgrass5", "SNODGRASS MOUNTAIN", "CRESTED BUTTE, COLORADO", False, None),
-    ("west", "flagstaffchimneysprings", "PONDEROSA PINES", "FLAGSTAFF, ARIZONA", False, None),
-    ("west", "NEON.D17.TEAK.DP1.00033", "LOWER TEAKETTLE", "SIERRA NEVADA, CALIFORNIA", False, None),
-    ("west", "sagehen", "SAGEHEN CREEK", "TRUCKEE, CALIFORNIA", False, None),
-    ("grass", "NEON.D06.KONZ.DP1.00033", "KONZA PRAIRIE", "MANHATTAN, KANSAS", True, None),
-    ("grass", "NEON.D10.CPER.DP1.00033", "CENTRAL PLAINS RANGE", "NUNN, COLORADO", False, None),
-    ("grass", "NEON.D09.NOGP.DP1.00033", "NORTHERN GREAT PLAINS", "MANDAN, NORTH DAKOTA", False, None),
-    ("grass", "NEON.D11.OAES.DP1.00033", "KLEMME RANGE", "WESTERN OKLAHOMA", False, None),
-    ("grass", "segaarboretummeadow", "ARBORETUM MEADOW", "FLAGSTAFF, ARIZONA", False, None),
-    ("grass", "jasperridge", "JASPER RIDGE", "WOODSIDE, CALIFORNIA", False, None),
-    ("grass", "sedgwick1", "SEDGWICK RESERVE", "SANTA YNEZ VALLEY, CALIF.", False, None),
-    ("grass", "coaloilpoint1", "COAL OIL POINT", "SANTA BARBARA, CALIFORNIA", False, None),
-    ("desert", "castlevalley", "CASTLE VALLEY", "NEAR MOAB, UTAH", False, 1454),
-    ("desert", "segasoapcreek", "VERMILION CLIFFS", "MARBLE CANYON, ARIZONA", False, None),
-    ("desert", "NEON.D13.MOAB.DP1.00033", "MOAB", "SOUTHEASTERN UTAH", False, None),
-    ("desert", "arsgreatbasinltar098", "REYNOLDS CREEK", "OWYHEE MOUNTAINS, IDAHO", False, None),
-    ("desert", "bmgre", "HAT TANK", "SONORAN DESERT, ARIZONA", False, None),
-    ("desert", "kendall", "KENDALL GRASSLAND", "WALNUT GULCH, ARIZONA", False, None),
-    ("desert", "luckyhills", "LUCKY HILLS", "TOMBSTONE, ARIZONA", False, None),
-    ("desert", "mexchurin", "EL CHURI RANCH", "SONORA, MEXICO", False, None),
-    ("tundra", "NEON.D19.HEAL.DP1.00033", "HEALY", "ALASKA RANGE FOOTHILLS", False, None),
-    ("tundra", "NEON.D13.NIWO.DP1.00033", "NIWOT RIDGE", "FRONT RANGE, COLORADO", False, None),
-    ("tundra", "NEON.D19.BONA.DP1.00033", "CARIBOU CREEK", "POKER FLAT, ALASKA", False, None),
-    ("tundra", "bnzrichfen", "BONANZA CREEK FEN", "FAIRBANKS, ALASKA", False, None),
-    ("tundra", "bigtraillake", "BIG TRAIL LAKE", "FAIRBANKS, ALASKA", False, None),
-    ("crops", "mead1", "MEAD CORNFIELD", "MEAD, NEBRASKA", True, None),
-    ("crops", "humnokericea", "HUMNOKE RICE FIELD", "HUMNOKE, ARKANSAS", False, None),
-    ("crops", "stevensonoaks001", "OJAI VINEYARD", "OJAI, CALIFORNIA", False, None),
-    ("crops", "doverdesaltmarsh", "ST. JONES SALT MARSH", "DOVER, DELAWARE", False, None),
-    ("crops", "gcesapelo", "SAPELO ISLAND MARSH", "SAPELO ISLAND, GEORGIA", False, None),
-    ("crops", "brackishimpoundment", "BRACKISH IMPOUNDMENT", "SOUTH CAROLINA COAST", False, None),
-    ("crops", "norriepoint", "NORRIE POINT", "HUDSON RIVER, NEW YORK", False, None),
-    ("crops", "richmondbrackishmarsh", "FRASER RIVER MARSH", "RICHMOND, BRITISH COLUMBIA", False, None),
-    ("world", "gscheidegg", "GSCHEIDEGG TREE LINE", "STYRIA, AUSTRIA", False, None),
-    ("world", "it25matschf6", "MATSCH VALLEY FOREST", "SOUTH TYROL, ITALY", False, None),
-    ("world", "pineta", "VALLE DE PINETA", "PYRENEES, SPAIN", False, None),
-    ("world", "eslm2", "MAJADAS DEHESA", "EXTREMADURA, SPAIN", False, None),
-    ("world", "rullybgs", "RULLY VINEYARD", "BURGUNDY, FRANCE", False, None),
-    ("world", "siljansfors3", "SILJANSFORS FOREST", "MORA, SWEDEN", False, None),
-    ("world", "laselva2", "LA SELVA RAINFOREST", "COSTA RICA", False, None),
-    ("world", "mbayfireplot", "MONKEY BAY SAVANNA", "BELIZE", False, None),
-    ("world", "ileret", "ILERET", "TURKANA BASIN, KENYA", False, None),
-    ("world", "laudernz01", "LAUDER", "CENTRAL OTAGO, NEW ZEALAND", False, None),
-    ("world", "silverplains", "SILVER PLAINS", "TASMANIA, AUSTRALIA", False, None),
-    ("world", "omorapeatland", "OMORA PEATLAND", "NAVARINO ISLAND, CHILE", False, None),
-    ("world", "alercecosteroforest", "ALERCE COSTERO FOREST", "LOS RIOS, CHILE", False, None),
+    ("ne", "bbc7", "BARTLETT FOREST", "BARTLETT, NEW HAMPSHIRE", None),
+    ("ne", "NEON.D01.BART.DP1.00033", "BARTLETT TOWER TOP", "BARTLETT, NEW HAMPSHIRE", None),
+    ("ne", "ashburnham", "ASHBURNHAM FOREST", "ASHBURNHAM, MASSACHUSETTS", None),
+    ("ne", "harvardfarmnorth", "HARVARD FARM", "PETERSHAM, MASSACHUSETTS", None),
+    ("ne", "NEON.D01.HARV.DP1.00033", "HARVARD FOREST TOWER", "PETERSHAM, MASSACHUSETTS", None),
+    ("ne", "witnesstree", "THE WITNESS TREE", "HARVARD FOREST, MASS.", None),
+    ("ne", "cmarshhighsaltmarsh", "PLUM ISLAND MARSH", "ROWLEY, MASSACHUSETTS", None),
+    ("ne", "tidmarshplymouth", "TIDMARSH BOG", "PLYMOUTH, MASSACHUSETTS", None),
+    ("ne", "bostonu", "CHARLES RIVER", "BOSTON, MASSACHUSETTS", None),
+    ("ne", "thompsonfarmfluxtower", "THOMPSON FARM", "DURHAM, NEW HAMPSHIRE", None),
+    ("east", "shenandoah", "PINNACLES OVERLOOK", "SHENANDOAH N.P., VIRGINIA", None),
+    ("east", "montmegmsj", "MONT MEGANTIC", "QUEBEC, CANADA", None),
+    ("east", "lacclair", "LAC CLAIR", "QUEBEC, CANADA", None),
+    ("east", "missouriozarks", "MISSOURI OZARKS", "ASHLAND, MISSOURI", None),
+    ("east", "NEON.D05.UNDE.DP1.00033", "UNDERC FOREST", "UPPER PENINSULA, MICHIGAN", None),
+    ("east", "coweeta", "COWEETA FOREST", "OTTO, NORTH CAROLINA", None),
+    ("west", "glees", "GLACIER LAKES", "SNOWY RANGE, WYOMING", None),
+    ("west", "snodgrass5", "SNODGRASS MOUNTAIN", "CRESTED BUTTE, COLORADO", None),
+    ("west", "snodgrass1", "SNODGRASS ASPENS", "CRESTED BUTTE, COLORADO", None),
+    ("west", "butte", "SUMMIT VALLEY", "BUTTE, MONTANA", None),
+    ("grass", "NEON.D06.KONZ.DP1.00033", "KONZA PRAIRIE", "MANHATTAN, KANSAS", None),
+    ("grass", "jasperridge", "JASPER RIDGE", "WOODSIDE, CALIFORNIA", None),
+    ("grass", "sedgwick1", "SEDGWICK RESERVE", "SANTA YNEZ VALLEY, CALIF.", None),
+    ("grass", "coaloilpoint1", "COAL OIL POINT", "SANTA BARBARA, CALIFORNIA", None),
+    ("grass", "uiefprairie2", "ILLINOIS PRAIRIE", "URBANA, ILLINOIS", None),
+    ("desert", "arsgreatbasinltar098", "REYNOLDS CREEK", "OWYHEE MOUNTAINS, IDAHO", None),
+    ("desert", "kendall", "KENDALL GRASSLAND", "WALNUT GULCH, ARIZONA", None),
+    ("desert", "mexchurin", "EL CHURI RANCH", "SONORA, MEXICO", None),
+    ("tundra", "NEON.D19.HEAL.DP1.00033", "HEALY", "ALASKA RANGE FOOTHILLS", None),
+    ("tundra", "NEON.D19.BONA.DP1.00033", "CARIBOU CREEK", "POKER FLAT, ALASKA", None),
+    ("tundra", "bnzrichfen", "BONANZA CREEK FEN", "FAIRBANKS, ALASKA", None),
+    ("crops", "mead1", "MEAD CORNFIELD", "MEAD, NEBRASKA", None),
+    ("crops", "humnokericea", "HUMNOKE RICE FIELD", "HUMNOKE, ARKANSAS", None),
+    ("crops", "stevensonoaks001", "OJAI VINEYARD", "OJAI, CALIFORNIA", None),
+    ("crops", "hollandrice", "HOLLAND TRACT RICE", "SACRAMENTO DELTA, CALIF.", None),
+    ("world", "gscheidegg", "GSCHEIDEGG TREE LINE", "STYRIA, AUSTRIA", None),
+    ("world", "it25matschf6", "MATSCH VALLEY FOREST", "SOUTH TYROL, ITALY", None),
+    ("world", "pineta", "VALLE DE PINETA", "PYRENEES, SPAIN", None),
+    ("world", "rullybgs", "RULLY VINEYARD", "BURGUNDY, FRANCE", None),
+    ("world", "siljansfors3", "SILJANSFORS FOREST", "MORA, SWEDEN", None),
+    ("world", "laudernz01", "LAUDER", "CENTRAL OTAGO, N.Z.", None),
+    ("world", "swisscanopycrane2n", "SWISS CANOPY CRANE", "HOLSTEIN, SWITZERLAND", None),
 ]
 
 GROUPS = [
-    ("ne", "MAINE & NEW ENGLAND", 0x6FA86A), ("east", "EASTERN FORESTS", 0x4E9A5A),
+    ("ne", "NEW ENGLAND", 0x6FA86A), ("east", "EASTERN FORESTS", 0x4E9A5A),
     ("west", "WESTERN MOUNTAINS", 0x5A8FC8), ("grass", "GRASSLAND & PRAIRIE", 0xC8B45A),
-    ("desert", "DESERTS", 0xD6884A), ("tundra", "TUNDRA & ARCTIC", 0xB4C6D6),
-    ("crops", "CROPS & WETLANDS", 0x8FC04A), ("world", "REST OF THE WORLD", 0xC87AA0),
+    ("desert", "DESERTS", 0xD6884A), ("tundra", "ALASKA", 0xB4C6D6),
+    ("crops", "FARMS & VINEYARDS", 0x8FC04A), ("world", "REST OF THE WORLD", 0xC87AA0),
 ]
 
 VEG = {"DB": "DECIDUOUS FOREST", "EN": "EVERGREEN CONIFERS", "EB": "EVERGREEN BROADLEAF", "DN": "DECIDUOUS CONIFERS",
@@ -163,7 +145,6 @@ class Site:
     id: str
     name: str
     place: str
-    year: bool
     elev: int | None
     lat: float = 0.0
     lon: float = 0.0
@@ -174,7 +155,7 @@ class Site:
     facing: str = ""
 
 
-# ---- time and the sun --------------------------------------------------------------------------------------
+# ---- names and dates ---------------------------------------------------------------------------------------
 def file_time(name: str, utc_offset: float) -> int | None:
     """Unix time of 'site_2026_11_28_153144.jpg' (the name is the site's local standard time)."""
     m = re.search(r"_(\d{4})_(\d\d)_(\d\d)_(\d\d)(\d\d)(\d\d)\.jpg$", name or "")
@@ -186,6 +167,14 @@ def file_time(name: str, utc_offset: float) -> int | None:
     except ValueError:
         return None
     return int(local - utc_offset * 3600)
+
+
+def file_day(name: str) -> dt.date | None:
+    m = re.search(r"_(\d{4})_(\d\d)_(\d\d)_\d{6}\.jpg$", name or "")
+    try:
+        return dt.date(*map(int, m.groups())) if m else None
+    except ValueError:
+        return None
 
 
 def archive_url(site: str, name: str) -> str:
@@ -200,34 +189,13 @@ def day_max_sun(lat: float, lon: float, local_day: dt.date, utc_offset: float) -
     return max(sun_elevation(lat, lon, t0 + k * 1200) for k in range(72))
 
 
-def sun_threshold(day_max: float) -> float:
-    """Sun height that counts as daylight on a day whose sun gets to day_max (lower near the poles in winter)."""
-    return SUN_OK if day_max >= SUN_OK + 4 else max(0.5, day_max - 3)
+def last_sunday(day: dt.date) -> dt.date:
+    return day - dt.timedelta(days=(day.weekday() + 1) % 7)
 
 
-def daylight_between(lat: float, lon: float, t0: float, t1: float, need: float = 2.0) -> bool:
-    """Was the sun at least `need` degrees up at some point between t0 and t1 (every 20 minutes)?"""
-    t = t0 + 600
-    while t < t1:
-        if sun_elevation(lat, lon, t) >= need:
-            return True
-        t += 1200
-    return False
-
-
-def browse_files(page: str, site: str) -> list[str]:
-    """The RGB picture names on a day page, oldest first (infrared frames left out)."""
-    pat = re.compile(r"/data/archive/" + re.escape(site) + r"/\d{4}/\d\d/(" + re.escape(site)
-                     + r"_\d{4}_\d\d_\d\d_\d{6}\.jpg)")
-    return sorted({n for n in pat.findall(page) if "_IR_" not in n})
-
-
-def looks_daylit(im: Image.Image) -> bool:
-    """Not dark, not blown out, and not an infrared-looking grey frame."""
-    a = np.asarray(im.convert("RGB").resize((96, 72)), dtype=np.float32)
-    lum = (a[..., 0] * 0.299 + a[..., 1] * 0.587 + a[..., 2] * 0.114).mean()
-    chroma = (a.max(axis=2) - a.min(axis=2)).mean()
-    return 40 <= lum <= 235 and chroma >= 4
+def week_targets(anchor: dt.date, n: int = WEEKS) -> list[dt.date]:
+    """n days a week apart ending on anchor, oldest first."""
+    return [anchor - dt.timedelta(days=7 * (n - 1 - k)) for k in range(n)]
 
 
 # ---- greenness ---------------------------------------------------------------------------------------------
@@ -246,7 +214,7 @@ class Row:
 
 
 def parse_gcc(text: str, cols: list[str] | None = None) -> list[Row]:
-    """Rows of a 3-day summary file, or of its tail (a cut first line and comment lines are skipped)."""
+    """Rows of a 1-day or 3-day summary file, or of its tail (a cut first line and comment lines are skipped)."""
     cols = cols or GCC_COLS
     ix = {c: k for k, c in enumerate(cols)}
     out = []
@@ -276,19 +244,47 @@ def parse_gcc(text: str, cols: list[str] | None = None) -> list[Row]:
     return out
 
 
-def gcc_state(rows: list[Row], today: dt.date) -> tuple[float, float] | None:
-    """(where the greenness is now between the past year's low and high, 0..1; trend over the last two weeks in
-    the same units). None when the newest value is more than 20 days old or the year is too flat to say."""
-    yr = [r for r in rows if r.gcc is not None and 0 <= (today - r.day).days <= 365]
-    if len(yr) < 30 or (today - yr[-1].day).days > 20:
+def smooth_gcc(rows: list[Row], days: int = 4) -> dict[dt.date, float]:
+    """Median gcc_90 over +-days around each day that has at least two values nearby."""
+    vals = {r.day: r.gcc for r in rows if r.gcc is not None}
+    if not vals:
+        return {}
+    out = {}
+    d, d1 = min(vals), max(vals)
+    while d <= d1:
+        near = [vals[d + dt.timedelta(days=k)] for k in range(-days, days + 1) if d + dt.timedelta(days=k) in vals]
+        if len(near) >= 2:
+            out[d] = float(np.median(near))
+        d += dt.timedelta(days=1)
+    return out
+
+
+def gcc_range(sm: dict[dt.date, float], first: dt.date, last: dt.date) -> tuple[float, float] | None:
+    """The year's low and high greenness (3rd and 97th percentiles), or None when the year is too flat."""
+    v = [g for d, g in sm.items() if first <= d <= last]
+    if len(v) < 30:
         return None
-    v = np.array([r.gcc for r in yr])
-    lo, hi = np.percentile(v, 5), np.percentile(v, 95)
-    if hi - lo < 0.012:
+    lo, hi = float(np.percentile(v, 3)), float(np.percentile(v, 97))
+    return (lo, hi) if hi - lo >= 0.012 else None
+
+
+def gcc_state(sm: dict[dt.date, float], day: dt.date, rng: tuple[float, float] | None):
+    """(where the greenness is on that day between the year's low and high, 0..1; change over the two weeks
+    before, same units), or None."""
+    if not rng:
         return None
-    now = float(np.median(v[-3:]))
-    before = float(np.median(v[-8:-4])) if len(v) >= 8 else now
-    return (now - lo) / (hi - lo), (now - before) / (hi - lo)
+
+    def near(d):
+        for k in range(0, 6):
+            for dd in (d - dt.timedelta(days=k), d + dt.timedelta(days=k)):
+                if dd in sm:
+                    return sm[dd]
+        return None
+    now, before = near(day), near(day - dt.timedelta(days=14))
+    if now is None:
+        return None
+    lo, hi = rng
+    return (now - lo) / (hi - lo), ((now - before) / (hi - lo)) if before is not None else 0.0
 
 
 SEASONS_N = ["MIDWINTER", "LATE WINTER", "EARLY SPRING", "SPRING", "LATE SPRING", "EARLY SUMMER", "MIDSUMMER",
@@ -322,121 +318,297 @@ def season_words(lat: float, day: dt.date, veg: str, g: tuple[float, float] | No
     return f"{base}, {what}"
 
 
-# ---- the year picture --------------------------------------------------------------------------------------
-_FONTS: dict[int, ImageFont.ImageFont] = {}
+# ---- judging a picture -------------------------------------------------------------------------------------
+THUMB = (128, 96)
 
 
-def _font(size: int):
-    if size not in _FONTS:
-        try:
-            _FONTS[size] = ImageFont.load_default(size=size)
-        except TypeError:
-            _FONTS[size] = ImageFont.load_default()
-    return _FONTS[size]
+def features(im: Image.Image) -> tuple[dict, np.ndarray]:
+    """Measurements of one archive picture (below the caption lines) and a 128 x 96 grey thumbnail."""
+    im = im.convert("RGB")
+    w, h = im.size
+    im = im.crop((0, round(h * OVERLAY), w, h))
+    sw = 320
+    small = im.resize((sw, max(8, round(sw * im.height / im.width))), Image.BILINEAR)
+    a = np.asarray(small, dtype=np.float32)
+    lum = a[..., 0] * 0.299 + a[..., 1] * 0.587 + a[..., 2] * 0.114
+    lap = np.abs(4 * lum[1:-1, 1:-1] - lum[:-2, 1:-1] - lum[2:, 1:-1] - lum[1:-1, :-2] - lum[1:-1, 2:])
+    low = a[a.shape[0] // 3:]                               # below the sky, mostly
+    f = {
+        "w": w, "h": h,
+        "lum": float(lum.mean()),
+        "clip": float((lum >= 250).mean()),
+        "dark": float((lum < 18).mean()),
+        "chroma": float((a.max(axis=2) - a.min(axis=2)).mean()),
+        "contrast": float(np.percentile(lum, 95) - np.percentile(lum, 5)),
+        "sharp": float(lap.mean()),
+        "haze": float(low.min(axis=2).mean() / max(1.0, low.mean())),
+    }
+    thumb = np.asarray(im.convert("L").resize(THUMB, Image.BILINEAR), dtype=np.uint8)
+    return f, thumb
 
 
-def year_months(today: dt.date) -> list[tuple[int, int]]:
-    """The twelve (year, month) pairs ending with this month."""
-    out = []
-    y, m = today.year, today.month
-    for _ in range(12):
-        out.append((y, m))
-        y, m = (y, m - 1) if m > 1 else (y - 1, 12)
-    return out[::-1]
+def site_stats(fs: list[dict]) -> dict:
+    keys = ("lum", "contrast", "sharp", "haze", "chroma")
+    return {k: float(np.median([f[k] for f in fs])) for k in keys} if fs else {}
 
 
-def pick_monthly(rows: list[Row], today: dt.date) -> list[Row | None]:
-    """One midday picture per month: the one nearest the 15th (the newest for this month), bright ones first."""
-    out = []
-    for y, m in year_months(today):
-        cand = [r for r in rows if r.midday and r.day.year == y and r.day.month == m]
-        good = [r for r in cand if r.bright >= 60] or [r for r in cand if r.bright >= 30] or cand
-        if not good:
-            out.append(None)
-        elif (y, m) == (today.year, today.month):
-            out.append(good[-1])
-        else:
-            out.append(min(good, key=lambda r: abs(r.day.day - 15)))
+def local_stats(near: dict, overall: dict) -> dict:
+    """The medians of the weeks around a target, held within reach of the whole year's: snow or leaves change
+    contrast and haze a little, but a month of iced-over lens must not become the standard."""
+    if not near or not overall:
+        return near or overall
+    out = dict(near)
+    out["sharp"] = max(near["sharp"], 0.7 * overall["sharp"])
+    out["contrast"] = max(near["contrast"], 0.6 * overall["contrast"])
+    out["haze"] = min(near["haze"], overall["haze"] + 0.1)
     return out
 
 
-OVERLAY = 0.09      # the camera's own caption lines across the top of each picture
-BAND = 84           # the greenness curve under the pictures
-MONTH_W = AREA_W // 12
-CELL_W, CELL_H = AREA_W // 3, (AREA_H - BAND) // 4
+def quality(f: dict, st: dict) -> float:
+    """0 (unusable) .. 1 (a clear, well exposed frame for this site)."""
+    if f["chroma"] < 4 or f["lum"] < 35 or f["dark"] > 0.5:
+        return 0.0                                          # infrared, grey or dark
+    q = 1.0
+    if st:
+        q *= min(1.0, f["sharp"] / max(1e-3, 0.75 * st["sharp"]))
+        q *= min(1.0, f["contrast"] / max(1e-3, 0.7 * st["contrast"]))
+        q *= max(0.0, min(1.0, 1 - (f["haze"] - st["haze"] - 0.06) * 4))
+    lum = f["lum"]
+    if lum < 60:
+        q *= max(0.0, 1 - (60 - lum) / 40)
+    elif lum > 195:
+        q *= max(0.0, 1 - (lum - 195) / 40)
+    q *= max(0.0, 1 - max(0.0, f["clip"] - 0.04) * 3)
+    return float(q)
 
 
-def _cover(im: Image.Image, w: int, h: int, anchor: float = 0.5) -> Image.Image:
-    """Cut the caption lines off the top, then scale and crop to fill w x h (anchor: where the crop sits
-    vertically, 0 top .. 1 bottom)."""
-    im = im.convert("RGB")
-    im = im.crop((0, round(im.height * OVERLAY), im.width, im.height))
-    s = max(w / im.width, h / im.height)
-    r = im.resize((max(w, round(im.width * s)), max(h, round(im.height * s))), Image.LANCZOS)
-    x, y = (r.width - w) // 2, round((r.height - h) * anchor)
-    return r.crop((x, y, x + w, y + h))
+def usual_brightness(rows: list[Row]) -> dict[dt.date, float]:
+    """The median region brightness over +-15 days around each day."""
+    b = [(r.day, r.bright) for r in rows if r.bright and r.midday]
+    out = {}
+    for d, _ in b:
+        out[d] = float(np.median([v for dd, v in b if abs((dd - d).days) <= 15]))
+    return out
 
 
-def draw_curve(d: ImageDraw.ImageDraw, months: list[tuple[int, int]], rows: list[Row], today: dt.date,
-               top: int, bot: int):
-    """The year's greenness on a twelve-month scale across the screen, with month letters under it."""
-    W = AREA_W
-    d.rectangle([0, top, W, bot], fill=(16, 20, 18))
-    y0, m0 = months[0]
-    start = dt.date(y0, m0, 1)
-    ctop, cbot = top + 16, bot - 20
-
-    def xof(day: dt.date) -> float:
-        k = (day.year - y0) * 12 + day.month - m0
-        return (k + (day.day - 1) / calendar.monthrange(day.year, day.month)[1]) * MONTH_W
-
-    pts = [(xof(r.day), r.gcc) for r in rows if r.gcc is not None and start <= r.day <= today]
-    if len(pts) >= 4:
-        v = np.array([p[1] for p in pts])
-        lo, hi = float(np.percentile(v, 1)), float(np.percentile(v, 99))
-        if hi - lo < 0.01:
-            lo, hi = lo - 0.005, hi + 0.005
-        xy = [(x, cbot - (min(max(g, lo), hi) - lo) / (hi - lo) * (cbot - ctop)) for x, g in pts]
-        d.polygon(xy + [(xy[-1][0], cbot), (xy[0][0], cbot)], fill=(34, 58, 36))
-        d.line(xy, fill=(120, 214, 110), width=2)
-        x, y = xy[-1]
-        d.ellipse([x - 3, y - 3, x + 3, y + 3], fill=(240, 244, 220))
-    else:
-        d.text((W // 2, (ctop + cbot) // 2), "NO GREENNESS DATA THIS YEAR", font=_font(12), fill=(130, 140, 130),
-               anchor="mm")
-    d.text((4, top + 2), "GREENNESS", font=_font(11), fill=(110, 150, 104))
-    for k, (y, m) in enumerate(months):
-        cx = k * MONTH_W + MONTH_W // 2
-        d.text((cx, bot - 16), calendar.month_abbr[m][0], font=_font(13), fill=(200, 208, 196), anchor="ma")
-        if m == 1 and k:
-            d.line([(k * MONTH_W, ctop), (k * MONTH_W, bot - 2)], fill=(70, 80, 72))   # new year
+def candidates(rows: list[Row], target: dt.date, span: int, usual: dict[dt.date, float]) -> list[Row]:
+    """The midday pictures within span days of target, best first by what the greenness file already tells:
+    distance from the target day and how far the region's brightness is from the site's usual."""
+    out = []
+    for r in rows:
+        k = abs((r.day - target).days)
+        if not r.midday or k > span or (r.bright and r.bright < 25):
+            continue
+        u = usual.get(r.day)
+        pen = 0.35 * k + (4 * abs(math.log(max(r.bright, 1) / u)) if u and r.bright else 1.0)
+        pen += 0.5 if r.gcc is None else 0.0
+        out.append((pen, r))
+    return [r for _, r in sorted(out, key=lambda t: t[0])]
 
 
-def compose_year(pics: list[Image.Image | None], months: list[tuple[int, int]], rows: list[Row],
-                 today: dt.date) -> Image.Image:
-    """Twelve monthly pictures in a 3 x 4 grid (oldest top left, this month bottom right), each labelled with
-    its month, over the year's greenness curve."""
-    im = Image.new("RGB", (AREA_W, AREA_H), (16, 20, 18))
-    d = ImageDraw.Draw(im)
-    for k, p in enumerate(pics):
-        x, y = k % 3 * CELL_W, k // 3 * CELL_H
-        y_, m = months[k]
-        label = calendar.month_abbr[m].upper() + (f" {y_}" if k == 0 or m == 1 else "")
-        if p is None:
-            d.rectangle([x, y, x + CELL_W - 1, y + CELL_H - 1], fill=(36, 40, 38))
-            d.text((x + CELL_W // 2, y + CELL_H // 2), "NO PICTURE", font=_font(12), fill=(130, 140, 130),
-                   anchor="mm")
+# ---- steady framing ----------------------------------------------------------------------------------------
+def _edges(t: np.ndarray) -> np.ndarray:
+    a = t.astype(np.float32)
+    gx = np.zeros_like(a)
+    gy = np.zeros_like(a)
+    gx[:, 1:-1] = a[:, 2:] - a[:, :-2]
+    gy[1:-1] = a[2:] - a[:-2]
+    e = np.hypot(gx, gy)
+    e = e - e.mean()
+    return e / (e.std() + 1e-6)
+
+
+_WIN = np.outer(np.hanning(THUMB[1]), np.hanning(THUMB[0])).astype(np.float32)
+
+
+def shift_of(a: np.ndarray, ref: np.ndarray) -> tuple[float, float, float]:
+    """(dx, dy, peak): how far edge map a is moved against ref, in thumbnail pixels, by phase correlation.
+    peak is high for the same view and small for an unrelated one."""
+    A = np.fft.fft2(a * _WIN)
+    B = np.fft.fft2(ref * _WIN)
+    R = A * np.conj(B)
+    R /= np.abs(R) + 1e-9
+    r = np.fft.ifft2(R).real
+    y, x = np.unravel_index(int(np.argmax(r)), r.shape)
+    peak = float(r[y, x])
+    h, w = r.shape
+    dy = y - h if y > h // 2 else y
+    dx = x - w if x > w // 2 else x
+    return float(dx), float(dy), peak
+
+
+TRUST_PEAK = 0.12          # weaker edge matches than this (flooded fields, open water) say nothing about a shift
+
+
+def shifted(shift: tuple[float, float]) -> bool:
+    """A frame whose view sits more than 5 px of 128 away from the year's usual view."""
+    return abs(shift[0]) > 5 or abs(shift[1]) > 5
+
+
+def off_view(shift: tuple[float, float], peak: float, med_peak: float, looks_ok: bool = True) -> bool:
+    """A frame to leave out of the year: shifted, or hardly matching the usual view while also looking poor
+    (fog, ice or a drop on the lens). A weak match alone is kept, since a desert turning green or a field being
+    harvested changes the picture's edges a lot without the camera moving."""
+    return shifted(shift) or (peak < 0.35 * med_peak and not looks_ok)
+
+
+def steadiness(thumbs: list[np.ndarray], looks_ok: list[bool] | None = None
+               ) -> tuple[list[tuple[float, float]], list[float], bool]:
+    """Per frame (dx, dy) against the year's median edge map and its correlation peak, and whether the camera
+    clearly moved for a stretch of the year: four or more frames in a row that look fine on their own but sit
+    more than 5 px away from the usual view."""
+    if not thumbs:
+        return [], [], False
+    looks_ok = looks_ok or [True] * len(thumbs)
+    edges = [_edges(t) for t in thumbs]
+    ref = np.median(np.stack(edges), axis=0)
+    out, peaks = [], []
+    for e in edges:
+        dx, dy, p = shift_of(e, ref)
+        out.append((dx, dy) if p >= TRUST_PEAK else (0.0, 0.0))   # a match this weak gives no usable shift
+        peaks.append(p)
+    run = best = 0
+    for k in range(len(thumbs)):
+        if shifted(out[k]):
+            run = run + 1 if looks_ok[k] else run
         else:
-            im.paste(_cover(p, CELL_W, CELL_H, 0.3), (x, y))
-        tw = d.textlength(label, font=_font(13))
-        d.rectangle([x, y + CELL_H - 18, x + tw + 9, y + CELL_H - 1], fill=(16, 20, 18))
-        d.text((x + 5, y + CELL_H - 16), label, font=_font(13), fill=(236, 240, 228))
-    for k in range(1, 3):
-        d.line([(k * CELL_W - 1, 0), (k * CELL_W - 1, 4 * CELL_H - 1)], fill=(16, 20, 18), width=2)
-    for k in range(1, 4):
-        d.line([(0, k * CELL_H - 1), (AREA_W, k * CELL_H - 1)], fill=(16, 20, 18), width=2)
-    draw_curve(d, months, rows, today, 4 * CELL_H, AREA_H - 1)
-    return im
+            run = 0
+        best = max(best, run)
+    return out, peaks, best >= 4
+
+
+# ---- frames for the screen ---------------------------------------------------------------------------------
+BAYER4 = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]], dtype=np.int32)
+
+
+def prepare(im: Image.Image, dx: float = 0.0, dy: float = 0.0, margin: float = 0.0) -> bytes:
+    """The archive picture cut and fitted to the picture area, as a baseline JPEG of at most JPEG_MAX bytes.
+    dx, dy (fractions of the width and height) move the crop to cancel a small camera shift."""
+    crop = (margin + dx, OVERLAY + margin + dy, 1 - margin + dx, 1 - margin + dy)
+    crop = (max(0.0, crop[0]), max(0.0, crop[1]), min(1.0, crop[2]), min(1.0, crop[3]))
+    rgb = fit(im, MAX_CROP, crop)
+    pic = Image.fromarray((np.clip(rgb, 0, 1) * 255 + 0.5).astype(np.uint8))
+    # Busy scenes (marsh grass, bare twigs) can stay too big at low quality; a light blur then gets them under.
+    for src, steps in ((pic, (88, 84, 80, 76, 72, 68, 62, 56, 50, 44)),
+                       (pic.filter(ImageFilter.GaussianBlur(0.7)), (60, 52, 44, 36, 30))):
+        for q in steps:
+            b = io.BytesIO()
+            src.save(b, "JPEG", quality=q, subsampling=2, optimize=True, progressive=False)
+            if b.tell() <= JPEG_MAX:
+                return b.getvalue()
+    return b.getvalue()
+
+
+def device_view(jpeg: bytes) -> Image.Image:
+    """What the panel shows: the decoded JPEG with the screen's 4x4 ordered dither down to RGB565."""
+    a = np.asarray(Image.open(io.BytesIO(jpeg)).convert("RGB"), dtype=np.int32)
+    h, w, _ = a.shape
+    t = BAYER4[np.arange(h)[:, None] % 4, np.arange(w)[None, :] % 4]
+    r = np.minimum(255, a[..., 0] + t // 2) >> 3
+    g = np.minimum(255, a[..., 1] + t // 4) >> 2
+    b = np.minimum(255, a[..., 2] + t // 2) >> 3
+    return Image.fromarray(np.stack([r * 255 // 31, g * 255 // 63, b * 255 // 31], axis=2).astype(np.uint8))
+
+
+@dataclass
+class Frame:
+    file: str
+    day: dt.date
+    jpeg: bytes
+    id: int
+    gcc: int             # 0..254 on the year's scale, 255 unknown
+    season: str
+
+
+@dataclass
+class Year:
+    yid: int
+    frames: list[Frame]
+    anchor: dt.date
+
+
+def frame_lines(slot: int, y: Year) -> list[str]:
+    """The year block: the header, one line per frame (id, date at noon UTC, greenness, season), the end."""
+    out = [f"y\t{slot}\t{y.yid:08x}\t{len(y.frames)}"]
+    for k, f in enumerate(y.frames):
+        noon = int(dt.datetime(f.day.year, f.day.month, f.day.day, 12, tzinfo=dt.timezone.utc).timestamp())
+        out.append(f"yf\t{slot}\t{k}\t{f.id:08x}\t{noon}\t{f.gcc}\t{screen_text(f.season, 37)}")
+    out.append(f"ye\t{slot}")
+    return out
+
+
+def frame_messages(slot: int, k: int, f: Frame) -> list[str]:
+    """One frame's JPEG in messages: 'j slot frame id offset total', a newline, then the packed bytes."""
+    text = pack6(f.jpeg)
+    step = CHUNK // 4 * 4
+    return [f"j\t{slot}\t{k}\t{f.id:08x}\t{off // 4 * 3}\t{len(f.jpeg)}\n" + text[off: off + step]
+            for off in range(0, len(text), step)]
+
+
+def parse_report(s: str) -> dict:
+    """The screen's View text: 'cur f<frame> n<next> d<decode ms> k<free KB> [p] s<slot>:<yid>:<bits hex> ...'."""
+    out = {"cur": None, "frame": 0, "next": None, "decode": 0, "free": 0, "paused": False, "years": {}}
+    parts = (s or "").split()
+    if not parts or not parts[0].isdigit():
+        return out
+    out["cur"] = int(parts[0])
+    for p in parts[1:]:
+        if p == "p":
+            out["paused"] = True
+        elif p[0] in "fndk" and p[1:].lstrip("-").isdigit():
+            out[{"f": "frame", "n": "next", "d": "decode", "k": "free"}[p[0]]] = int(p[1:])
+        elif p.startswith("s") and p.count(":") == 2:
+            a, yid, bits = p[1:].split(":")
+            try:
+                v = int(bits, 16) if bits else 0
+                n = len(bits) * 4
+                out["years"][int(a)] = (int(yid, 16), {k for k in range(n) if v >> (n - 1 - k) & 1})
+            except ValueError:
+                pass
+    if out["next"] is not None and out["next"] < 0:
+        out["next"] = None
+    return out
+
+
+# ---- polite HTTP -------------------------------------------------------------------------------------------
+class Polite:
+    """Stands in for the httpx client in the Fetcher: one request at a time, a short gap after each, and a
+    growing pause (10 s doubling up to 10 minutes) after errors and 429/5xx answers."""
+
+    def __init__(self, http: httpx.AsyncClient):
+        self.http = http
+        self.lock = asyncio.Lock()
+        self.ready = 0.0
+        self.pause = 0.0
+        self.gap = GAP
+        self.count = 0
+
+    async def get(self, url, **kw):
+        async with self.lock:
+            wait = self.ready - time.time()
+            if wait > 0:
+                await asyncio.sleep(wait)
+            self.count += 1
+            try:
+                r = await self.http.get(url, **kw)
+            except Exception:
+                self._fail()
+                raise
+            if r.status_code == 429 or r.status_code >= 500:
+                self._fail(r.headers.get("retry-after"))
+            else:
+                self.pause = 0.0
+                self.ready = time.time() + self.gap
+            return r
+
+    def _fail(self, retry_after: str | None = None):
+        self.pause = min(600.0, max(10.0, self.pause * 2))
+        try:
+            self.pause = max(self.pause, min(3600.0, float(retry_after or 0)))
+        except ValueError:
+            pass
+        self.ready = time.time() + self.pause
+        log.info("phenocam: pausing %d s", self.pause)
 
 
 # ---- the source --------------------------------------------------------------------------------------------
@@ -446,82 +618,60 @@ def _clean_desc(s: str) -> str:
     return s
 
 
-def _when_local(t: int, utc_offset: float) -> str:
-    d = dt.datetime.fromtimestamp(t + utc_offset * 3600, dt.timezone.utc)
-    h = d.hour % 12 or 12
-    return f"{d:%b} {d.day}, {h}:{d:%M} {'AM' if d.hour < 12 else 'PM'} LOCAL".upper()
-
-
 def _elev_line(m: int | None) -> str:
     if m is None:
         return ""
     return f"ELEVATION {round(m * 3.28084):,} FT ({m:,} M)"
 
 
-class Seasons(Source):
+def _fname(site: str) -> str:
+    return re.sub(r"[^\w.-]", "_", site)
+
+
+class Seasons:
     name = "seasons"
     title = "SEASONS"
 
-    def __init__(self):
-        self.sites = [Site(*s) for s in SITES]
-        self.slots, self.kind, self.site_of, counts = [], [], [], {}
-        for k, _, _ in GROUPS:
-            for si, s in enumerate(self.sites):
-                if s.group != k:
-                    continue
-                for kind in (("now", "year") if s.year else ("now",)):
-                    self.slots.append(f"{s.id}:{kind}")
-                    self.kind.append(kind)
-                    self.site_of.append(si)
-                    counts[k] = counts.get(k, 0) + 1
+    def __init__(self, only: set[str] | None = None):
+        rows = [s for k, _, _ in GROUPS for s in SITES if s[0] == k and (not only or s[1] in only)]
+        self.sites = [Site(*s) for s in rows]
+        self.slots = [s.id for s in self.sites]
         self.groups, first = [], 0
         for k, name, colour in GROUPS:
-            if counts.get(k):
-                self.groups.append((name, colour, first, counts[k]))
-                first += counts[k]
-        self.group_of = [next(gi for gi, (_, _, f, n) in enumerate(self.groups) if f <= i < f + n)
-                         for i in range(len(self.slots))]
-        self.state_p = CACHE / "seasons" / "latest.json"
-        self.state_p.parent.mkdir(parents=True, exist_ok=True)
+            n = sum(1 for s in self.sites if s.group == k)
+            if n:
+                self.groups.append((name, colour, first, n))
+                first += n
+        self.dir = CACHE / "seasons"
+        for sub in ("years", "frames", "thumbs"):
+            (self.dir / sub).mkdir(parents=True, exist_ok=True)
+        self.feat_p = self.dir / "features.json"
         try:
-            self.state = json.loads(self.state_p.read_text())
+            self.feats: dict[str, dict] = json.loads(self.feat_p.read_text())
         except (OSError, ValueError):
-            self.state = {}
+            self.feats = {}
+        self.feat_dirty = 0
         self.meta_at = 0.0
         self.rois: dict[str, list[dict]] = {}
-        self.gcc: dict[str, tuple[float, list[Row]]] = {}
-        self.cur = 0
+        self.years: dict[int, Year] = {}
+        self.status: dict[int, str] = {}      # "ok", "moved", "short", "nodata"
+        self.built_at: dict[int, float] = {}
 
-    def _save(self):
-        self.state_p.write_text(json.dumps(self.state, indent=0))
+    def group_of(self, i: int) -> int:
+        return next(gi for gi, (_, _, f, n) in enumerate(self.groups) if f <= i < f + n)
 
-    # ---- relay hooks ---------------------------------------------------------------------------------------
-    def interval(self, i, on_screen):
-        if self.kind[i] == "year":
-            return 6 * 3600
-        return ON_SCREEN if on_screen else OTHERS
-
-    def _ring(self, cur):
-        _, _, first, n = self.groups[self.group_of[cur]]
+    def ring(self, cur: int) -> list[int]:
+        """cur, then the rest of its group alternately forwards and backwards, then every other site."""
+        _, _, first, n = self.groups[self.group_of(cur)]
         out = [cur]
-        for dd in range(1, n):
-            for j in (first + (cur - first + dd) % n, first + (cur - first - dd) % n):
+        for d in range(1, n):
+            for j in (first + (cur - first + d) % n, first + (cur - first - d) % n):
                 if j not in out:
                     out.append(j)
-        return out
-
-    def order(self, cur):
-        return self._ring(cur)
-
-    def on_view(self, cur):
-        self.cur = cur
-        return self._ring(cur)[1:3]
-
-    async def tick(self, f: Fetcher):
-        await self._meta(f)
+        return out + [j for j in range(len(self.sites)) if j not in out]
 
     # ---- lists ---------------------------------------------------------------------------------------------
-    async def _meta(self, f: Fetcher):
+    async def meta(self, f: Fetcher):
         if self.meta_at and time.time() - self.meta_at < 3600:
             return
         cams = await f.json(f"{PC}/api/cameras/", LIST_AGE, format="json", active="true", limit=2000)
@@ -529,7 +679,7 @@ class Seasons(Source):
         for s in self.sites:
             c = by.get(s.id)
             if not c:
-                picrelay.log.info("%s: not in the camera list", s.id)
+                log.info("%s: not in the camera list", s.id)
                 continue
             m = c.get("sitemetadata") or {}
             s.lat, s.lon, s.utc = float(c["Lat"]), float(c["Lon"]), float(c.get("utc_offset") or 0)
@@ -546,18 +696,10 @@ class Seasons(Source):
             self.rois.setdefault(r["site"], []).append(r)
         self.meta_at = time.time()
 
-    async def _text(self, f: Fetcher, url: str, max_age: float) -> str | None:
-        try:
-            body, _ = await f.get(url, max_age)
-            return body.decode("utf-8", "replace")
-        except Exception as exc:
-            picrelay.log.info("%s: %s", url, exc)
-            return None
-
     async def _tail(self, f: Fetcher, url: str) -> str | None:
-        """The last TAIL bytes of a greenness file, at most once a day (kept on disk like the Fetcher's cache)."""
-        p = f.dir / ("tail-" + hashlib.sha1(url.encode()).hexdigest()[:16] + ".csv")
-        if p.exists() and time.time() - p.stat().st_mtime < YEAR_AGE:
+        """The last TAIL bytes of a greenness file, at most every CSV_AGE (kept on disk)."""
+        p = f.dir / ("tail1-" + hashlib.sha1(url.encode()).hexdigest()[:16] + ".csv")
+        if p.exists() and time.time() - p.stat().st_mtime < CSV_AGE:
             return p.read_text(encoding="utf-8", errors="replace")
         try:
             r = await f.http.get(url, timeout=40, headers={"User-Agent": UA, "Range": f"bytes=-{TAIL}",
@@ -565,189 +707,425 @@ class Seasons(Source):
             if r.status_code in (200, 206):
                 p.write_text(r.text, encoding="utf-8")
                 return r.text
-            picrelay.log.info("%s: HTTP %d", url, r.status_code)
+            log.info("%s: HTTP %d", url, r.status_code)
         except Exception as exc:
-            picrelay.log.info("%s: %s", url, exc)
+            log.info("%s: %s", url, exc)
         return p.read_text(encoding="utf-8", errors="replace") if p.exists() else None
 
-    async def _greenness(self, f: Fetcher, s: Site) -> list[Row]:
-        """The past year and a half of 3-day rows: the newest current ROI of the site's own vegetation type (any
-        type when it has none), plus the ROI before it when the newest one started less than a year ago."""
-        got = self.gcc.get(s.id)
-        if got and time.time() - got[0] < 3600:
-            return got[1]
-        cutoff = (dt.date.today() - dt.timedelta(days=400)).isoformat()
-        rois = [r for r in self.rois.get(s.id, []) if (r.get("last_date") or "") >= cutoff
-                and r.get("three_day_summary")]
+    async def greenness(self, f: Fetcher, s: Site) -> list[Row]:
+        """About 400 days of daily rows: the newest current ROI of the site's own vegetation type (any type when
+        it has none), plus the one before it when the newest one started less than 400 days ago."""
+        cutoff = (dt.date.today() - dt.timedelta(days=60)).isoformat()
+        rois = [r for r in self.rois.get(s.id, [])
+                if (r.get("last_date") or "") >= cutoff and r.get("one_day_summary")]
         own = [r for r in rois if r.get("roitype") == s.veg] or rois
         own.sort(key=lambda r: r.get("first_date") or "", reverse=True)
         use = own[:1]
-        if use and (use[0].get("first_date") or "") > (dt.date.today() - dt.timedelta(days=365)).isoformat():
+        if use and (use[0].get("first_date") or "") > (dt.date.today() - dt.timedelta(days=400)).isoformat():
             use += [r for r in own[1:] if r.get("roitype") == use[0].get("roitype")][:1]
         rows: dict[dt.date, Row] = {}
         for r in reversed(use):   # the older ROI first, so the newer one wins where they overlap
-            text = await self._tail(f, r["three_day_summary"])
-            for row in parse_gcc(text or ""):
+            for row in parse_gcc(await self._tail(f, r["one_day_summary"]) or ""):
                 rows[row.day] = row
-        out = [rows[k] for k in sorted(rows)]
-        self.gcc[s.id] = (time.time(), out)
-        return out
+        return [rows[k] for k in sorted(rows)]
 
-    # ---- latest daylight picture --------------------------------------------------------------------------
-    async def _try_files(self, f: Fetcher, s: Site, names: list[str], after: int, tries: int = 3):
-        """The newest daylight picture among names (newest first): (name, taken, image) or None."""
-        n = 0
-        for name in names:
-            t = file_time(name, s.utc)
-            if t is None or t <= after:
-                continue
-            if n >= tries:
-                break
-            n += 1
-            try:
-                im, _, _ = await f.image(archive_url(s.id, name), KEEP)
-            except Exception as exc:
-                picrelay.log.info("%s: %s", name, exc)
-                continue
-            if looks_daylit(im):
-                return name, t, im
-            picrelay.log.info("%s: not a daylight picture", name)
-        return None
+    # ---- pictures and their measurements -------------------------------------------------------------------
+    def _thumb_p(self, name: str):
+        return self.dir / "thumbs" / (name[:-4] + ".npy")
 
-    async def _latest(self, f: Fetcher, s: Site):
-        """{src, file, taken}: the newest daylight picture. Today's pictures only show up as /data/latest/<site>.jpg
-        (the day pages are filled in the next day), so that file is asked for while the sun is up and a daylight
-        copy is kept on disk. With nothing kept (a first start at night), the day pages are looked through."""
-        st = self.state.get(s.id) or {}
-        now = time.time()
-        have = bool(st.get("taken"))
-        if have and not daylight_between(s.lat, s.lon, max(st.get("checked", 0), st["taken"]), now):
-            st["checked"] = now          # the sun has not been up since: nothing new can exist
-            return st
-        today = dt.datetime.fromtimestamp(now + s.utc * 3600, dt.timezone.utc).date()
+    async def measure(self, f: Fetcher, s: Site, name: str) -> dict | None:
+        got = self.feats.get(name)
+        if got is not None and (got.get("bad") or self._thumb_p(name).exists()):
+            return None if got.get("bad") else got
         try:
-            body, meta = await f.get(f"{PC}/data/latest/{s.id}.jpg", 10 * 60)
-            t = int(meta.get("last_modified") or 0)
-            if t > st.get("taken", 0) and sun_elevation(s.lat, s.lon, t) >= sun_threshold(day_max_sun(
-                    s.lat, s.lon, dt.datetime.fromtimestamp(t + s.utc * 3600, dt.timezone.utc).date(), s.utc)):
-                im = Image.open(io.BytesIO(body))
-                im.load()
-                if looks_daylit(im):
-                    self._kept(s).write_bytes(body)
-                    st = {"src": "latest", "file": "", "taken": t}
-                    have = True
+            im, _, _ = await f.image(archive_url(s.id, name), KEEP)
         except Exception as exc:
-            picrelay.log.info("%s latest: %s", s.id, exc)
-        if not have:
-            found, looked = None, 0
-            for back in range(1, 41):
-                day = today - dt.timedelta(days=back)
-                top = day_max_sun(s.lat, s.lon, day, s.utc)
-                if top < 1.5:
-                    continue          # polar night: no daylight that day
-                looked += 1
-                if looked > 3:
-                    break
-                url = f"{PC}/webcam/browse/{s.id}/{day:%Y/%m/%d}/"
-                page = await self._text(f, url, 6 * 3600 if back == 1 else KEEP)
-                if not page:
-                    continue
-                need = sun_threshold(top)
-                names = [n for n in reversed(browse_files(page, s.id))
-                         if sun_elevation(s.lat, s.lon, file_time(n, s.utc) or 0) >= need]
-                found = await self._try_files(f, s, names, 0)
-                if found:
-                    break
-            if not found:
-                # Last resort: the newest midday picture in the greenness file.
-                rows = await self._greenness(f, s)
-                found = await self._try_files(f, s, [r.midday for r in reversed(rows) if r.midday][:6], 0)
-            if found:
-                st = {"src": "archive", "file": found[0], "taken": found[1]}
-        if st.get("taken"):
-            st["checked"] = now
-            self.state[s.id] = st
-            self._save()
-            return st
-        return None
+            log.info("%s: %s", name, exc)
+            if isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code == 404:
+                self.feats[name] = {"bad": True}
+            return None
+        ft, thumb = await asyncio.to_thread(features, im)
+        np.save(self._thumb_p(name), thumb)
+        self.feats[name] = ft
+        self.feat_dirty += 1
+        if self.feat_dirty >= 20:
+            self.save_feats()
+        return ft
 
-    def _kept(self, s: Site):
-        d = CACHE / "seasons" / "kept"
-        d.mkdir(parents=True, exist_ok=True)
-        return d / (re.sub(r"[^\w.-]", "_", s.id) + ".jpg")
+    def save_feats(self):
+        self.feat_p.write_text(json.dumps(self.feats))
+        self.feat_dirty = 0
 
-    async def _image(self, f: Fetcher, s: Site, st: dict) -> Image.Image:
-        if st.get("src") == "latest":
-            im = Image.open(self._kept(s))
-            im.load()
-            return im
-        im, _, _ = await f.image(archive_url(s.id, st["file"]), KEEP)
-        return im
+    async def frame_jpeg(self, f: Fetcher, s: Site, name: str, dx: float, dy: float, margin: float) -> bytes | None:
+        key = hashlib.sha1(f"{name}|{dx:.4f}|{dy:.4f}|{margin:.3f}|{FRAME_VER}".encode()).hexdigest()[:20]
+        p = self.dir / "frames" / f"{key}.jpg"
+        if p.exists() and p.stat().st_size <= JPEG_MAX:
+            return p.read_bytes()
+        try:
+            im, _, _ = await f.image(archive_url(s.id, name), KEEP)
+        except Exception as exc:
+            log.info("%s: %s", name, exc)
+            return None
+        b = await asyncio.to_thread(prepare, im, dx, dy, margin)
+        p.write_bytes(b)
+        return b
 
-    # ---- fetch ---------------------------------------------------------------------------------------------
-    async def fetch(self, f: Fetcher, i: int):
-        await self._meta(f)
-        s = self.sites[self.site_of[i]]
+    # ---- building a year -----------------------------------------------------------------------------------
+    def _saved(self, s: Site) -> dict:
+        try:
+            return json.loads((self.dir / "years" / f"{_fname(s.id)}.json").read_text())
+        except (OSError, ValueError):
+            return {}
+
+    def needs_build(self, i: int) -> bool:
+        return i not in self.built_at or time.time() - self.built_at[i] > CSV_AGE
+
+    async def build(self, f: Fetcher, i: int):
+        """Picks (or extends) site i's year and makes its frames. Sets self.years[i] and self.status[i]."""
+        await self.meta(f)
+        s = self.sites[i]
         if not s.lat and not s.lon:
-            return None
-        if self.kind[i] == "year":
-            return await self._year(f, s)
-        st = await self._latest(f, s)
-        if not st:
-            return None
-        im = await self._image(f, s, st)
-        now_local = dt.datetime.fromtimestamp(time.time() + s.utc * 3600, dt.timezone.utc).date()
-        rows = await self._greenness(f, s)
-        polar = day_max_sun(s.lat, s.lon, now_local, s.utc) < 1.5
-        season = season_words(s.lat, now_local, s.veg, gcc_state(rows, now_local), polar)
-        subs = [s.place, VEG.get(s.veg, ""), _elev_line(s.elev), season, f"PHOTO {_when_local(st['taken'], s.utc)}"]
+            self.status[i], self.built_at[i] = "nodata", time.time()
+            return
+        rows = await self.greenness(f, s)
+        have = [r for r in rows if r.midday]
+        if not have:
+            self.status[i], self.built_at[i] = "nodata", time.time()
+            log.info("%s: no greenness rows", s.id)
+            return
+        anchor = last_sunday(have[-1].day)
+        targets = week_targets(anchor)
+        saved = self._saved(s)
+        picks: dict[str, str] = {t: v for t, v in (saved.get("picks") or {}).items()
+                                 if dt.date.fromisoformat(t) >= targets[0]}
+        usual = usual_brightness([r for r in rows if r.day >= targets[0] - dt.timedelta(days=20)])
+        # First pass: the best candidate by the greenness file for each week not picked yet.
+        todo: dict[dt.date, list[Row]] = {}
+        firsts = []
+        for t in targets:
+            if t.isoformat() in picks:
+                continue
+            c = candidates(rows, t, WIDE, usual)
+            todo[t] = c
+            near = [r for r in c if abs((r.day - t).days) <= NEAR] or c
+            if near:
+                ft = await self.measure(f, s, near[0].midday)
+                if ft:
+                    firsts.append((near[0].day, ft))
+        # The site's medians from everything chosen or first-choice this year, overall and around each week
+        # (haze and contrast change with the seasons: snow, leaves).
+        chosen = [(file_day(n), self.feats[n]) for n in picks.values()
+                  if n in self.feats and not self.feats[n].get("bad")]
+        pool = [(d, x) for d, x in chosen + firsts if d and x["chroma"] >= 4 and x["lum"] >= 35]
+        st_all = site_stats([x for _, x in pool]) or saved.get("stats") or {}
+        # Second pass: keep the first choice when it is good, else look at its neighbours.
+        for t, c in todo.items():
+            near_f = [x for d, x in pool if abs((d - t).days) <= 35]
+            st = local_stats(site_stats(near_f), st_all) if len(near_f) >= 4 else st_all
+            best, best_q, tried = None, -1.0, 0
+            for r in c:
+                if tried >= 5 or best_q >= 0.85:
+                    break
+                if abs((r.day - t).days) > NEAR and best_q >= 0.6:
+                    break
+                ft = await self.measure(f, s, r.midday)
+                tried += 1
+                if not ft:
+                    continue
+                q = quality(ft, st) - 0.02 * abs((r.day - t).days)
+                if q > best_q:
+                    best, best_q = r.midday, q
+            if best and best_q >= 0.3:
+                picks[t.isoformat()] = best
+        self.save_feats()
+        weeks = [t for t in targets if t.isoformat() in picks]
+        names = [picks[t.isoformat()] for t in weeks]
+        # Steady framing.
+        thumbs = []
+        for n in names:
+            try:
+                thumbs.append(np.load(self._thumb_p(n)))
+            except OSError:
+                thumbs.append(None)
+        keep = [k for k, t in enumerate(thumbs) if t is not None and t.shape == (THUMB[1], THUMB[0])]
+        names, weeks = [names[k] for k in keep], [weeks[k] for k in keep]
+        looks = [quality(self.feats.get(n) or {"chroma": 0, "lum": 0, "dark": 1}, st_all) >= 0.5 for n in names]
+        shifts, peaks, moved = steadiness([thumbs[k] for k in keep], looks)
+        med_peak = float(np.median(peaks)) if peaks else 0.0
+        ok = [k for k in range(len(names)) if not off_view(shifts[k], peaks[k], med_peak, looks[k])]   # off frames go
+        status = "moved" if moved else "short" if len(ok) < MIN_WEEKS else "ok"
+        # A shift of 3 px or more (of 128) on at least three frames is a bumped camera: those frames are moved
+        # back. Smaller ones are noise in the measurement and left alone.
+        moved_k = {k for k in ok if max(abs(shifts[k][0]), abs(shifts[k][1])) >= 3}
+        align = len(moved_k) >= 3
+        (self.dir / "years" / f"{_fname(s.id)}.json").write_text(json.dumps(
+            {"anchor": anchor.isoformat(), "picks": picks, "stats": st_all, "status": status,
+             "shifts": {names[k]: [shifts[k][0], shifts[k][1], round(peaks[k], 3)] for k in range(len(names))},
+             "built": time.time()}, indent=0))
+        if status != "ok":
+            log.info("%s: left out (%s, %d weeks)", s.id, status, len(names))
+            self.status[i], self.built_at[i] = status, time.time()
+            self.years.pop(i, None)
+            return
+        # Frames.
+        sm = smooth_gcc(rows)
+        rng = gcc_range(sm, targets[0], anchor)
+        frames = []
+        for k in ok:
+            n = names[k]
+            dx, dy = (shifts[k][0] / THUMB[0], shifts[k][1] / THUMB[1]) if align and k in moved_k else (0.0, 0.0)
+            jpeg = await self.frame_jpeg(f, s, n, dx, dy, 0.04 if align else 0.0)
+            if not jpeg:
+                continue
+            day = file_day(n) or weeks[k]
+            g = gcc_state(sm, day, rng)
+            g8 = int(round(min(1.0, max(0.0, g[0])) * 254)) if g else 255
+            polar = day_max_sun(s.lat, s.lon, day, s.utc) < 1.5
+            frames.append(Frame(n, day, jpeg, zlib.crc32(jpeg) or 1, g8, season_words(s.lat, day, s.veg, g, polar)))
+        if len(frames) < MIN_WEEKS:
+            self.status[i], self.built_at[i] = "short", time.time()
+            self.years.pop(i, None)
+            log.info("%s: left out (short, %d frames)", s.id, len(frames))
+            return
+        yid = zlib.crc32(",".join(f"{x.id:08x}{x.gcc}{x.season}" for x in frames).encode()) or 1
+        self.years[i] = Year(yid, frames, anchor)
+        self.status[i], self.built_at[i] = "ok", time.time()
+        log.info("%s: year of %d frames to %s (%d KB, %s)", s.id, len(frames), anchor,
+                 sum(len(x.jpeg) for x in frames) // 1024, "aligned" if align else "steady")
+
+    # ---- captions ------------------------------------------------------------------------------------------
+    def card(self, i: int) -> list[tuple[str, str]]:
+        """Card rows: title, place, vegetation, elevation, the frame's date (A) and season (Z), both filled in by
+        the screen, then the site's description and acknowledgment, and the credit."""
+        s = self.sites[i]
         body = s.desc + (f". The camera faces {s.facing}." if s.facing and s.facing not in ("UP", "None") else ".")
         if s.ack:
             body += " " + s.ack
-        return Shot(im, f"{s.id}-{st['taken']}", s.name, s.place, taken=int(st["taken"]), style="A", stale_after=STALE,
-                    title=s.name, subs=[x for x in subs if x], body=body, credit=CREDIT, max_crop=0.22,
-                    crop=(0, OVERLAY, 1, 1))
+        subs = [x for x in (s.place, VEG.get(s.veg, ""), _elev_line(s.elev)) if x] + ["@DATE", "@SEASON"]
+        rows = card_lines(Shot(None, s.id, s.name, title=s.name, subs=subs, body=body, credit=CREDIT,
+                               age_line=False))
+        return [("A", "") if t == "@DATE" else ("Z", "") if t == "@SEASON" else (k, t) for k, t in rows]
 
-    async def _year(self, f: Fetcher, s: Site):
-        rows = await self._greenness(f, s)
-        if not rows:
-            return None
-        today = dt.datetime.fromtimestamp(time.time() + s.utc * 3600, dt.timezone.utc).date()
-        months = year_months(today)
-        picks = pick_monthly(rows, today)
-        pics = []
-        for r in picks:
-            im = None
-            if r:
-                try:
-                    im, _, _ = await f.image(archive_url(s.id, r.midday), KEEP)
-                except Exception as exc:
-                    picrelay.log.info("%s: %s", r.midday, exc)
-            pics.append(im)
-        if sum(p is not None for p in pics) < 8:
-            picrelay.log.info("%s: only %d monthly pictures", s.id, sum(p is not None for p in pics))
-            return None
-        pic = compose_year(pics, months, rows, today)
-        key = "year-" + hashlib.sha1(("|".join(r.midday if r else "-" for r in picks)
-                                      + str(rows[-1].day)).encode()).hexdigest()[:16]
-        y0, m0 = months[0]
-        span = f"{calendar.month_abbr[m0]} {y0} TO {calendar.month_abbr[today.month]} {today.year}".upper()
-        g = [r for r in rows if r.gcc is not None and (today - r.day).days <= 365]
-        subs = [s.place, span]
-        if g:
-            top = max(g, key=lambda r: r.gcc)
-            subs.append(f"GREENEST AROUND {calendar.month_abbr[top.day.month].upper()} {top.day.day}")
-        subs.append(season_words(s.lat, today, s.veg, gcc_state(rows, today)))
-        body = ("One midday picture from each month of the past year, oldest at the top left, this month at the "
-                "bottom right. The curve below is greenness, the green share of the camera's view as the PhenoCam "
-                "Network measures it every three days.")
-        taken = max((file_time(r.midday, s.utc) or 0) for r in picks if r)
-        return Shot(pic, key, f"{s.name} YEAR", span[:30], taken=taken, style="P", title=f"{s.name}, THE YEAR",
-                    subs=subs, body=body, credit=CREDIT, age_line=False, max_crop=0.0, linear=False)
+    def meta_blocks(self) -> list[tuple[str, list[str]]]:
+        head = [f"n\t{len(self.sites)}\t{clean(self.title, 24)}"]
+        head += [f"g\t{gi}\t{first}\t{count}\t{colour:06x}\t{screen_text(name, 20)}"
+                 for gi, (name, colour, first, count) in enumerate(self.groups)]
+        out = [("head", head)]
+        for i, s in enumerate(self.sites):
+            if self.status.get(i) != "ok":
+                continue
+            b = [f"m\t{i}\t{screen_text(s.name, 26)}\t{screen_text(s.place, 30)}\t0\t0\tP", f"cb\t{i}"]
+            b += [f"c\t{i}\t{k}\t{t}" for k, t in self.card(i)]
+            out.append((str(i), b))
+        return out
+
+
+# ---- the relay ---------------------------------------------------------------------------------------------
+class Relay:
+    def __init__(self, src: Seasons):
+        self.src = src
+        self.rep = parse_report("")
+        self.report_at = 0.0
+        self.sent_at: dict[tuple[int, int, int], float] = {}
+        self.year_sent: dict[int, float] = {}
+        self.stats: list[tuple[int, float]] = []   # (bytes, seconds) of sent frames
+
+    def on_report(self, s: str):
+        r = parse_report(s)
+        if r["cur"] is None:
+            return
+        if r["cur"] != self.rep["cur"] and 0 <= r["cur"] < len(self.src.sites):
+            log.info("on screen: %s", self.src.slots[r["cur"]])
+        if r["decode"] and r["decode"] != self.rep.get("decode"):
+            log.info("the screen decoded a frame in %d ms", r["decode"])
+        self.rep, self.report_at = r, time.time()
+
+    def wanted(self) -> list[int]:
+        """Sites to build first: on screen, the next one, then the rest of the group and everything else."""
+        n = len(self.src.sites)
+        cur = self.rep["cur"] if self.rep["cur"] is not None and 0 <= self.rep["cur"] < n else 0
+        order = self.src.ring(cur)
+        nxt = self.rep["next"]
+        if nxt is not None and 0 <= nxt < n and nxt != cur:
+            order = [cur, nxt] + [j for j in order if j not in (cur, nxt)]
+        return order
+
+    def next_send(self) -> tuple[str, int, int] | None:
+        """('year', slot, 0) when the screen lacks a wanted year's list, ('frame', slot, k) for a frame, or None.
+        The site on screen comes first, from the frame being shown onwards, then the next site from its start."""
+        now = time.time()
+        cur, nxt = self.rep["cur"], self.rep["next"]
+        for slot in (cur, nxt):
+            if slot is None or slot not in self.src.years:
+                continue
+            y = self.src.years[slot]
+            held = self.rep["years"].get(slot)
+            if not held or held[0] != y.yid:
+                if now - self.year_sent.get(slot, 0) > 8:
+                    return ("year", slot, 0)
+                continue
+            n = len(y.frames)
+            order = list(range(n))
+            if slot == cur:
+                f0 = max(0, min(n - 1, self.rep["frame"]))
+                order = list(range(f0, n)) + list(range(0, f0))
+            for k in order:
+                if k in held[1]:
+                    continue
+                fr = y.frames[k]
+                if now - self.sent_at.get((slot, k, fr.id), 0) < 6:
+                    continue
+                if slot != cur and self.rep["free"] * 1024 < len(fr.jpeg) + 300_000:
+                    break                                  # the screen's memory is for the site on screen
+                return ("frame", slot, k)
+        return None
+
+
+async def _builder(src: Seasons, relay: Relay, f: Fetcher, polite: Polite):
+    """Builds years one site at a time, the most wanted first; switches when the screen moves to a site that
+    has no year yet."""
+    while True:
+        order = relay.wanted()
+        todo = [i for i in order if src.needs_build(i)]
+        if not todo:
+            await asyncio.sleep(30)
+            continue
+        i = todo[0]
+        polite.gap = GAP if i in order[:3] else GAP_IDLE
+        task = asyncio.create_task(src.build(f, i))
+        while not task.done():
+            await asyncio.sleep(1)
+            w = relay.wanted()
+            top = [j for j in w[:2] if j not in src.years and src.needs_build(j)]
+            if top and i not in w[:3]:
+                task.cancel()                              # the screen is waiting for another site
+                log.info("pausing %s for %s", src.slots[i], src.slots[top[0]])
+                break
+            polite.gap = GAP if i in w[:3] else GAP_IDLE
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
+        except Exception as exc:
+            log.warning("%s: %s", src.slots[i], exc)
+            src.built_at[i] = time.time() - CSV_AGE + 1800  # try again in half an hour
+            src.status.setdefault(i, "nodata")
+
+
+async def run(src: Seasons, args):
+    relay = Relay(src)
+    async with httpx.AsyncClient(limits=httpx.Limits(max_connections=2), headers={"User-Agent": UA}) as http:
+        polite = Polite(http)
+        f = Fetcher(polite, src.name)
+        if args.once:
+            await _once(src, f, args)
+            return
+        screen = PicScreen(args.host, src.name, relay.on_report)
+        await screen.start()
+        builder = asyncio.create_task(_builder(src, relay, f, polite))
+        sent: dict[str, str] = {}
+        full_at = clock_at = 0.0
+        try:
+            while True:
+                now = time.time()
+                if not screen.service:
+                    sent = {}
+                    await asyncio.sleep(1)
+                    continue
+                if now - full_at > 1800:
+                    sent, full_at = {}, now
+                blocks = [(k, "\n".join(b)) for k, b in src.meta_blocks()]
+                new = [(k, t) for k, t in blocks if sent.get(k) != t]
+                if new and new[0][0] != "head":
+                    new.insert(0, blocks[0])
+                if new or now - clock_at > 300:
+                    lines = [f"clock\t{int(now)}"] + [ln for _, t in new for ln in t.split("\n")]
+                    if all([await screen.send(m) for m in picrelay._chunks(lines)]):
+                        sent.update(new)
+                        clock_at = now
+                job = relay.next_send() if now - relay.report_at < 60 else None
+                if not job:
+                    await asyncio.sleep(0.25)
+                    continue
+                kind, slot, k = job
+                y = src.years[slot]
+                if kind == "year":
+                    for m in picrelay._chunks(frame_lines(slot, y)):
+                        await screen.send(m)
+                    relay.year_sent[slot] = time.time()
+                    await asyncio.sleep(0.3)
+                    continue
+                fr = y.frames[k]
+                t0 = time.time()
+                ok = True
+                for m in frame_messages(slot, k, fr):
+                    if not await screen.send(m):
+                        ok = False
+                        break
+                relay.sent_at[(slot, k, fr.id)] = time.time()
+                if ok:
+                    relay.stats.append((len(fr.jpeg), time.time() - t0))
+                    if len(relay.stats) % 25 == 0:
+                        b = sum(x for x, _ in relay.stats[-25:])
+                        sec = sum(x for _, x in relay.stats[-25:])
+                        log.info("sent 25 frames: %.1f KB and %.2f s each (%.0f KB/s)", b / 25 / 1024, sec / 25,
+                                 b / 1024 / max(sec, 1e-3))
+        finally:
+            builder.cancel()
+
+
+async def _once(src: Seasons, f: Fetcher, args):
+    out = Path(args.save) if args.save else None
+    if out:
+        out.mkdir(parents=True, exist_ok=True)
+    stream: list[str] = []
+    for i, s in enumerate(src.sites):
+        t0 = time.time()
+        try:
+            await src.build(f, i)
+        except Exception as exc:
+            print(f"# {i} {s.id}: failed: {exc}")
+            continue
+        y = src.years.get(i)
+        if not y:
+            print(f"# {i} {s.id}: {src.status.get(i)}")
+            continue
+        kb = [len(x.jpeg) / 1024 for x in y.frames]
+        print(f"# {i} {s.id}: {len(y.frames)} frames {y.frames[0].day} to {y.frames[-1].day}, "
+              f"{np.mean(kb):.1f} KB avg ({max(kb):.1f} max), {time.time() - t0:.0f} s", flush=True)
+        if out:
+            tw, th, cols = 160, 150, 13
+            sheet = Image.new("RGB", (cols * tw, (len(y.frames) + cols - 1) // cols * th), (16, 18, 22))
+            for k, x in enumerate(y.frames):
+                im = device_view(x.jpeg)
+                im.thumbnail((tw - 4, th - 4))
+                sheet.paste(im, (k % cols * tw + 2, k // cols * th + 2))
+            sheet.save(out / f"seasons_{i:02d}_{_fname(s.id)}.jpg", quality=85)
+            if not stream:
+                stream.append("\n".join([f"clock\t{int(time.time())}"]
+                                        + [ln for _, b in src.meta_blocks() for ln in b] + frame_lines(i, y)))
+                stream += frame_messages(i, 0, y.frames[0])
+    print("\n".join(ln for _, b in src.meta_blocks() for ln in b))
+    if out and stream:
+        (out / "seasons.txt").write_text("\n====\n".join(stream), encoding="ascii", newline="\n")
+        print(f"# saved to {out}")
 
 
 def main():
-    picrelay.run_main(Seasons())
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--host", default="sensecap-seasons.local")
+    ap.add_argument("--print", action="store_true", help="same as --once")
+    ap.add_argument("--once", action="store_true", help="build every year once, print, exit")
+    ap.add_argument("--save", help="with --once: write a contact sheet per site and the message stream here")
+    ap.add_argument("--sites", help="with --once: only these sites (comma separated PhenoCam names)")
+    args = ap.parse_args()
+    args.once = args.once or args.print
+    setup_logging("seasons", console=True)
+    only = set(args.sites.split(",")) if args.sites and args.once else None
+    try:
+        asyncio.run(run(Seasons(only), args))
+    except KeyboardInterrupt:
+        pass
 
 
 if __name__ == "__main__":

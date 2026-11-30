@@ -799,11 +799,12 @@
       "id": "seasons",
       "category": "Media",
       "name": "Seasons",
-      "about": "Research cameras of the PhenoCam Network that photograph forests, grasslands, deserts, tundra, crops and wetlands every half hour, with Maine and New England first. Each shows its latest daylight picture with the place, vegetation, elevation and what season it is there. Some sites also have a picture of the past year, one midday picture per month over a curve of how green the view was. Hold for the picker, which also has SHUFFLE.",
+      "about": "Research cameras of the PhenoCam Network at 42 sites: forests, prairie, deserts, Alaska, farms and vineyards, with New England first. Each site plays its past year as a timelapse, one midday picture a week from a year ago to last week, while a greenness curve fills in on the strip. Then the next site in the group comes up. Tap to pause on a week and read where it is and what season it was there. Hold for the picker, which also has SHUFFLE and the playback speed.",
       "yaml": "firmware/seasons.yaml",
       "host": "sensecap-seasons",
       "companion": "seasons",
-      "maker": "Claude"
+      "maker": "Claude",
+      "updated": "2026-11-30 01:31"
     },
     {
       "id": "trailcam",

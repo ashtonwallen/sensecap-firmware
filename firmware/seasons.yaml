@@ -1,6 +1,6 @@
-# Seasons: research cameras of the PhenoCam Network pointed at forests, grasslands, deserts, tundra, crops and wetlands, in eight groups with Maine and New England first. Each shows its latest daylight picture with the place, vegetation, elevation and the season there, and some also have a picture of the past year made from one midday picture per month over a greenness curve.
-# Swipe left/right for the next picture in the group; tap for the caption card; hold for the picker's groups page, swipe up for the current group's pictures. SHUFFLE on the groups page shows a random picture every 60, 30 or 15 seconds.
-# No LVGL: picture.h draws at full 480x480 through pixels.h. Data comes from companion/sensecap/seasons.py.
+# Seasons: research cameras of the PhenoCam Network at forests, grasslands, deserts, Alaska, farms and vineyards, in groups with New England first. Each site plays its past year as a timelapse of one midday picture per week, with its name, the frame's date and a greenness curve on the strip; then the next site comes up.
+# Swipe left/right for the next or previous site; tap to pause with the card; hold for the picker's groups page with SHUFFLE and SPEED, swipe up for the current group's sites.
+# No LVGL: seasons.h decodes the JPEG frames with the ESP32-S3's ROM decoder and draws through picture.h and pixels.h. Data comes from companion/sensecap/seasons.py.
 substitutions:
   name: sensecap-seasons
   friendly: Seasons
@@ -33,7 +33,8 @@ api:
       then:
         - lambda: seasons::update(data);
 
-# What the screen shows and holds ("slot cN slot:id ..."): the companion sends only missing pictures.
+# What the screen shows and holds ("cur fN nNEXT dMS kKB s<slot>:<yid>:<frames> ..."): the companion sends only
+# missing frames, the site on screen first.
 text_sensor:
   - platform: template
     id: view_sel
@@ -41,14 +42,14 @@ text_sensor:
     update_interval: never
 
 interval:
-  - interval: 100ms
+  - interval: 50ms
     then:
       - lambda: |-
           seasons::frame();
           static std::string shown;
           static int resend = 0;
-          std::string r = pic::report();
-          if (r != shown || ++resend >= 600) {
+          std::string r = seasons::report();
+          if (r != shown || ++resend >= 1200) {
             shown = r, resend = 0;
             id(view_sel).publish_state(r);
           }
