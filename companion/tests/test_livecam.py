@@ -20,3 +20,10 @@ def test_list_and_frame_messages():
     assert msg.startswith("l\t") and msg.count("|") == len(livecam.CAMS)
     head, body = livecam.frame_messages(7, b"\xff\xd8" + bytes(30000), cam=5)[1].split("\n", 1)
     assert head.split("\t") == ["f", "7", str(livecam.CHUNK // 4 * 3), "30002", "5"]
+
+
+def test_stream_address_expiry():
+    hls = "https://manifest.googlevideo.com/api/manifest/hls_playlist/expire/1796000000/ei/x/ip/1/index.m3u8"
+    assert livecam.expires(hls) == 1796000000
+    assert livecam.expires("https://rr1.googlevideo.com/videoplayback?expire=1796000123&ei=x") == 1796000123
+    assert livecam.expires("https://example.com/live.m3u8") > livecam.time.time() + 3600

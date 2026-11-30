@@ -20,6 +20,7 @@ import asyncio
 import collections
 import io
 import logging
+import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -300,13 +301,21 @@ AHEAD = 2               # frames in flight past the one on screen (they wait in 
 ACK_WAIT = 1.0           # seconds to wait for the screen before sending the next frame anyway
 
 
-_urls: dict[str, tuple[float, str]] = {}   # video id -> (time looked up, HLS address)
-URL_KEEP = 4 * 3600                         # YouTube's addresses last about six hours
+_urls: dict[str, tuple[float, str]] = {}   # video id -> (time the address stops working, HLS address)
+URL_KEEP = 4 * 3600                         # how long to keep an address that doesn't say when it expires
+URL_MARGIN = 15 * 60                        # stop using an address this long before it expires
+
+
+def expires(url: str) -> float:
+    """When a YouTube stream address stops working: its expire field (a path part in HLS addresses, a query
+    field in others), usually about six hours after the lookup."""
+    m = re.search(r"[/?&]expire[/=](\d+)", url)
+    return float(m.group(1)) if m else time.time() + URL_KEEP
 
 
 def stream_url(video_id: str, fresh: bool = False) -> str:
     hit = _urls.get(video_id)
-    if hit and not fresh and time.time() - hit[0] < URL_KEEP:
+    if hit and not fresh and time.time() < hit[0] - URL_MARGIN:
         return hit[1]
     import yt_dlp
     opts = {"quiet": True, "no_warnings": True, "format": "bestvideo[height<=720]/best[height<=720]",
@@ -315,10 +324,10 @@ def stream_url(video_id: str, fresh: bool = False) -> str:
         with yt_dlp.YoutubeDL(opts) as y:
             info = y.extract_info(f"https://www.youtube.com/watch?v={video_id}", download=False)
     except Exception:
-        if hit:          # YouTube refused the lookup (it limits how many it answers): try the address we had
+        if hit and time.time() < hit[0]:  # YouTube refused the lookup (it limits how many it answers)
             return hit[1]
         raise
-    _urls[video_id] = (time.time(), info["url"])
+    _urls[video_id] = (expires(info["url"]), info["url"])
     return info["url"]
 
 
@@ -329,7 +338,7 @@ _pending: set[str] = set()
 def prefetch(video_id: str):
     """Looks a stream's address up in the background, so switching to it skips that step."""
     hit = _urls.get(video_id)
-    if video_id in _pending or (hit and time.time() - hit[0] < URL_KEEP - 600):
+    if video_id in _pending or (hit and time.time() < hit[0] - URL_MARGIN - 600):
         return
     _pending.add(video_id)
 
@@ -341,6 +350,32 @@ def prefetch(video_id: str):
         finally:
             _pending.discard(video_id)
     _lookups.submit(job)
+
+
+YTDLP_AGE = 7 * 86400   # update yt-dlp when its release is older than this (YouTube changes often)
+
+
+def update_ytdlp() -> None:
+    """Upgrades yt-dlp in this environment when it is more than a week old; checked once a day. The new version
+    is used from the companion's next start. A stale yt-dlp breaks or gets refused sooner."""
+    import shutil
+    import subprocess
+    import sys
+    from datetime import datetime
+    from importlib.metadata import version
+    while True:
+        try:
+            v = version("yt-dlp")
+            released = datetime.strptime(".".join(v.split(".")[:3]), "%Y.%m.%d").timestamp()
+            uv = shutil.which("uv")
+            if uv and time.time() - released > YTDLP_AGE:
+                r = subprocess.run([uv, "pip", "install", "--upgrade", "--python", sys.executable, "yt-dlp"],
+                                   capture_output=True, text=True, timeout=300,
+                                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                log.info("yt-dlp %s: update %s", v, "ok" if r.returncode == 0 else "failed: " + r.stderr[-200:])
+        except Exception as exc:
+            log.info("yt-dlp update check failed: %s", exc)
+        time.sleep(86400)
 
 
 def next_in_group(cam: int) -> int:
@@ -497,6 +532,7 @@ class Acks:
 
 
 async def run(args):
+    threading.Thread(target=update_ytdlp, name="ytdlp-update", daemon=True).start()
     acks = Acks()
     screen = PicScreen(args.host, "livecam", acks.on_view)
     await screen.start()
@@ -531,7 +567,8 @@ async def run(args):
             grab.start()
             status = None
             await screen.send(caption(CAMS[cam]))
-            prefetch(CAMS[next_in_group(cam)].video)
+            if acks.shuffle_next is None:       # shuffling: only the screen's next pick is worth looking up
+                prefetch(CAMS[next_in_group(cam)].video)
         if acks.shuffle_next is not None and 0 <= acks.shuffle_next < len(CAMS):
             prefetch(CAMS[acks.shuffle_next].video)
         assert grab is not None
