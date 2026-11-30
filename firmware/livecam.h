@@ -6,18 +6,22 @@
 // pushes the other to the panel (about 33 ms), so a frame takes about as long as the slower of the two.
 // A full-size frame is decoded as RGB565 straight into a screen buffer; a smaller one is decoded as RGB888 and
 // scaled up (2x, 3x) with ordered dithering.
-// Touch: tap = next camera in the group; swipe left/right = next/previous group; hold = the picker (groups on the
-// left, their cameras on the right; tap a camera to show it, anywhere else to close). The camera is remembered across
-// restarts and reported to the PC, which switches streams. Pictures still in flight from the old camera are dropped.
+// Touch: tap = next camera in the group (in shuffle: another random one); swipe left/right = next/previous group;
+// hold = the picker: SHUFFLE and the groups on the left, the shuffle choices or the group's cameras on the right
+// (a column longer than 8 pages with MORE); tap a camera to show it, anywhere else to close. Shuffle moves to a
+// random camera every 2, 5 or 15 minutes, and skips one the PC says is offline. The camera and the shuffle setting
+// are remembered across restarts; the camera is reported to the PC, which switches streams. Pictures still in flight
+// from the old camera are dropped.
 // Messages to the set_livecam action:
 //   "f<TAB>seq<TAB>offset<TAB>total<TAB>cam\n<payload>"   a piece of frame `seq` of camera `cam`, bytes
 //                                                    packed 3 to 4 characters (+48)
 //   "l<TAB>group|name<TAB>group|name..."             the camera list, in order
 //   "c<TAB>text"                                     caption line along the bottom ("" for none)
 //   "s<TAB>text"                                     status under the camera's name while it loads ("OFFLINE")
+//   "u<TAB>n"                                        shuffle setting (0 off, 1-3: every 2, 5, 15 min), as the picker
 //   "w<TAB>cam"                                      choose a camera, as a tap would
 //   "o<TAB>dither"                                   "1": decode full-size frames as RGB888 and dither them too
-// View text sensor: "v<camera> s<seq on screen> n<frames shown> d<decode ms> p<push ms> b<bad frames> i<ms idle
+// View text sensor: "v<camera> x<next shuffle camera, -1 when off> s<seq on screen> n<frames shown> d<decode ms> p<push ms> b<bad frames> i<ms idle
 // before the last frame arrived> c<ms between the last two frames>".
 #pragma once
 
@@ -26,6 +30,7 @@
 #define PX_SCALE 1
 #include "pixels.h"
 #include "esp_jpeg_dec.h"
+#include "esp_random.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "freertos/semphr.h"
@@ -61,14 +66,18 @@ inline volatile bool dither_full = false;
 inline char caption[40] = "";
 
 // cameras and menus (main loop)
-static const int MAX_CAMS = 64, PK_ROWS = 8, PK_Y = 44, PK_H = 54, PK_GX = 8, PK_GW = 168, PK_CX = 184, PK_CW = 288;
+static const int MAX_CAMS = 255, PK_ROWS = 8, PK_Y = 44, PK_H = 54, PK_GX = 8, PK_GW = 168, PK_CX = 184, PK_CW = 288;
 inline std::string cam_group[MAX_CAMS], cam_name[MAX_CAMS];
 inline int ncams = 0;
 inline volatile int want = 0;        // the camera chosen on screen
 inline volatile int shown_cam = -1;  // the camera of the frame on screen
 inline volatile bool picking = false, tuning = true;
 inline bool ui_dirty = true;
-inline int pick_group = 0;
+inline int pick_item = 0, lpage = 0, rpage = 0;  // picker: entry chosen on the left (0 = SHUFFLE), pages shown
+inline int shuffle = 0;                           // index into SHUFFLE_MIN (0 = off)
+inline uint32_t switched_ms = 0;
+inline int shuffle_pick = -1;
+inline esphome::ESPPreferenceObject shuffle_pref;
 inline std::string status = "WAITING FOR PC";
 inline uint16_t *ui = nullptr;  // picker / loading screen, pushed through the same queue as frames
 inline volatile bool ui_busy = false;
@@ -304,7 +313,7 @@ inline void draw_loading() {
     px::rect(0, 0, px::W, px::H, 0);
     bool known = want < ncams;
     if (known) {
-      std::string g = cam_group[want], n = fit(cam_name[want], 3, px::W - 24);
+      std::string g = (shuffle ? "SHUFFLE  " : "") + cam_group[want], n = fit(cam_name[want], 3, px::W - 24);
       txt(px::W / 2 - px::text_width(g.c_str(), 2) / 2, 186, g, C_DIM, 2);
       txt(px::W / 2 - px::text_width(n.c_str(), 3) / 2, 214, n, C_TXT, 3);
     }
@@ -313,33 +322,71 @@ inline void draw_loading() {
   });
 }
 
+// Picker columns page when they hold more than PK_ROWS entries: the last row is MORE.
+inline int per_page(int n) { return n > PK_ROWS ? PK_ROWS - 1 : PK_ROWS; }
+inline int pages(int n) { return (n + per_page(n) - 1) / per_page(n); }
+// The entry at row r of a column of n on page p: an index, -2 for MORE, -1 for nothing.
+inline int at_row(int n, int p, int r) {
+  if (n > PK_ROWS && r == PK_ROWS - 1) return -2;
+  int i = p * per_page(n) + r;
+  return r < per_page(n) && i < n ? i : -1;
+}
+
+static const int SHUFFLE_MIN[] = {0, 2, 5, 15};  // shuffle choices, minutes (0 = off)
+static const int NSHUF = 4;
+inline std::string shuffle_label(int i) { return i == 0 ? std::string("OFF") : "EVERY " + std::to_string(SHUFFLE_MIN[i]) + " MIN"; }
+
+// Left column: SHUFFLE, then the groups. Right column: shuffle choices, or the group's cameras.
+inline int left_count() { return 1 + (int) groups().size(); }
+inline std::vector<std::string> right_items(std::vector<int> *cams = nullptr) {
+  std::vector<std::string> v;
+  if (pick_item == 0) {
+    for (int i = 0; i < NSHUF; i++) v.push_back(shuffle_label(i));
+    return v;
+  }
+  auto g = groups();
+  if (pick_item - 1 >= (int) g.size()) return v;
+  auto c = cams_in(g[pick_item - 1]);
+  for (int i : c) v.push_back(cam_name[i]);
+  if (cams) *cams = c;
+  return v;
+}
+
+inline void button(int x, int y, int w, const std::string &label, bool on, bool more) {
+  px::rect(x, y, w, PK_H - 6, on ? C_RULE : C_BAR);
+  if (on) px::rect(x, y, 4, PK_H - 6, C_STEP);
+  txt(x + 14, y + (PK_H - 6) / 2 - 7, fit(label, 2, w - 20), more ? C_STEP : on ? C_TXT : C_DIM, 2);
+}
+
 inline void draw_picker() {
   show_ui([] {
     px::rect(0, 0, px::W, px::H, C_PANEL);
     txt(PK_GX + 4, 14, "LIVE CAMS", C_DIM, 2);
     auto g = groups();
-    for (int i = 0; i < (int) g.size() && i < PK_ROWS; i++) {
-      int y = PK_Y + i * PK_H;
-      bool on = i == pick_group;
-      px::rect(PK_GX, y, PK_GW, PK_H - 6, on ? C_RULE : C_BAR);
-      if (on) px::rect(PK_GX, y, 4, PK_H - 6, C_STEP);
-      txt(PK_GX + 14, y + (PK_H - 6) / 2 - 7, fit(g[i], 2, PK_GW - 20), on ? C_TXT : C_DIM, 2);
+    int nl = left_count();
+    for (int r = 0; r < PK_ROWS; r++) {
+      int i = at_row(nl, lpage, r);
+      if (i == -1) continue;
+      std::string label = i == -2 ? "MORE " + std::to_string(lpage + 1) + "/" + std::to_string(pages(nl))
+                                  : i == 0 ? std::string("SHUFFLE") : g[i - 1];
+      button(PK_GX, PK_Y + r * PK_H, PK_GW, label, i == pick_item, i == -2);
     }
-    if (pick_group < (int) g.size()) {
-      auto c = cams_in(g[pick_group]);
-      for (int i = 0; i < (int) c.size() && i < PK_ROWS; i++) {
-        int y = PK_Y + i * PK_H;
-        bool on = c[i] == want;
-        px::rect(PK_CX, y, PK_CW, PK_H - 6, on ? C_RULE : C_BAR);
-        if (on) px::rect(PK_CX, y, 4, PK_H - 6, C_STEP);
-        txt(PK_CX + 14, y + (PK_H - 6) / 2 - 7, fit(cam_name[c[i]], 2, PK_CW - 20), on ? C_TXT : C_DIM, 2);
-      }
+    std::vector<int> cams;
+    auto items = right_items(&cams);
+    int nr = (int) items.size();
+    for (int r = 0; r < PK_ROWS; r++) {
+      int i = at_row(nr, rpage, r);
+      if (i == -1) continue;
+      bool on = i >= 0 && (pick_item == 0 ? i == shuffle : !shuffle && cams[i] == want);
+      std::string label = i == -2 ? "MORE " + std::to_string(rpage + 1) + "/" + std::to_string(pages(nr)) : items[i];
+      button(PK_CX, PK_Y + r * PK_H, PK_CW, label, on, i == -2);
     }
   });
 }
 
 inline void set_cam(int c) {
   if (c < 0 || c >= ncams) return;
+  switched_ms = esphome::millis();
   if (c != want) {
     want = c;
     uint8_t b = (uint8_t) c;
@@ -348,6 +395,25 @@ inline void set_cam(int c) {
     tuning = true;
   }
   ui_dirty = true;
+}
+
+inline void set_shuffle(int s) {
+  shuffle = std::max(0, std::min(NSHUF - 1, s));
+  uint8_t b = (uint8_t) shuffle;
+  shuffle_pref.save(&b);
+}
+
+// The next shuffle camera is drawn ahead and reported ("x<cam>"), so the PC can look its stream up early.
+inline void draw_shuffle_pick() {
+  if (ncams < 2) return;
+  int c = (int) (esp_random() % (uint32_t) (ncams - 1));
+  shuffle_pick = c >= want ? c + 1 : c;
+}
+inline void shuffle_next() {
+  if (ncams < 2) return;
+  if (shuffle_pick < 0 || shuffle_pick >= ncams || shuffle_pick == want) draw_shuffle_pick();
+  set_cam(shuffle_pick);
+  draw_shuffle_pick();
 }
 
 inline void set_list(const std::string &body) {
@@ -364,33 +430,74 @@ inline void set_list(const std::string &body) {
   ncams = n;
   if (want >= ncams) want = 0;
   if (status == "WAITING FOR PC") status = "";
+  if (shuffle) draw_shuffle_pick();
   ui_dirty = true;
+}
+
+inline void open_picker() {
+  picking = true;
+  pick_item = shuffle ? 0 : group_of(want) + 1;
+  lpage = pick_item / per_page(left_count());
+  rpage = 0;
+  if (!shuffle) {
+    std::vector<int> cams;
+    int nr = (int) right_items(&cams).size();
+    for (int i = 0; i < (int) cams.size(); i++)
+      if (cams[i] == want) rpage = i / per_page(nr);
+  } else {
+    rpage = 0;
+  }
+  ui_dirty = true;
+}
+
+inline void picker_tap(int x, int y) {
+  int r = (y - PK_Y) / PK_H;
+  bool row = y >= PK_Y && r < PK_ROWS;
+  if (row && x >= PK_GX && x < PK_GX + PK_GW) {
+    int i = at_row(left_count(), lpage, r);
+    if (i == -2) lpage = (lpage + 1) % pages(left_count());
+    else if (i >= 0) pick_item = i, rpage = 0;
+    if (i != -1) {
+      ui_dirty = true;
+      return;
+    }
+  } else if (row && x >= PK_CX) {
+    std::vector<int> cams;
+    int nr = (int) right_items(&cams).size();
+    int i = at_row(nr, rpage, r);
+    if (i == -2) {
+      rpage = (rpage + 1) % pages(nr);
+      ui_dirty = true;
+      return;
+    }
+    if (i >= 0 && pick_item == 0) {
+      set_shuffle(i);
+      if (shuffle) shuffle_next();
+    } else if (i >= 0) {
+      set_shuffle(0);
+      set_cam(cams[i]);
+    }
+  }
+  picking = false, ui_dirty = true;
 }
 
 inline void handle_touch() {
   px::Event e = px::poll();
   if (e == px::NONE || ncams == 0) return;
-  auto g = groups();
   if (picking) {
-    if (e == px::TAP) {
-      int r = (px::event_y - PK_Y) / PK_H;
-      bool row = px::event_y >= PK_Y && r < PK_ROWS;
-      if (row && px::event_x >= PK_GX && px::event_x < PK_GX + PK_GW && r < (int) g.size()) {
-        pick_group = r, ui_dirty = true;
-        return;
-      }
-      auto c = cams_in(g[std::min(pick_group, (int) g.size() - 1)]);
-      if (row && px::event_x >= PK_CX && r < (int) c.size()) set_cam(c[r]);
-      picking = false, ui_dirty = true;
-    } else if (e != px::HOLD) {
-      picking = false, ui_dirty = true;
-    }
+    if (e == px::TAP) picker_tap(px::event_x, px::event_y);
+    else if (e != px::HOLD) picking = false, ui_dirty = true;
     return;
   }
+  auto g = groups();
   int gi = group_of(want);
   if (e == px::HOLD) {
-    picking = true, pick_group = gi, ui_dirty = true;
+    open_picker();
   } else if (e == px::TAP) {
+    if (shuffle) {
+      shuffle_next();
+      return;
+    }
     auto c = cams_in(g[gi]);
     for (int i = 0; i < (int) c.size(); i++)
       if (c[i] == want) {
@@ -398,14 +505,21 @@ inline void handle_touch() {
         break;
       }
   } else if (e == px::SWIPE_LEFT || e == px::SWIPE_RIGHT) {
+    set_shuffle(0);
     int ng = (gi + (e == px::SWIPE_LEFT ? 1 : (int) g.size() - 1)) % (int) g.size();
     set_cam(cams_in(g[ng])[0]);
   }
 }
 
-// Every 20 ms from the main loop: touch, and the picker or loading screen when it changed.
+// Every 20 ms from the main loop: touch, shuffle, and the picker or loading screen when it changed.
 inline void frame() {
   handle_touch();
+  uint32_t now = esphome::millis();
+  if (shuffle && !picking && ncams > 1) {
+    bool due = now - switched_ms > (uint32_t) SHUFFLE_MIN[shuffle] * 60000u;
+    bool dead = tuning && status == "OFFLINE" && now - switched_ms > 4000;  // skip cameras that are down
+    if (due || dead) shuffle_next();
+  }
   if (!ui_dirty) return;
   ui_dirty = false;
   if (picking) draw_picker();
@@ -424,6 +538,9 @@ inline void update(const std::string &data) {
     caption[n] = 0;
   } else if (data.size() >= 3 && data[0] == 'o' && data[1] == '\t') {
     dither_full = data[2] == '1';
+  } else if (data.size() >= 3 && data[0] == 'u' && data[1] == '\t') {
+    set_shuffle(atoi(data.c_str() + 2));
+    if (shuffle) shuffle_next();
   } else if (data.size() >= 3 && data[0] == 'w' && data[1] == '\t') {
     set_cam(atoi(data.c_str() + 2));
   } else if (data.size() >= 2 && data[0] == 'l' && data[1] == '\t') {
@@ -437,7 +554,7 @@ inline void update(const std::string &data) {
 
 inline std::string report() {
   char b[96];
-  snprintf(b, sizeof b, "v%d s%u n%u d%u p%u b%u i%u c%u", (int) want, (unsigned) shown_seq, (unsigned) shown,
+  snprintf(b, sizeof b, "v%d x%d s%u n%u d%u p%u b%u i%u c%u", (int) want, shuffle ? shuffle_pick : -1, (unsigned) shown_seq, (unsigned) shown,
            (unsigned) decode_ms, (unsigned) push_ms, (unsigned) bad, (unsigned) idle_ms, (unsigned) cycle_ms);
   return b;
 }
@@ -457,6 +574,8 @@ inline void init() {
   cam_pref = esphome::global_preferences->make_preference<uint8_t>(0x4C495643u, true);
   uint8_t b;
   if (cam_pref.load(&b) && b < MAX_CAMS) want = b;
+  shuffle_pref = esphome::global_preferences->make_preference<uint8_t>(0x4C495653u, true);
+  if (shuffle_pref.load(&b) && b < 4) shuffle = b;
   px_lock = xSemaphoreCreateMutex();
   job_sem = xSemaphoreCreateBinary();
   ready_q = xQueueCreate(2, sizeof(Ready));

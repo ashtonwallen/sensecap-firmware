@@ -9,11 +9,9 @@ def test_cams_fit_the_screen():
             groups.append(c.group)
         assert len(c.name) <= 22, c.name          # picker button: 268 px at 12 px a character
         assert c.name == c.name.upper() and "|" not in c.name and "\t" not in c.name
-        assert len(f"{c.name}  {c.credit}") <= 38, c.name
-    assert len(groups) <= 8                         # picker rows
     for g in groups:
-        assert 1 <= sum(c.group == g for c in livecam.CAMS) <= 8, g
-    assert len(livecam.CAMS) <= 64                  # MAX_CAMS in livecam.h
+        assert len(g) <= 12, g                      # picker group button: 148 px
+    assert len(livecam.CAMS) <= 255                 # MAX_CAMS in livecam.h (and a byte in its memory)
     assert len({c.video for c in livecam.CAMS}) == len(livecam.CAMS)
 
 
