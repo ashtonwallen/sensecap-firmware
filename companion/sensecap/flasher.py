@@ -357,7 +357,8 @@ def set_brightness(pct: int, ip: str | None = None) -> None:
     asyncio.run(go())
 
 
-def install(fw: dict, say) -> None:
+def install(fw: dict, say, test: bool = False) -> None:
+    """test=True is a check flash: it doesn't count as an install, so NEW and UPDATED stay."""
     pc = pc_address()
     y = yaml_path(fw)
     say(f"Installing {fw['name']}")
@@ -402,13 +403,16 @@ def install(fw: dict, say) -> None:
             raise RuntimeError(f"{upload_error}. {status}") from upload_error
         raise RuntimeError(f"Upload completed. {status}")
     done = {**installed_dates(), fw["id"]: time.strftime("%Y-%m-%d %H:%M")}
-    save_state(active=running, last_ip=ip, installed=done)
+    if test:
+        save_state(active=running, last_ip=ip)
+    else:
+        save_state(active=running, last_ip=ip, installed=done)
     try:
         set_brightness(load_state().get("brightness", 100), ip)
     except Exception as exc:
         say(f"Couldn't set brightness: {exc}")
     start_service()
-    log_line(f"installed {fw['name']} ({ip})")
+    log_line(f"{'test-installed' if test else 'installed'} {fw['name']} ({ip})")
     say(f"{fw['name']} is on the screen.")
 
 
@@ -792,6 +796,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--list", action="store_true", help="print where the screen is and what's on it")
     ap.add_argument("--install", metavar="ID", help="install a firmware without the window")
+    ap.add_argument("--test", action="store_true", help="with --install: a check flash that keeps NEW / UPDATED")
     ap.add_argument("--brightness", type=int, metavar="PCT", help="set the screen's backlight (5-100)")
     args = ap.parse_args()
     if args.brightness is not None:
@@ -803,7 +808,7 @@ def main():
                           "autostart": SHORTCUT.exists(), "pc": pc_address()}, indent=2))
     elif args.install:
         fw = next(f for f in firmwares() if f["id"] == args.install)
-        install(fw, print)
+        install(fw, print, test=args.test)
     else:
         app()
 
