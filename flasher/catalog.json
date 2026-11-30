@@ -775,6 +775,26 @@
       "maker": "Claude"
     },
     {
+      "id": "bluemarble",
+      "category": "Media",
+      "name": "Blue Marble",
+      "about": "The whole Earth from space: the latest day of pictures from NASA's EPIC camera in time order, so swiping watches the planet turn, plus the newest views from the GOES-East, GOES-West and Himawari weather satellites. Hold for the picker, which also has SHUFFLE.",
+      "yaml": "firmware/bluemarble.yaml",
+      "host": "sensecap-bluemarble",
+      "companion": "bluemarble",
+      "maker": "Claude"
+    },
+    {
+      "id": "openocean",
+      "category": "Media",
+      "name": "Open Ocean",
+      "about": "NOAA buoy camera pictures from far out at sea in eleven ocean groups, from New England and the Caribbean to the Bering Sea and Hawaii. Each comes with that buoy's waves, wind, air and water temperature and pressure, and there are two maps of every camera buoy colored by wave height. The cameras only work in daylight, so at night most pictures are hours old. Hold for the picker, which also has SHUFFLE.",
+      "yaml": "firmware/openocean.yaml",
+      "host": "sensecap-openocean",
+      "companion": "openocean",
+      "maker": "Claude"
+    },
+    {
       "id": "newspapers",
       "category": "Media",
       "name": "Old Newspapers",

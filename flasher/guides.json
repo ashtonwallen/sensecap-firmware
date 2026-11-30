@@ -4774,5 +4774,147 @@
         ]
       ]
     }
+  ],
+  "bluemarble": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Swipe left / right",
+          "Next picture in the group. In an EPIC group the Earth turns from one to the next."
+        ],
+        [
+          "Tap",
+          "Caption card; tap again to close."
+        ],
+        [
+          "Hold",
+          "The groups; tap one to see its pictures."
+        ],
+        [
+          "SHUFFLE",
+          "Last cell on the groups page. Each tap steps OFF, every 60 s, 30 s, 15 s. Random pictures, each once before any repeats; picking a picture turns it off."
+        ],
+        [
+          "Swipe while shuffling",
+          "Left for another random picture now, right for the one before."
+        ],
+        [
+          "Swipe up",
+          "The pictures in this group; tap one to go there."
+        ],
+        [
+          "In the picker",
+          "Swipe sideways for the next page, down to close."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Groups",
+          "EPIC natural color, EPIC enhanced color, GOES-East, GOES-West and Himawari."
+        ],
+        [
+          "EPIC",
+          "NASA's camera on DSCOVR, between 1.3 and 1.6 million km out toward the Sun, takes about 13 pictures of the sunlit Earth a day. The newest day's pictures are shown in the order they were taken. They reach NASA's archive a day or two late."
+        ],
+        [
+          "GOES",
+          "NOAA's two American weather satellites. Each group has the full disk, the continental US and a few regions, in GeoColor, which shows true color by day and city lights and clouds at night."
+        ],
+        [
+          "Himawari",
+          "Japan's weather satellite: the full disk, Japan, Australia and New Zealand in true color. When a region is dark, the last daylight view is shown instead."
+        ],
+        [
+          "Strip",
+          "Which view it is, then the date for EPIC or how long ago the picture was posted for the others."
+        ],
+        [
+          "Card",
+          "Which part of the Earth faces the camera, the time, how far DSCOVR was from the Earth and the Sun, or the satellite and the view, a line about it, and the credit."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Reads NASA's EPIC archive, NOAA's GOES image site and JMA's Himawari images, prepares the pictures and sends them over Wi-Fi. The weather satellite picture on screen is checked every 10 minutes, EPIC every hour."
+        ]
+      ]
+    }
+  ],
+  "openocean": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Swipe left / right",
+          "Next buoy in the group."
+        ],
+        [
+          "Tap",
+          "Caption card; tap again to close."
+        ],
+        [
+          "Hold",
+          "The groups; tap one to see its buoys."
+        ],
+        [
+          "SHUFFLE",
+          "Last cell on the groups page. Each tap steps OFF, every 60 s, 30 s, 15 s. Random buoys, each once before any repeats, with fresh pictures before stale ones; picking a buoy turns it off."
+        ],
+        [
+          "Swipe while shuffling",
+          "Left for another random buoy now, right for the one before."
+        ],
+        [
+          "Swipe up",
+          "The buoys in this group; tap one to go there."
+        ],
+        [
+          "In the picker",
+          "Swipe sideways for the next page, down to close."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Groups",
+          "New England, the Mid-Atlantic, the Southeast coast, the open Atlantic, the Gulf of Mexico, the Caribbean, California, the Pacific Northwest, the Gulf of Alaska, the Bering Sea and Hawaii, then the two maps. Buoys whose camera has not sent a usable picture are left out."
+        ],
+        [
+          "Pictures",
+          "Each buoy's camera takes six views around the horizon about once an hour. The two clearest are stacked, or the only clear one is shown alone. Dark, washed-out and featureless views are skipped, and when a whole set is unusable the last good one stays up."
+        ],
+        [
+          "Strip",
+          "The buoy's name and number, then how long ago the picture was taken. STALE means more than 20 hours, which is normal at night and in an Alaskan winter."
+        ],
+        [
+          "Card",
+          "Where the buoy is in plain words, when the picture was taken, the latest waves, wind, air and water temperature and pressure from the buoy itself, and the time of those readings."
+        ],
+        [
+          "Maps",
+          "Every camera buoy as a dot colored by its latest wave height in feet, gray when it has no wave reading. A white ring marks buoys with a picture from the last three hours."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Reads NOAA's buoy camera list, pictures and readings, picks and prepares the pictures and sends them over Wi-Fi. It checks the camera list every 10 minutes and each buoy's readings about once an hour."
+        ]
+      ]
+    }
   ]
 }

@@ -1,0 +1,59 @@
+# Open Ocean: NOAA BuoyCAM pictures from buoys far out at sea in eleven ocean groups, each with that buoy's own waves, wind, air and water temperature and pressure, plus two PC-drawn maps of every camera buoy colored by wave height.
+# Swipe left/right for the next buoy in the group; tap for the caption card; hold for the picker's groups page, swipe up for the current group's buoys. SHUFFLE on the groups page shows a random buoy every 60, 30 or 15 seconds, fresh pictures first.
+# No LVGL: picture.h draws at full 480x480 through pixels.h. Data comes from companion/sensecap/openocean.py.
+substitutions:
+  name: sensecap-openocean
+  friendly: Open Ocean
+
+esphome:
+  includes:
+    - openocean.h  # first: it sets the 480x480 canvas before pixels.h
+    - picture.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          openocean::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_openocean
+      variables:
+        data: string
+      then:
+        - lambda: openocean::update(data);
+
+# What the screen shows and holds ("slot cN slot:id ..."): the companion sends only missing pictures.
+text_sensor:
+  - platform: template
+    id: view_sel
+    name: View
+    update_interval: never
+
+interval:
+  - interval: 100ms
+    then:
+      - lambda: |-
+          openocean::frame();
+          static std::string shown;
+          static int resend = 0;
+          std::string r = pic::report();
+          if (r != shown || ++resend >= 600) {
+            shown = r, resend = 0;
+            id(view_sel).publish_state(r);
+          }
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          if (t.is_valid()) pic::set_time((uint32_t) t.timestamp);

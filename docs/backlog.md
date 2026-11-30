@@ -20,7 +20,10 @@ Two builders at a time, one build at a time. Each wave finishes before the next 
 
 4. Wave 4 (started 2026-11-29): Open Cameras expansion (White Mountains, a few NOAA buoy cameras, Norway, US Antarctic stations, fire lookouts, other state DOTs); Mars Postcards (Perseverance and Curiosity raw images by camera, beyond Deep Sky's single rover photo).
 5. Wave 5: Blue Marble (EPIC whole-Earth through the day, GOES views); Open Ocean (NOAA buoy cameras with that buoy's waves, wind and water temperature).
-6. Wave 6: Seasons (PhenoCam research cameras, a place's year); Fire Watch (fire lookout cameras with fire weather).
+6. Wave 6: Seasons (PhenoCam research cameras, a place's year); Fire Watch (fire lookout cameras with fire weather; HPWREN needs a licence, so satellite fire detections and any lookout cameras that allow it).
+7. Wave 7: Trail Cam (open camera-trap archives such as LILA and Snapshot Safari, shown at the matching hour of night, with shuffle); Photochrom (Library of Congress photochrom prints and other public-domain colour views, Maine and New England first, then everywhere, with shuffle).
+8. Wave 8: Deep Sky expanded into groups (APOD, ESA/Webb, ESA/Hubble and other open galleries) with shuffle.
+Deep Sea and Herbarium: in the owner's TODO (2026-11-29).
 
 Polish means bringing a Codex firmware up to the Plane Spotter standard: views, touch, real data, art.
 
