@@ -805,6 +805,16 @@
       "maker": "Claude"
     },
     {
+      "id": "trailcam",
+      "category": "Media",
+      "name": "Trail Cam",
+      "about": "Wildlife pictures from research camera traps, out of the open archives on LILA BC, shown like a trail camera's feed with the animal's name and the camera's clock time. Maine, New Hampshire, Vermont and Massachusetts come first, then the Pacific Northwest, California, the Serengeti, South Africa, Kenya, Colombia and New Zealand. The PC picks pictures taken near the time of day it is now, so nights bring infrared shots, and changes the set every two hours. Hold for the picker, which also has SHUFFLE.",
+      "yaml": "firmware/trailcam.yaml",
+      "host": "sensecap-trailcam",
+      "companion": "trailcam",
+      "maker": "Claude"
+    },
+    {
       "id": "firewatch",
       "category": "Media",
       "name": "Fire Watch",

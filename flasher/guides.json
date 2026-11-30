@@ -5058,5 +5058,70 @@
         ]
       ]
     }
+  ],
+  "trailcam": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Swipe left / right",
+          "Next picture in the group."
+        ],
+        [
+          "Tap",
+          "Caption card; tap again to close."
+        ],
+        [
+          "Hold",
+          "The groups; tap one to see its pictures."
+        ],
+        [
+          "SHUFFLE",
+          "Last cell on the groups page. Each tap steps OFF, every 60 s, 30 s, 15 s. Random pictures, each once before any repeats; picking a picture turns it off."
+        ],
+        [
+          "Swipe while shuffling",
+          "Left for another random picture now, right for the one before."
+        ],
+        [
+          "Swipe up",
+          "The pictures in this group; tap one to go there."
+        ],
+        [
+          "In the picker",
+          "Swipe sideways for the next page, down to close."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Groups",
+          "Maine, New Hampshire, Vermont, Massachusetts and the Connecticut River valley, the Pacific Northwest, California, the Serengeti, South Africa, Kenya, Colombia and New Zealand."
+        ],
+        [
+          "Pictures",
+          "Archive pictures from research camera traps, chosen from those taken within an hour or so of the time of day it is now, so evenings show dusk and nights show infrared shots. Only pictures where LILA BC's MegaDetector results show a clearly visible animal and no person are used, the best frame of each burst, zoomed in a little when the animal is small. A new set comes every two hours, one species at a time before any repeats. Only wild animals are shown."
+        ],
+        [
+          "Strip",
+          "The animal's name and the time on the camera's clock when it took the picture."
+        ],
+        [
+          "Card",
+          "The common and scientific name, the place, the date and time, the moon at night, a line about the camera project, and the credit and licence."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Downloads each archive's label file and animal detections once, keeps a small index of them (about 1 MB), and fetches only the single pictures it shows."
+        ]
+      ]
+    }
   ]
 }

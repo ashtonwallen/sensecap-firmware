@@ -1,0 +1,59 @@
+# Trail Cam: wildlife pictures from research camera traps (open archives on LILA BC) in eleven place groups, shown like a trail camera's feed with the animal's name and the camera's clock time, picked to match the time of day now.
+# Swipe left/right for the next picture in the group; tap for the caption card; hold for the picker's groups page, swipe up for the current group's pictures. SHUFFLE on the groups page mixes all groups, a random picture every 60, 30 or 15 seconds.
+# No LVGL: picture.h draws at full 480x480 through pixels.h. Data comes from companion/sensecap/trailcam.py.
+substitutions:
+  name: sensecap-trailcam
+  friendly: Trail Cam
+
+esphome:
+  includes:
+    - trailcam.h  # first: it sets the 480x480 canvas before pixels.h
+    - picture.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          trailcam::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_trailcam
+      variables:
+        data: string
+      then:
+        - lambda: trailcam::update(data);
+
+# What the screen shows and holds ("slot cN slot:id ..."): the companion sends only missing pictures.
+text_sensor:
+  - platform: template
+    id: view_sel
+    name: View
+    update_interval: never
+
+interval:
+  - interval: 100ms
+    then:
+      - lambda: |-
+          trailcam::frame();
+          static std::string shown;
+          static int resend = 0;
+          std::string r = pic::report();
+          if (r != shown || ++resend >= 600) {
+            shown = r, resend = 0;
+            id(view_sel).publish_state(r);
+          }
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          if (t.is_valid()) pic::set_time((uint32_t) t.timestamp);
