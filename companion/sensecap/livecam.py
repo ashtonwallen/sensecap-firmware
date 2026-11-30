@@ -357,10 +357,10 @@ YTDLP_AGE = 7 * 86400   # update yt-dlp when its release is older than this (You
 
 def update_ytdlp() -> None:
     """Upgrades yt-dlp in this environment when it is more than a week old; checked once a day. The new version
-    is used from the companion's next start. A stale yt-dlp breaks or gets refused sooner."""
+    is used from the companion's next start; uv.lock is updated with it (commit it now and then). A stale yt-dlp breaks or gets refused sooner."""
     import shutil
     import subprocess
-    import sys
+    from pathlib import Path
     from datetime import datetime
     from importlib.metadata import version
     while True:
@@ -369,9 +369,12 @@ def update_ytdlp() -> None:
             released = datetime.strptime(".".join(v.split(".")[:3]), "%Y.%m.%d").timestamp()
             uv = shutil.which("uv")
             if uv and time.time() - released > YTDLP_AGE:
-                r = subprocess.run([uv, "pip", "install", "--upgrade", "--python", sys.executable, "yt-dlp"],
-                                   capture_output=True, text=True, timeout=300,
-                                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                here = Path(__file__).resolve().parents[1]     # companion/: the lock moves too, so uv run keeps it
+                for cmd in (["lock", "--upgrade-package", "yt-dlp"], ["sync", "--inexact"]):
+                    r = subprocess.run([uv, *cmd], cwd=here, capture_output=True, text=True, timeout=300,
+                                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                    if r.returncode:
+                        break
                 log.info("yt-dlp %s: update %s", v, "ok" if r.returncode == 0 else "failed: " + r.stderr[-200:])
         except Exception as exc:
             log.info("yt-dlp update check failed: %s", exc)
