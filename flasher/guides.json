@@ -4539,6 +4539,71 @@
       ]
     }
   ],
+  "photochrom": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Swipe left / right",
+          "Next print in the group."
+        ],
+        [
+          "Tap",
+          "Caption card; tap again to close."
+        ],
+        [
+          "Hold",
+          "The groups; tap one to see its prints."
+        ],
+        [
+          "SHUFFLE",
+          "Last cell on the groups page. Each tap steps OFF, every 60 s, 30 s, 15 s. Random prints, each once before any repeats; picking a print turns it off."
+        ],
+        [
+          "Swipe while shuffling",
+          "Left for another random print now, right for the one before."
+        ],
+        [
+          "Swipe up",
+          "The prints in this group; tap one to go there."
+        ],
+        [
+          "In the picker",
+          "Swipe sideways for the next page, down to close."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Prints",
+          "Photochroms are photographs turned into colour lithographs by hand, made from the 1890s to the 1910s by the Photoglob Co. in Zurich and the Detroit Publishing Co. These 220 were picked by eye from the Library of Congress's collections, leaving out damaged scans and near repeats."
+        ],
+        [
+          "Groups",
+          "Maine and New England first, then New York and the Great Lakes, the South and Caribbean, the West, Canada, the British Isles, Europe from France to Russia, North Africa, Egypt and the Holy Land, India and China, and New Zealand and Australia. The collection has only seven Maine prints, so that group is short."
+        ],
+        [
+          "Strip",
+          "The place and the year. C. means circa: when the Library gives a span of years, the strip shows the middle of it."
+        ],
+        [
+          "Card",
+          "The Library of Congress title, the place, the catalogue date (a date like COPYRIGHT 1901 is when the publisher registered it), the publisher, the collection and the LoC number with the publisher's print number."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Reads each print's record from loc.gov once a week and downloads each picture once; everything is kept on the PC. Requests go out about one a second and wait when the Library asks them to."
+        ]
+      ]
+    }
+  ],
   "newspapers": [
     {
       "title": "Touch",

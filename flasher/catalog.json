@@ -476,7 +476,8 @@
       "yaml": "firmware/wind.yaml",
       "host": "sensecap-wind",
       "companion": "wind",
-      "maker": "Claude"
+      "maker": "Claude",
+      "updated": "2026-11-29 15:00"
     },
     {
       "id": "migration",
@@ -832,6 +833,16 @@
       "yaml": "firmware/newspapers.yaml",
       "host": "sensecap-newspapers",
       "companion": "newspapers",
+      "maker": "Claude"
+    },
+    {
+      "id": "photochrom",
+      "category": "Media",
+      "name": "Photochrom",
+      "about": "Hand-coloured photochrom prints of places from the 1890s to the 1910s, from the Library of Congress, in 21 groups by region with Maine and New England first. Each print shows its place and year, and the card has the full catalogue title, date, publisher and LoC number. Hold for the picker, which also has SHUFFLE.",
+      "yaml": "firmware/photochrom.yaml",
+      "host": "sensecap-photochrom",
+      "companion": "photochrom",
       "maker": "Claude"
     },
     {

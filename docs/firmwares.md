@@ -83,6 +83,7 @@ Everything the flasher offers, from `flasher/catalog.json`. How to use each one 
 | **Trail Cam** | Wildlife pictures from research camera traps, out of open archives, shown like a trail camera's feed with the animal's name and the camera's clock time. Maine and New England come first, then the Pacific Northwest, California, Africa, Colombia and New Zealand. The pictures are taken near the time of day it is now, so nights bring infrared shots. Hold for the picker, which also has SHUFFLE. | yes |
 | **Fire Watch** | Wildfires in the US and Canada from satellites: maps of the last day's heat detections with the active named fires, the twelve largest active fires and any found in the last day, each on a recent Landsat, Sentinel-2 or VIIRS picture with its perimeter, size, containment and the wind and humidity there now. Maine and New England have their own group. Hold for the picker, which also has SHUFFLE. | yes |
 | **Old Newspapers** | Front pages from this date 100 years ago from the Library of Congress, Maine papers first, each as the whole page, the top and the lead story. | yes |
+| **Photochrom** | Hand-coloured photochrom prints of places from the 1890s to the 1910s from the Library of Congress, 220 of them in 21 groups by region with Maine and New England first, each with its place, year and catalogue record. Hold for the picker, which also has SHUFFLE. | yes |
 | **Museum** | Public-domain paintings from the Met, the Art Institute of Chicago and the Rijksmuseum, one at a time; the one on screen changes every 20 minutes. | yes |
 
 ## Pets

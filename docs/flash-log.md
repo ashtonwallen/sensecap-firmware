@@ -180,3 +180,6 @@
 - 2026-11-29 21:15 installed Seasons (192.168.0.210)
 - 2026-11-29 21:16 installed Fire Watch (192.168.0.210)
 - 2026-11-29 21:16 installed Open Cameras (192.168.0.210)
+- 2026-11-29 21:57 installed Trail Cam (192.168.0.210)
+- 2026-11-29 21:58 installed Open Cameras (192.168.0.210)
+- 2026-11-29 23:07 installed Photochrom (192.168.0.210)

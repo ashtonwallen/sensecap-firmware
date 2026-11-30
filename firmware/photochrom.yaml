@@ -1,0 +1,59 @@
+# Photochrom: hand-coloured photochrom prints of places from the 1890s to the 1910s, from the Library of Congress's Photochrom Print Collection, in groups by region with Maine and New England first, one at a time on nearly the full screen with the place and year.
+# Swipe left/right for the next print in the group; tap for the caption card; hold for the picker's groups page, swipe up for the current group's prints. SHUFFLE on the groups page shows a random print every 60, 30 or 15 seconds.
+# No LVGL: picture.h draws at full 480x480 through pixels.h. Data comes from companion/sensecap/photochrom.py.
+substitutions:
+  name: sensecap-photochrom
+  friendly: Photochrom
+
+esphome:
+  includes:
+    - photochrom.h  # first: it sets the 480x480 canvas before pixels.h
+    - picture.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          photochrom::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_photochrom
+      variables:
+        data: string
+      then:
+        - lambda: photochrom::update(data);
+
+# What the screen shows and holds ("slot cN slot:id ..."): the companion sends only missing pictures.
+text_sensor:
+  - platform: template
+    id: view_sel
+    name: View
+    update_interval: never
+
+interval:
+  - interval: 100ms
+    then:
+      - lambda: |-
+          photochrom::frame();
+          static std::string shown;
+          static int resend = 0;
+          std::string r = pic::report();
+          if (r != shown || ++resend >= 600) {
+            shown = r, resend = 0;
+            id(view_sel).publish_state(r);
+          }
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          if (t.is_valid()) pic::set_time((uint32_t) t.timestamp);
