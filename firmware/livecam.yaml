@@ -1,0 +1,53 @@
+# Live Cams: live video from public cameras (Monterey Bay Aquarium first), a few frames a second.
+# No LVGL: livecam.h decodes each JPEG frame with the ESP32-S3's ROM decoder and pushes it to the panel.
+# Frames come from companion/sensecap/livecam.py, one at a time; the View text sensor says which is on screen.
+substitutions:
+  name: sensecap-livecam
+  friendly: Live Cams
+
+esphome:
+  includes:
+    - livecam.h  # first: it sets the 480x480 canvas before pixels.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          live::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_livecam
+      variables:
+        data: string
+      then:
+        - lambda: live::update(data);
+
+# What is on screen ("s<seq> n<shown> d<decode ms> p<push ms> b<bad>"): the PC sends the next frame after it.
+text_sensor:
+  - platform: template
+    id: view_sel
+    name: View
+    update_interval: never
+
+interval:
+  - interval: 20ms
+    then:
+      - lambda: |-
+          static std::string sent;
+          static uint32_t at = 0;
+          std::string r = live::report();
+          uint32_t now = millis();
+          if (r != sent || now - at > 60000) {
+            sent = r, at = now;
+            id(view_sel).publish_state(r);
+          }

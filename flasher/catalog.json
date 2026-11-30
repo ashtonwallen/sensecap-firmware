@@ -807,6 +807,17 @@
       "updated": "2026-11-30 01:31"
     },
     {
+      "id": "livecam",
+      "category": "Media",
+      "name": "Live Cams",
+      "about": "Live video from public cameras, starting with the Monterey Bay Aquarium's jelly cam, a few frames a second.",
+      "yaml": "firmware/livecam.yaml",
+      "host": "sensecap-livecam",
+      "companion": "livecam",
+      "maker": "Claude",
+      "updated": "2026-11-30 11:00"
+    },
+    {
       "id": "trailcam",
       "category": "Media",
       "name": "Trail Cam",

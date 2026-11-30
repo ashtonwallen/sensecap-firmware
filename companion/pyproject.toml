@@ -5,6 +5,7 @@ description = "Flasher and PC side for the SenseCAP Indicator firmwares"
 requires-python = ">=3.12"
 dependencies = [
     "aioesphomeapi>=46.28.0",
+    "av>=19.0.2",
     "chess>=1.11.2",
     "cryptography>=43",
     "faster-whisper>=1.2.1",
@@ -19,6 +20,7 @@ dependencies = [
     "skyfield>=1.55",
     "sounddevice>=0.5.6",
     "websockets>=17.4",
+    "yt-dlp>=2026.11.23",
 ]
 
 [build-system]
