@@ -4484,7 +4484,7 @@
         ],
         [
           "SHUFFLE",
-          "Last cell on the groups page. Each tap steps OFF, every 60 s, 30 s, 15 s. Random cameras, fresh ones first, each once before any repeats; picking a camera turns it off."
+          "Last cell on the groups pages, on the second page. Each tap steps OFF, every 60 s, 30 s, 15 s. Random cameras, fresh ones first, each once before any repeats; picking a camera turns it off."
         ],
         [
           "Swipe while shuffling",
@@ -4505,7 +4505,7 @@
       "items": [
         [
           "Cameras",
-          "About 90: Maine roads, Bangor, the Maine coast, New England, national parks, volcanoes, Alaska, Canada, Finland, New Zealand and Antarctica."
+          "About 180 in 20 groups: Maine roads, Bangor, the Maine coast, the White Mountains, Vermont, national parks, the Cascades, the Oregon coast, California, Utah, the Rockies, volcanoes, Alaska, Canada, Norway, Finland, New Zealand, NOAA ocean buoys and Antarctica. Most are highway cameras run by transport departments; the rest are park, volcano, buoy and research station cameras."
         ],
         [
           "Strip",
@@ -4525,7 +4525,7 @@
         ],
         [
           "AGE UNKNOWN",
-          "The PC hasn't seen that traffic camera change yet; 511 gives no capture time."
+          "The PC hasn't seen that traffic camera change yet. New England 511, Utah and the Norwegian cameras give no capture time."
         ]
       ]
     },
@@ -4702,6 +4702,75 @@
         [
           "Hours",
           "Portland Tower, Ground and Approach are staffed 0545-0000; overnight Boston Center has the airspace on 132.40."
+        ]
+      ]
+    }
+  ],
+  "marspostcards": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Swipe left / right",
+          "Next picture in the group."
+        ],
+        [
+          "Tap",
+          "Caption card; tap again to close."
+        ],
+        [
+          "Hold",
+          "The groups; tap one to see its pictures."
+        ],
+        [
+          "SHUFFLE",
+          "Last cell on the groups page. Each tap steps OFF, every 60 s, 30 s, 15 s. Random pictures, each once before any repeats; picking a picture turns it off."
+        ],
+        [
+          "Swipe while shuffling",
+          "Left for another random picture now, right for the one before."
+        ],
+        [
+          "Swipe up",
+          "The pictures in this group; tap one to go there."
+        ],
+        [
+          "In the picker",
+          "Swipe sideways for the next page, down to close."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Groups",
+          "Perseverance's Mastcam-Z, Navcam, Hazcams, SuperCam and WATSON, Curiosity's Mastcam, Navcam, Hazcams, ChemCam and MAHLI, and a map of where each rover is. The picker counts pictures as cameras."
+        ],
+        [
+          "Pictures",
+          "Full frames from the last few sols that have them, one per imaging sequence where possible. Dark, washed-out and featureless frames and near-copies are left out, and color is preferred where the camera has it."
+        ],
+        [
+          "Strip",
+          "The rover, the sol and the Mars local time, then how long ago the picture was taken."
+        ],
+        [
+          "Card",
+          "The camera in plain words, Mars local time, the Earth date it was taken, how long ago it reached Earth, a line about the camera, and the credit."
+        ],
+        [
+          "Maps",
+          "The whole drive since landing, a close-up of the last 60 sols, and the elevation along the way. The drive positions run a few days behind the pictures."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Reads NASA's raw image feeds and drive positions, picks and prepares the pictures, and sends them over Wi-Fi. It checks for new pictures every 30 minutes."
         ]
       ]
     }

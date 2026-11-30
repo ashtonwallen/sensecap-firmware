@@ -76,6 +76,7 @@ Everything the flasher offers, from `flasher/catalog.json`. How to use each one 
 | **Now Playing** | Spotify current track on a spinning record. Art, progress, next up, device. Tap art to save the track. | yes |
 | **Deep Sky** | NASA's Astronomy Picture of the Day, the Sun right now, the newest Mars rover photo and the whole Earth, nearly full screen with a caption card. | yes |
 | **Open Cameras** | 87 public still webcams in 12 groups: Maine roads, Bangor and the coast, national parks, volcanoes, Alaska, Canada, Finland, New Zealand and Antarctica, each with its real age and the weather there. Hold for the picker, which also has SHUFFLE. | yes |
+| **Mars Postcards** | The newest raw pictures from NASA's Perseverance and Curiosity rovers in ten camera groups, each with its sol, Mars local time, when it was taken and when it reached Earth, plus a map of where each rover is. Hold for the picker, which also has SHUFFLE. | yes |
 | **Old Newspapers** | Front pages from this date 100 years ago from the Library of Congress, Maine papers first, each as the whole page, the top and the lead story. | yes |
 | **Museum** | Public-domain paintings from the Met, the Art Institute of Chicago and the Rijksmuseum, one at a time; the one on screen changes every 20 minutes. | yes |
 

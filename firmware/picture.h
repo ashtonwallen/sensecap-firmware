@@ -50,15 +50,19 @@
 #ifndef PIC_MAXSLOT
 #define PIC_MAXSLOT 16  // captions are kept for this many pictures (about 850 bytes each, PSRAM)
 #endif
+#ifndef PIC_MAXGROUP
+#define PIC_MAXGROUP 14  // groups the picker can list (seven rows of two a page; more spill onto further pages)
+#endif
 
 namespace pic {
 
 static_assert(px::W == 480 && px::SCALE == 1, "picture.h must be included before pixels.h");
 
 static const int AREA_H = 448, STRIP_Y = 448, MAXSLOT = PIC_MAXSLOT, MAXLINE = 18, NCACHE = PIC_CACHE;
-static const int LIST_TOP = 36, LIST_ROW = 29, MAXGROUP = 14;
+static const int LIST_TOP = 36, LIST_ROW = 29, MAXGROUP = PIC_MAXGROUP;
 static_assert(NCACHE >= 2 && NCACHE <= 10, "PIC_CACHE must be 2..10");
 static_assert(MAXSLOT >= 1 && MAXSLOT <= 255, "PIC_MAXSLOT must be 1..255");
+static_assert(MAXGROUP >= 1 && MAXGROUP <= 64, "PIC_MAXGROUP must be 1..64");
 
 struct Group {
   char name[21];

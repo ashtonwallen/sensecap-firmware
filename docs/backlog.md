@@ -18,6 +18,10 @@ Two builders at a time, one build at a time. Each wave finishes before the next 
 2. Wave 2 (done 2026-11-29): Night Window, River Delta and Elevators polished; Old Newspapers and Museum on the relay.
 3. Wave 3 (done 2026-11-29): Diorama hold-to-pick scene picker; Tower (KPWM ATC to text, borrows the V4 from the plane service, Scanner's transcriber). Tower needs an airband antenna to be useful.
 
+4. Wave 4 (started 2026-11-29): Open Cameras expansion (White Mountains, a few NOAA buoy cameras, Norway, US Antarctic stations, fire lookouts, other state DOTs); Mars Postcards (Perseverance and Curiosity raw images by camera, beyond Deep Sky's single rover photo).
+5. Wave 5: Blue Marble (EPIC whole-Earth through the day, GOES views); Open Ocean (NOAA buoy cameras with that buoy's waves, wind and water temperature).
+6. Wave 6: Seasons (PhenoCam research cameras, a place's year); Fire Watch (fire lookout cameras with fire weather).
+
 Polish means bringing a Codex firmware up to the Plane Spotter standard: views, touch, real data, art.
 
 ## Story sims (held by owner 2026-11-29)

@@ -757,12 +757,22 @@
       "id": "opencams",
       "category": "Media",
       "name": "Open Cameras",
-      "about": "87 public still webcams in 12 groups: Maine roads, Bangor and the coast, national parks, volcanoes, Alaska, Canada, Finland, New Zealand and Antarctica, each with its real age and the weather there. Hold for the picker, which also has SHUFFLE.",
+      "about": "About 180 public still webcams in 20 groups: Maine, the White Mountains, Vermont, national parks, the Cascades, the Oregon coast, California, Utah, the Rockies, volcanoes, Alaska, Canada, Norway, Finland, New Zealand, ocean buoys and Antarctica, each with its real age and the weather there. Hold for the picker, which also has SHUFFLE.",
       "yaml": "firmware/opencams.yaml",
       "host": "sensecap-opencams",
       "companion": "opencams",
       "maker": "Claude",
       "updated": "2026-11-29 18:37"
+    },
+    {
+      "id": "marspostcards",
+      "category": "Media",
+      "name": "Mars Postcards",
+      "about": "The newest raw pictures from NASA's Perseverance and Curiosity rovers in ten camera groups, each with its sol, Mars local time, when it was taken and when it reached Earth, plus a map of where each rover is. Hold for the picker, which also has SHUFFLE.",
+      "yaml": "firmware/marspostcards.yaml",
+      "host": "sensecap-marspostcards",
+      "companion": "marspostcards",
+      "maker": "Claude"
     },
     {
       "id": "newspapers",
