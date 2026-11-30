@@ -19,6 +19,10 @@ still-image webcams in groups, one at a time, each with its real image age and S
   Division              its file name. Personal, non-commercial display of the unaltered image: shown uncropped,
                         with the copyright credit on the card.
 
+Weather on each card: current conditions at the camera from Open-Meteo's forecast model (CC BY 4.0), one
+request for every camera every 30 minutes. Coordinates come from the 511 and AVO lists, and from POS below
+(town or landmark level) for the rest. Not shown when the last answer is over two hours old.
+
 The camera on screen is fetched every minute, the rest of its group every 15 minutes, everything else hourly
 (conditional requests, so an unchanged picture costs a 304). Only the camera on screen and its two neighbours
 in its group are held on the screen.
@@ -30,6 +34,7 @@ import hashlib
 import html
 import json
 import re
+import time
 
 from . import picrelay
 from .picrelay import Fetcher, Shot, Source
@@ -164,6 +169,48 @@ CAMS = [c for _, _, cams in GROUPS for c in cams]
 GROUP_OF = [gi for gi, (_, _, cams) in enumerate(GROUPS) for _ in cams]
 FIRST = [sum(len(g[2]) for g in GROUPS[:gi]) for gi in range(len(GROUPS))]
 
+# Approximate positions (lat, lon) for the cameras whose feeds don't carry one; enough for weather.
+POS = {
+    "acad": (44.35, -68.23), "81B4689E-1DD8-B71B-0B8741319EA29FD3": (44.80, -110.43),
+    "696F20E1-F421-B232-FE72D6D85B157422": (44.98, -110.70), "81B4690A-1DD8-B71B-0B2D069E1CB02E6A": (48.62, -113.87),
+    "81B46307-1DD8-B71B-0B72918A4B2EB790": (46.79, -121.74), "81B46402-1DD8-B71B-0B95C911C1395AAC": (46.79, -121.74),
+    "81B46251-1DD8-B71B-0B29B9750DE273B5": (47.97, -123.50), "BAB9400D-C123-A696-F87EB5B6A61F30D6": (42.91, -122.14),
+    "81B46847-1DD8-B71B-0B46D032F33B54DF": (40.36, -105.56), "grca": (36.06, -112.18), "grte": (43.73, -110.80),
+    "yose": (37.71, -119.70), "bibe": (29.30, -103.18), "grsm": (35.63, -83.94), "grpk": (35.59, -83.07),
+    "grcd": (35.56, -83.50), "shen": (38.52, -78.43), "wash": (38.89, -77.03),
+    "D5BED697-F515-890D-5B26E4B45F0CE3D8": (42.33, -70.89), "B1447BC9-A568-BC47-B0BE8A051F9D441E": (42.38, -71.06),
+    "5A35A7A4-0CCF-4AF4-A02A-545094FB42E1": (42.33, -71.05),
+    "/cams/S2cam/images/M.jpg": (19.41, -155.28), "/observatories/hvo/cams/K2cam/images/M.jpg": (19.41, -155.28),
+    "/observatories/hvo/cams/V1cam/images/M.jpg": (19.41, -155.28),
+    "/observatories/hvo/cams/MKcam/images/M.jpg": (19.82, -155.47), "havo": (19.42, -155.26),
+    "dena": (63.73, -148.96), "81B46702-1DD8-B71B-0BF47E9DB5A237C2": (58.45, -135.88),
+    "81B4672D-1DD8-B71B-0B04336F55ECDD47": (58.45, -135.88),
+    "101": (51.30, -117.52), "214": (51.30, -116.95), "685": (49.60, -121.10), "182": (50.40, -122.40),
+    "C1453501": (69.05, 20.80), "C1450401": (68.42, 27.42), "C1453301": (70.08, 27.87), "C1452601": (66.54, 25.85),
+    "608": (-39.35, 175.73), "725": (-44.59, 169.65), "731": (-44.20, 170.12), "664": (-43.39, 170.18),
+    "casey": (-66.28, 110.53), "davis": (-68.58, 77.97), "mawson": (-67.60, 62.87),
+}
+METEO = "https://api.open-meteo.com/v1/forecast"
+WX = {0: "CLEAR", 1: "MOSTLY CLEAR", 2: "PARTLY CLOUDY", 3: "OVERCAST", 45: "FOG", 48: "FREEZING FOG",
+      51: "LIGHT DRIZZLE", 53: "DRIZZLE", 55: "HEAVY DRIZZLE", 56: "FREEZING DRIZZLE", 57: "FREEZING DRIZZLE",
+      61: "LIGHT RAIN", 63: "RAIN", 65: "HEAVY RAIN", 66: "FREEZING RAIN", 67: "FREEZING RAIN",
+      71: "LIGHT SNOW", 73: "SNOW", 75: "HEAVY SNOW", 77: "SNOW GRAINS", 80: "SHOWERS", 81: "SHOWERS",
+      82: "HEAVY SHOWERS", 85: "SNOW SHOWERS", 86: "SNOW SHOWERS", 95: "THUNDERSTORM", 96: "THUNDER, HAIL",
+      99: "THUNDER, HAIL"}
+COMPASS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+
+
+def weather_line(cur: dict) -> str:
+    """'LIGHT SNOW, 28°F, NW 12 MPH' from Open-Meteo's current block."""
+    sky = WX.get(int(cur.get("weather_code", -1)), "")
+    temp = f"{round(cur['temperature_2m'])}°F"
+    mph = round(cur.get("wind_speed_10m") or 0)
+    wind = "CALM" if mph < 1 else f"{COMPASS[int(((cur.get('wind_direction_10m') or 0) + 22.5) // 45) % 8]} {mph} MPH"
+    parts = [p for p in (sky, temp, wind) if p]
+    line = ", ".join(parts)
+    return line if len(line) <= 37 else ", ".join(p for p in (sky, temp) if p)
+
+
 STALE = {"511": 2 * 3600, "aq": 3 * 3600, "nps": 12 * 3600, "hvo": 2 * 3600, "avo": 3 * 3600, "bc": 2 * 3600,
          "fi": 2 * 3600, "nz": 2 * 3600, "aad": 6 * 3600}
 TZ = {"EST": -5, "EDT": -4, "CST": -6, "CDT": -5, "MST": -7, "MDT": -6, "PST": -8, "PDT": -7,
@@ -184,6 +231,59 @@ class OpenCams(Source):
 
     def __init__(self):
         self.cur = 0
+        self.pos: list[tuple[float, float] | None] = [POS.get(c[3]) for c in CAMS]
+        self.wx: list[str] = [""] * len(CAMS)
+        self.wx_at = 0.0          # when the weather in self.wx was fetched
+        self.wx_try = 0.0
+
+    # ---- weather: one Open-Meteo request for every camera ---------------------------------------------
+    async def _positions(self, f: Fetcher):
+        if any(p is None and c[2] == "511" for p, c in zip(self.pos, CAMS)):
+            by_state = {}
+            for i, (_, _, kind, ref) in enumerate(CAMS):
+                if kind != "511" or self.pos[i]:
+                    continue
+                state, loc = ref.split("|", 1)
+                if state not in by_state:
+                    q = json.dumps({"columns": [{"data": "state", "name": "", "search": {"value": state}}],
+                                    "start": 0, "length": 600})
+                    by_state[state] = (await f.json(f"{NE511}/List/GetData/Cameras", 7 * 86400, query=q))["data"]
+                cam = next((c for c in by_state[state] if c.get("location", "").strip() == loc), None)
+                m = re.search(r"POINT \(([-\d.]+) ([-\d.]+)\)", json.dumps(cam.get("latLng")) if cam else "")
+                if m:
+                    self.pos[i] = (float(m.group(2)), float(m.group(1)))
+        if any(p is None and c[2] == "avo" for p, c in zip(self.pos, CAMS)):
+            cams = {c.get("webcamCode"): c for c in (await f.json(AVO, 86400))["webcams"]}
+            for i, (_, _, kind, ref) in enumerate(CAMS):
+                c = cams.get(ref) if kind == "avo" else None
+                if c and c.get("latitude") and c.get("longitude"):
+                    self.pos[i] = (float(c["latitude"]), float(c["longitude"]))
+
+    async def tick(self, f: Fetcher):
+        now = time.time()
+        if now - self.wx_try < (1800 if self.wx_at else 300):
+            return
+        self.wx_try = now
+        await self._positions(f)
+        idx = [i for i, p in enumerate(self.pos) if p]
+        body, meta = await f.get(METEO, 1800, latitude=",".join(f"{self.pos[i][0]:.2f}" for i in idx),
+                                 longitude=",".join(f"{self.pos[i][1]:.2f}" for i in idx),
+                                 current="temperature_2m,weather_code,wind_speed_10m,wind_direction_10m",
+                                 temperature_unit="fahrenheit", wind_speed_unit="mph", timezone="GMT")
+        rows = json.loads(body)
+        rows = rows if isinstance(rows, list) else [rows]
+        for i, r in zip(idx, rows):
+            try:
+                self.wx[i] = weather_line(r["current"])
+            except (KeyError, TypeError, ValueError):
+                self.wx[i] = ""
+        self.wx_at = meta["fetched"]
+        picrelay.log.info("weather for %d cameras", len(idx))
+
+    def card_subs(self, i):
+        if not self.wx[i] or time.time() - self.wx_at > 2 * 3600:
+            return []
+        return [self.wx[i]]
 
     # ---- the relay's hooks: what matters is the camera on screen and the rest of its group -------------
     def _ring(self, cur):

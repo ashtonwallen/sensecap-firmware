@@ -37,7 +37,7 @@ import re
 import textwrap
 import time
 import zlib
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import httpx
@@ -93,6 +93,13 @@ class Source:
 
     async def fetch(self, http: httpx.AsyncClient, i: int) -> Shot | None:
         raise NotImplementedError
+
+    async def tick(self, fetcher: "Fetcher"):
+        """Called on every pass of the relay loop for data shared by many slots (optional)."""
+
+    def card_subs(self, i: int) -> list[str]:
+        """Extra sub lines for slot i's card that change on their own schedule, e.g. weather (optional)."""
+        return []
 
     def interval(self, i: int, on_screen: bool) -> float:
         """Seconds between fetches of slot i."""
@@ -466,7 +473,8 @@ class Relay:
             taken = int(s.taken or 0)
             b = [f"m\t{i}\t{screen_text(s.name, 26)}\t{screen_text(s.place, 30)}\t{taken}\t{s.stale_after}\t{s.style}",
                  f"cb\t{i}"]
-            b += [f"c\t{i}\t{k}\t{t}" for k, t in card_lines(s)]
+            extra = self.src.card_subs(i)
+            b += [f"c\t{i}\t{k}\t{t}" for k, t in card_lines(replace(s, subs=s.subs + extra) if extra else s)]
             out.append((str(i), b))
         return out
 
@@ -537,6 +545,8 @@ class Relay:
                 continue
             if i != self.cur and now - self.sent_at.get((i, p.id), 0) < 180:
                 continue   # sent recently and dropped since: don't keep pushing a neighbour
+            if i != self.cur and self.next_fetch[i] <= now + 3:
+                continue   # a fresher copy is about to be fetched: send that one instead of this
             return i
         return None
 
@@ -613,6 +623,10 @@ async def run(source: Source, args):
         sent: dict[str, str] = {}   # caption block -> the text the screen has
         while True:
             now = time.time()
+            try:
+                await source.tick(fetcher)
+            except Exception as exc:
+                log.warning("tick: %s", exc)
             due = [i for i in range(relay.n) if relay.next_fetch[i] <= now]
             if due:   # one fetch per pass, the picture on screen first, then the ones the screen holds
                 first = next((j for j in relay.wanted() if j in due), due[0])

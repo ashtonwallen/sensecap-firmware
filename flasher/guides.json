@@ -4484,7 +4484,7 @@
         ],
         [
           "SHUFFLE",
-          "Last cell on the groups page: a random camera every minute, each one once before any repeats. Tap it again to stop; picking a camera also stops it."
+          "Last cell on the groups page. Each tap steps OFF, every 60 s, 30 s, 15 s. Random cameras, fresh ones first, each once before any repeats; picking a camera turns it off."
         ],
         [
           "Swipe while shuffling",
@@ -4512,6 +4512,10 @@
           "The camera's name, SHUFFLE when that is on, and how old the image is."
         ],
         [
+          "Weather",
+          "On the card: conditions, temperature and wind at the camera right now, from a forecast model, so it can disagree with the picture. Refreshed every 30 minutes."
+        ],
+        [
           "Picker",
           "Each camera's age; the one on screen outlined."
         ],
@@ -4530,7 +4534,7 @@
       "items": [
         [
           "PC side",
-          "Fetches the camera stills and sends them over Wi-Fi."
+          "Fetches the camera stills and sends them over Wi-Fi; weather from Open-Meteo."
         ]
       ]
     }

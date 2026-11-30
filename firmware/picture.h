@@ -12,8 +12,8 @@
 // page, a colour stripe per group, the current one outlined; the bottom row is CLOSE (or GROUPS) and PAGE n.
 // Tap a group to open it, a picture to go there; swipe sideways for pages, down to close. Drawn once.
 //
-// Shuffle (optional, #define PIC_SHUFFLE <seconds> before including): a SHUFFLE cell after the groups turns
-// it on or off. While on, a random picture comes up every PIC_SHUFFLE seconds (not stale ones while others
+// Shuffle (optional, #define PIC_SHUFFLE before including): a SHUFFLE cell after the groups; each tap steps
+// OFF, 60 S, 30 S, 15 S (the picker stays open to show it). While on, a random picture comes up at that pace (not stale ones while others
 // are fresh, none twice until all have been shown). The next one is chosen ahead and reported to the PC, so
 // it is usually loaded before the switch. Swipe left for the next one now, right for the previous one;
 // tapping a picture in the picker turns it off. Paused while the card or picker is open. Kept across restarts.
@@ -99,12 +99,11 @@ inline esphome::ESPPreferenceObject pref;
 inline uint32_t pref_key = 0;
 #ifdef PIC_SHUFFLE
 static const bool HAS_SHUFFLE = true;
-static const uint32_t SHUFFLE_MS = PIC_SHUFFLE * 1000u;
 #else
 static const bool HAS_SHUFFLE = false;
-static const uint32_t SHUFFLE_MS = 60000u;
 #endif
 inline bool shuffle = false;
+inline int sh_secs = 60;  // 60, 30 or 15 while on
 inline int sh_next = -1, sh_prev = -1;
 inline uint32_t sh_at = 0;
 inline uint8_t sh_seen[MAXSLOT];
@@ -374,7 +373,7 @@ inline void draw_picker() {
         px::rect(x + 6, y + 6, 6, 42, shuffle ? txt : faint);
         text_fit(x + 20, y + 10, "SHUFFLE", txt, 2, 204);
         char b[24];
-        if (shuffle) snprintf(b, sizeof b, "ON, EVERY %d S", (int) (SHUFFLE_MS / 1000));
+        if (shuffle) snprintf(b, sizeof b, "EVERY %d S", sh_secs);
         else snprintf(b, sizeof b, "OFF");
         text_fit(x + 20, y + 32, b, dim, 2, 204);
       } else if (pk_level == 0) {
@@ -433,7 +432,7 @@ inline void picker_open(int level) {
 // ---- shuffle -----------------------------------------------------------------------------------------
 inline void shuffle_save() {
   if (!pref_key || !HAS_SHUFFLE) return;
-  uint8_t v = shuffle;
+  uint8_t v = shuffle ? (uint8_t) sh_secs : 0;
   sh_pref.save(&v);
 }
 // A random known picture other than the one on screen and not shown yet this round; fresh ones before
@@ -463,7 +462,13 @@ inline void shuffle_go(int slot) {
   sh_at = esphome::millis();
 }
 inline void shuffle_set(bool on) {
+  bool was = shuffle;
   shuffle = on;
+  if (on && was) {  // only the pace changed
+    shuffle_save();
+    dirty = true;
+    return;
+  }
   memset(sh_seen, 0, sizeof sh_seen);
   sh_prev = -1;
   if (on) {
@@ -487,8 +492,8 @@ inline void shuffle_tick() {
     sh_next = shuffle_pick();
     if (sh_next < 0) return;
   }
-  uint32_t t = esphome::millis() - sh_at;
-  if (t >= SHUFFLE_MS && (entry_for(sh_next) >= 0 || t >= SHUFFLE_MS + SHUFFLE_MS / 2)) shuffle_go(sh_next);
+  uint32_t t = esphome::millis() - sh_at, ms = (uint32_t) sh_secs * 1000u;
+  if (t >= ms && (entry_for(sh_next) >= 0 || t >= ms + std::max<uint32_t>(ms / 2, 15000u))) shuffle_go(sh_next);
 }
 
 inline void picker_tap(int x, int y) {
@@ -502,10 +507,10 @@ inline void picker_tap(int x, int y) {
     return;
   }
   int k = pk_page * 14 + r * 2 + c;
-  if (pk_level == 0 && HAS_SHUFFLE && k == ngroups) {
-    shuffle_set(!shuffle);
-    view = 0;
-    if (shuffle && sh_next >= 0 && entry_for(sh_next) >= 0) shuffle_go(sh_next);  // start on a new one
+  if (pk_level == 0 && HAS_SHUFFLE && k == ngroups) {  // OFF -> 60 -> 30 -> 15 -> OFF
+    if (!shuffle) sh_secs = 60, shuffle_set(true);
+    else if (sh_secs > 15) sh_secs /= 2, shuffle_set(true);
+    else shuffle_set(false);
     return;
   }
   if (pk_level == 0) {
@@ -721,7 +726,7 @@ inline void init(const char *name, uint32_t key) {
     if (HAS_SHUFFLE) {
       sh_pref = esphome::global_preferences->make_preference<uint8_t>(key + 1, true);
       uint8_t s = 0;
-      if (sh_pref.load(&s)) shuffle = s;
+      if (sh_pref.load(&s) && s) shuffle = true, sh_secs = s == 15 || s == 30 ? s : 60;
       px::rng_state = esp_random() | 1;
     }
   }
