@@ -795,6 +795,26 @@
       "maker": "Claude"
     },
     {
+      "id": "seasons",
+      "category": "Media",
+      "name": "Seasons",
+      "about": "Research cameras of the PhenoCam Network that photograph forests, grasslands, deserts, tundra, crops and wetlands every half hour, with Maine and New England first. Each shows its latest daylight picture with the place, vegetation, elevation and what season it is there. Some sites also have a picture of the past year, one midday picture per month over a curve of how green the view was. Hold for the picker, which also has SHUFFLE.",
+      "yaml": "firmware/seasons.yaml",
+      "host": "sensecap-seasons",
+      "companion": "seasons",
+      "maker": "Claude"
+    },
+    {
+      "id": "firewatch",
+      "category": "Media",
+      "name": "Fire Watch",
+      "about": "Wildfires in the US and Canada as satellites see them. Maps show every heat detection from the last 24 hours with the active named fires, and each of the largest fires and the ones found in the last day gets a recent Landsat, Sentinel-2 or VIIRS picture with its perimeter, a small GOES view, and its size, containment and the wind and humidity there now. Maine and New England have their own group. Hold for the picker, which also has SHUFFLE.",
+      "yaml": "firmware/firewatch.yaml",
+      "host": "sensecap-firewatch",
+      "companion": "firewatch",
+      "maker": "Claude"
+    },
+    {
       "id": "newspapers",
       "category": "Media",
       "name": "Old Newspapers",

@@ -1,0 +1,59 @@
+# Fire Watch: wildfires in the US and Canada from satellites. Maps of the last day's heat detections with the active named fires, a Maine and New England group, the twelve largest active fires and the fires discovered in the last 24 hours, each fire with its perimeter on a recent Landsat, Sentinel-2 or VIIRS view, a small GOES view, and its size, containment and current wind and humidity.
+# Swipe left/right for the next picture in the group; tap for the caption card; hold for the picker's groups page, swipe up for the current group's pictures. SHUFFLE on the groups page shows a random picture every 60, 30 or 15 seconds.
+# No LVGL: picture.h draws at full 480x480 through pixels.h. Data comes from companion/sensecap/firewatch.py.
+substitutions:
+  name: sensecap-firewatch
+  friendly: Fire Watch
+
+esphome:
+  includes:
+    - firewatch.h  # first: it sets the 480x480 canvas before pixels.h
+    - picture.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          firewatch::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_firewatch
+      variables:
+        data: string
+      then:
+        - lambda: firewatch::update(data);
+
+# What the screen shows and holds ("slot cN slot:id ..."): the companion sends only missing pictures.
+text_sensor:
+  - platform: template
+    id: view_sel
+    name: View
+    update_interval: never
+
+interval:
+  - interval: 100ms
+    then:
+      - lambda: |-
+          firewatch::frame();
+          static std::string shown;
+          static int resend = 0;
+          std::string r = pic::report();
+          if (r != shown || ++resend >= 600) {
+            shown = r, resend = 0;
+            id(view_sel).publish_state(r);
+          }
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          if (t.is_valid()) pic::set_time((uint32_t) t.timestamp);

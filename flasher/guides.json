@@ -4916,5 +4916,147 @@
         ]
       ]
     }
+  ],
+  "firewatch": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Swipe left / right",
+          "Next picture in the group."
+        ],
+        [
+          "Tap",
+          "Caption card; tap again to close."
+        ],
+        [
+          "Hold",
+          "The groups; tap one to see its pictures."
+        ],
+        [
+          "SHUFFLE",
+          "Last cell on the groups page. Each tap steps OFF, every 60 s, 30 s, 15 s. Random pictures, each once before any repeats; picking a picture turns it off."
+        ],
+        [
+          "Swipe while shuffling",
+          "Left for another random picture now, right for the one before."
+        ],
+        [
+          "Swipe up",
+          "The pictures in this group; tap one to go there."
+        ],
+        [
+          "In the picker",
+          "Swipe sideways for the next page, down to close."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Groups",
+          "Maps of the western US, the eastern US and Canada with Alaska; Maine and New England, with a map and up to two fires there; the twelve largest active fires; and up to four fires discovered in the last 24 hours."
+        ],
+        [
+          "Maps",
+          "Each glowing dot is a place a VIIRS satellite saw unusual heat in the last 24 hours, brighter when newer. Many are farm and prescribed burns, gas flares or industry. White rings are wildfires over 100 acres that are not fully contained, labeled with their size. A map with none says so."
+        ],
+        [
+          "Fire pictures",
+          "The newest clear Landsat or Sentinel-2 view of the fire, or a coarser VIIRS view when none is clear. The orange line is the mapped perimeter and the dots are the last day's detections. The inset in the corner is the wider area from the GOES weather satellite, about an hour old."
+        ],
+        [
+          "Card",
+          "The fire's state or province, size in acres and square kilometers, percent contained, start date, how many satellite detections it had in the last 24 hours, and the modeled wind, gusts, humidity and temperature there now. Canadian fires come from satellite perimeters and have no name or containment."
+        ],
+        [
+          "Quiet times",
+          "When no fire is listed for a group, its first picture says so. Late in the year many listed fires are old ones that are nearly contained."
+        ],
+        [
+          "Strip",
+          "The fire's name, then how old the satellite picture is. STALE means more than 20 days, which happens when clouds or snow have hidden the fire for weeks."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Reads the NIFC fire lists and perimeters, NASA FIRMS detections, Canada's CWFIS perimeters, NASA GIBS satellite pictures and Open-Meteo weather, draws the maps and pictures, and sends them over Wi-Fi. Fire lists are checked every 20 minutes, the picture on screen every 10 minutes, and the others hourly."
+        ]
+      ]
+    }
+  ],
+  "seasons": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Swipe left / right",
+          "Next picture in the group."
+        ],
+        [
+          "Tap",
+          "Caption card; tap again to close."
+        ],
+        [
+          "Hold",
+          "The groups; tap one to see its pictures."
+        ],
+        [
+          "SHUFFLE",
+          "Last cell on the groups page. Each tap steps OFF, every 60 s, 30 s, 15 s. Random pictures, each once before any repeats, with fresh pictures before stale ones; picking a picture turns it off."
+        ],
+        [
+          "Swipe while shuffling",
+          "Left for another random picture now, right for the one before."
+        ],
+        [
+          "Swipe up",
+          "The pictures in this group; tap one to go there."
+        ],
+        [
+          "In the picker",
+          "Swipe sideways for the next page, down to close."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Groups",
+          "Maine and New England, eastern forests, western mountains, grassland and prairie, deserts, tundra and the Arctic, crops and wetlands, and the rest of the world."
+        ],
+        [
+          "Pictures",
+          "The latest daylight picture from each camera. Night frames, dark frames and infrared frames are skipped, so after sunset the picture stays on the last one taken in daylight. During the polar night in Alaska it can be weeks old."
+        ],
+        [
+          "Year pictures",
+          "Some sites, most of them in New England, are followed by a picture of the past year: one midday picture from each month in a grid, oldest at the top left, with that year's greenness curve underneath."
+        ],
+        [
+          "Strip",
+          "The site's name and how long ago the picture was taken; for a year picture, the months it covers. STALE means more than 30 hours."
+        ],
+        [
+          "Card",
+          "Where the site is, its vegetation, elevation and what season it is there now, judged from the date and from how green the view is compared with the rest of its year. Then the site's own description and acknowledgment, and the credit to the PhenoCam Network."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Reads the PhenoCam Network's camera list and pictures and sends them over Wi-Fi. It checks the picture on screen at most every 45 minutes and the others every six hours, never at night, and rebuilds the year pictures at most once a day. Pictures from the archive are kept on the PC and never downloaded twice."
+        ]
+      ]
+    }
   ]
 }
