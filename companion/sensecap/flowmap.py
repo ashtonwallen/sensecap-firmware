@@ -41,8 +41,12 @@ FAR_SHOWN = ("PORTLAND", "HALIFAX", "NEW YORK", "BERMUDA", "ST JOHN'S", "CAPE HA
 class View:
     """One still view: a centre, the miles from it to the left/right edge, and the map size in pixels."""
 
-    def __init__(self, name: str, lat0: float, lon0: float, half_mi: float, w: int = 480, h: int = 420):
+    def __init__(self, name: str, lat0: float, lon0: float, half_mi: float, w: int = 480, h: int = 420,
+                 places: list[tuple[str, float, float]] | None = None):
+        """`places`: the view's own town labels (name, lat, lon), most important first; None uses the New
+        England list (PLACES) or, on the widest views, FAR_PLACES."""
         self.name, self.lat0, self.lon0, self.half, self.w, self.h = name, lat0, lon0, half_mi, w, h
+        self.places = places
         self.k = (w / 2) / half_mi                               # pixels per mile
         self.mi_lon = 69.172 * math.cos(math.radians(lat0))
 
@@ -171,7 +175,9 @@ def labels(view: View, taken: list[tuple[int, int, int, int]] = (), home: str = 
            max_tier: int | None = None) -> list[tuple[int, int, int, int, str]]:
     """Town labels that fit: (x, y, side, home, name); side 0 = text right of the dot, 1 = left.
     `taken` are boxes (x, y, w, h) to keep clear."""
-    if view.half > 600:
+    if view.places is not None:
+        cands = list(view.places)
+    elif view.half > 600:
         cands = [(n, la, lo) for n, la, lo in FAR_PLACES if n in FAR_SHOWN]
     else:
         mpp = 1 / view.k

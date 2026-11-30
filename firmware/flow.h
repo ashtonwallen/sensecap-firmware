@@ -21,13 +21,16 @@
 #ifndef FLOW_MAP_H
 #define FLOW_MAP_H 420
 #endif
+#ifndef FLOW_NV
+#define FLOW_NV 3   // views held at once (a 480 x MAP_H class grid each in PSRAM)
+#endif
 #ifndef FLOW_PARTICLES
 #define FLOW_PARTICLES 2600
 #endif
 
 namespace flow {
 
-static const int W = 480, MAP_H = FLOW_MAP_H, NV = 3, CELL = 30;
+static const int W = 480, MAP_H = FLOW_MAP_H, NV = FLOW_NV, CELL = 30;
 static const int GW = W / CELL, GH = MAP_H / CELL, NODES = GW * GH;
 static const int NP = FLOW_PARTICLES;
 
@@ -47,8 +50,8 @@ struct Particle {
   uint8_t bright, phase;
 };
 
-inline uint8_t *cls[NV] = {nullptr, nullptr, nullptr};
-inline bool cls_ok[NV] = {false, false, false};
+inline uint8_t *cls[NV] = {};
+inline bool cls_ok[NV] = {};
 inline std::vector<Place> places[NV];
 inline uint16_t *base = nullptr;   // the composed map for the view shown
 inline uint8_t *trail = nullptr;
@@ -82,7 +85,9 @@ inline bool init() {
   base = (uint16_t *) heap_caps_malloc(W * MAP_H * 2, MALLOC_CAP_SPIRAM);
   trail = (uint8_t *) heap_caps_malloc(W * MAP_H, MALLOC_CAP_SPIRAM);
   parts = (Particle *) heap_caps_malloc(sizeof(Particle) * NP, MALLOC_CAP_SPIRAM);
-  if (!cls[0] || !cls[1] || !cls[2] || !base || !trail || !parts) return false;
+  for (int v = 0; v < NV; v++)
+    if (!cls[v]) return false;
+  if (!base || !trail || !parts) return false;
   memset(trail, 0, W * MAP_H);
   for (int i = 0; i < NP; i++) parts[i].life = 0, parts[i].age = 0;
   for (int i = 0; i < 7; i++) pal[i] = px::hex(COL[i]);

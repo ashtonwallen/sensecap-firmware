@@ -1,5 +1,5 @@
-# Wind: the real 10 m wind over New England and the North Atlantic as flowing particle streams coloured by speed.
-# Tap for the next view (150 mi, Northeast, North Atlantic); swipe left/right to step the forecast
+# Wind: the real 10 m wind as flowing particle streams coloured by speed, over 16 regions from Maine to Alaska.
+# Tap for the next region, hold for the region picker; swipe left/right to step the forecast
 # (now, +3, +6, +12, +24 h); swipe up/down for now.
 # No LVGL: wind.h draws at full 480x480 through pixels.h, map and particles from flow.h. Data comes from
 # companion/sensecap/wind.py.
@@ -35,7 +35,22 @@ api:
       then:
         - lambda: wind::update(data);
 
+# The region on screen ("v<index>"): the companion fetches that one.
+text_sensor:
+  - platform: template
+    id: view_sel
+    name: View
+    update_interval: never
+
 interval:
   - interval: 50ms
     then:
-      - lambda: wind::frame();
+      - lambda: |-
+          wind::frame();
+          static std::string shown;
+          static int resend = 0;
+          std::string r = wind::report();
+          if (r != shown || ++resend >= 1200) {
+            shown = r, resend = 0;
+            id(view_sel).publish_state(r);
+          }
