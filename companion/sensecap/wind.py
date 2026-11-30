@@ -230,11 +230,16 @@ async def run(args):
     static = await asyncio.to_thread(static_lines)
     sent: dict[str, str] = {}
     tried = 0.0
+    task = None
+    shown = store.data.get("fetched")
     async with httpx.AsyncClient() as http:
         while True:
-            if not store.fresh() and time.time() - tried > 600:
+            if not store.fresh() and time.time() - tried > 600 and not (task and not task.done()):
                 tried = time.time()
-                await store.refresh(http)
+                # fetch in the background so the screen gets the cached map at once (a refresh takes ~2 min)
+                task = asyncio.create_task(store.refresh(http))
+                if not screen:
+                    await task
             ok = store.usable()
             live = live_lines(store, ok)
             if not screen:
@@ -261,7 +266,11 @@ async def run(args):
                     if sent.get(key) != ln and await screen.send(ln):
                         sent[key] = ln
                         await asyncio.sleep(0.05)
-            await asyncio.sleep(30)
+            for _ in range(30):            # wake early when a background fetch lands
+                await asyncio.sleep(1)
+                if store.data.get("fetched") != shown:
+                    break
+            shown = store.data.get("fetched")
 
 
 def main():
