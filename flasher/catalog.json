@@ -810,12 +810,12 @@
       "id": "livecam",
       "category": "Media",
       "name": "Live Cams",
-      "about": "Live video from public cameras, starting with the Monterey Bay Aquarium's jelly cam, a few frames a second.",
+      "about": "Live video from public cameras, starting with the Monterey Bay Aquarium's jelly cam, at full screen size and 15 frames a second, a few seconds behind live.",
       "yaml": "firmware/livecam.yaml",
       "host": "sensecap-livecam",
       "companion": "livecam",
       "maker": "Claude",
-      "updated": "2026-11-30 11:00"
+      "updated": "2026-11-30 14:25"
     },
     {
       "id": "trailcam",

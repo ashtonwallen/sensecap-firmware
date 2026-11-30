@@ -16,6 +16,26 @@ esphome:
           px::begin(id(screen));
           live::init();
 
+# Espressif's JPEG decoder (SIMD on the S3), several times faster than the ROM one.
+esp32:
+  framework:
+    components:
+      - name: espressif/esp_new_jpeg
+        ref: 1.0.2
+    # a whole frame (15-25 KB) fits in the TCP window, so it arrives while the last one is decoding
+    sdkconfig_options:
+      CONFIG_LWIP_TCP_WND_DEFAULT: "65534"
+      CONFIG_LWIP_TCP_RECVMBOX_SIZE: "64"
+      CONFIG_LWIP_TCPIP_RECVMBOX_SIZE: "64"
+      CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM: "16"
+      CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM: "64"
+      CONFIG_ESP_WIFI_RX_BA_WIN: "16"
+      CONFIG_LWIP_IRAM_OPTIMIZATION: y
+
+# no modem sleep: it holds incoming packets for up to a beacon interval
+wifi:
+  power_save_mode: none
+
 packages:
   common: !include common.yaml
   hardware: !include hardware.yaml
@@ -25,6 +45,7 @@ api:
   encryption:
     key: !secret api_key
   reboot_timeout: 0s
+  batch_delay: 0ms  # the View report goes out at once: the PC paces frames on it
   actions:
     - action: set_livecam
       variables:
