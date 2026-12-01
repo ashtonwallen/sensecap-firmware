@@ -52,7 +52,8 @@ api:
       variables:
         data: string
       then:
-        - lambda: live::update(data);
+        - lambda: |-
+            live::update(data.empty() ? std::string_view() : std::string_view(data.c_str(), data.size()));
 
 # What is on screen ("s<seq> n<shown> d<decode ms> p<push ms> b<bad>"): the PC sends the next frame after it.
 text_sensor:

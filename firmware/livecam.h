@@ -25,7 +25,8 @@
 //   "y<TAB>n"                                        daylight only for shuffle (1 on, 0 off), as the picker
 //   "o<TAB>dither"                                   "1": decode full-size frames as RGB888 and dither them too
 // View text sensor: "v<camera> x<next shuffle camera, -1 when off> s<seq on screen> n<frames shown> d<decode ms> p<push ms> b<bad frames> i<ms idle
-// before the last frame arrived> c<ms between the last two frames> y<daylight only>".
+// before the last frame arrived> c<ms between the last two frames> y<daylight only> l<cameras in the list> h<free internal
+// RAM, KB> m<its largest free block, KB> q<free PSRAM, KB>".
 #pragma once
 
 #define PX_W 480
@@ -34,6 +35,8 @@
 #include "pixels.h"
 #include "esp_jpeg_dec.h"
 #include "esp_random.h"
+#include "esp_heap_caps.h"
+#include <string_view>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "freertos/semphr.h"
@@ -562,12 +565,14 @@ inline void frame() {
   else if (tuning) draw_loading();
 }
 
-inline void update(const std::string &data) {
+// The message is read in place (the API's own buffer): a 24 KB copy per frame piece, 30 a second, fragmented the
+// heap until an allocation failed after about 90 minutes.
+inline void update(std::string_view data) {
   if (done_us && data.size() > 2 && data[0] == 'f' && rx_got == 0)  // the start of a frame
     idle_ms = (esphome::micros() - done_us + 500) / 1000;
   size_t nl = data.find('\n');
-  if (data.size() > 2 && data[0] == 'f' && data[1] == '\t' && nl != std::string::npos) {
-    chunk(data.substr(0, nl), data.data() + nl + 1, data.size() - nl - 1);
+  if (data.size() > 2 && data[0] == 'f' && data[1] == '\t' && nl != std::string_view::npos) {
+    chunk(std::string(data.substr(0, nl)), data.data() + nl + 1, data.size() - nl - 1);
   } else if (data.size() >= 2 && data[0] == 'c' && data[1] == '\t') {
     size_t n = std::min<size_t>(data.size() - 2, sizeof caption - 1);
     memcpy(caption, data.data() + 2, n);
@@ -575,28 +580,31 @@ inline void update(const std::string &data) {
   } else if (data.size() >= 3 && data[0] == 'o' && data[1] == '\t') {
     dither_full = data[2] == '1';
   } else if (data.size() >= 3 && data[0] == 'u' && data[1] == '\t') {
-    set_shuffle(atoi(data.c_str() + 2));
+    set_shuffle(atoi(std::string(data.substr(2, 8)).c_str()));
     if (shuffle) shuffle_next();
   } else if (data.size() >= 2 && data[0] == 'n' && data[1] == '\t') {
-    set_dark(data.substr(2));
+    set_dark(std::string(data.substr(2)));
   } else if (data.size() >= 3 && data[0] == 'y' && data[1] == '\t') {
     set_daylight(data[2] == '1');
     ui_dirty = true;
   } else if (data.size() >= 3 && data[0] == 'w' && data[1] == '\t') {
-    set_cam(atoi(data.c_str() + 2));
+    set_cam(atoi(std::string(data.substr(2, 8)).c_str()));
   } else if (data.size() >= 2 && data[0] == 'l' && data[1] == '\t') {
-    set_list(data.substr(2));
+    set_list(std::string(data.substr(2)));
   } else if (data.size() >= 2 && data[0] == 's' && data[1] == '\t') {
-    std::string st = data.substr(2, 38);
+    std::string st(data.substr(2, 38));
     if (st != status) status = st, ui_dirty = true;
     if (!st.empty() && !tuning) tuning = true, ui_dirty = true;
   }
 }
 
 inline std::string report() {
-  char b[128];
-  snprintf(b, sizeof b, "v%d x%d s%u n%u d%u p%u b%u i%u c%u y%d", (int) want, shuffle ? shuffle_pick : -1, (unsigned) shown_seq, (unsigned) shown,
-           (unsigned) decode_ms, (unsigned) push_ms, (unsigned) bad, (unsigned) idle_ms, (unsigned) cycle_ms, (int) daylight);
+  char b[160];
+  snprintf(b, sizeof b, "v%d x%d s%u n%u d%u p%u b%u i%u c%u y%d l%d h%u m%u q%u", (int) want, shuffle ? shuffle_pick : -1, (unsigned) shown_seq, (unsigned) shown,
+           (unsigned) decode_ms, (unsigned) push_ms, (unsigned) bad, (unsigned) idle_ms, (unsigned) cycle_ms, (int) daylight, ncams,
+           (unsigned) (heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024),
+           (unsigned) (heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL) / 1024),
+           (unsigned) (heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024));
   return b;
 }
 

@@ -565,6 +565,7 @@ class PicScreen(Screen):
     def __init__(self, host: str, name: str, on_view):
         super().__init__(host, f"set_{name}", f"sensecap-{name}")
         self.on_view = on_view
+        self.connects = 0   # counts (re)connections, so a caller notices even a quick reconnect
 
     async def _connected(self):
         from aioesphomeapi import TextSensorInfo, TextSensorState
@@ -578,6 +579,7 @@ class PicScreen(Screen):
 
         self.client.subscribe_states(on_state)
         log.info("connected to screen%s", "" if self.service else f" (no {self.action} action: other firmware?)")
+        self.connects += 1
         self.connected.set()
 
 

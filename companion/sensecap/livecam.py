@@ -606,6 +606,7 @@ class Acks:
         self.seq = 0
         self.cam: int | None = None
         self.shuffle_next: int | None = None    # the screen's next shuffle camera, when shuffle is on
+        self.listed: int | None = None          # cameras in the screen's list (0 after a restart that missed it)
         self.report = ""
         self.event = asyncio.Event()
 
@@ -618,6 +619,8 @@ class Acks:
                 self.cam = int(p[1:])
             elif p.startswith("x"):
                 self.shuffle_next = int(p[1:]) if p[1:].isdigit() else None
+            elif p.startswith("l") and p[1:].isdigit():
+                self.listed = int(p[1:])
         self.event.set()
 
     def field(self, key: str) -> int:
@@ -635,6 +638,7 @@ async def run(args):
     grab: Grabber | None = None
     cam = -1
     synced = False          # list, caption and options sent since the screen (re)connected
+    connects, synced_at = 0, 0.0  # screen.connects when last synced: a quick reconnect (the screen restarted) resyncs
     dark, dark_at = "", 0.0  # which cameras are in the dark, as last sent
     status = None
     seq, sent, bytes_sent, t0, last_log = 0, 0, 0, time.time(), time.time()
@@ -644,7 +648,11 @@ async def run(args):
             synced = False
             await asyncio.sleep(0.2)
             continue
+        if synced and (screen.connects != connects or (acks.listed == 0 and time.time() - synced_at > 5)):
+            log.info("screen restarted or lost its list: sending it again")
+            synced, acks.listed = False, None
         if not synced:
+            connects, synced_at = screen.connects, time.time()
             await screen.send(list_message())
             dark = dark_message()
             await screen.send(dark)
