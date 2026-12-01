@@ -40,7 +40,7 @@ def test_every_camera_has_a_place_and_dark_follows_the_sun():
     msg = livecam.dark_message(night)
     assert msg.startswith("n\t") and len(msg) == 2 + len(livecam.CAMS)
     names = [c.name for c in livecam.CAMS]
-    i, j = names.index("PORTLAND HEAD LIGHT"), names.index("JELLIES")
+    i, j = names.index("PORTLAND HEAD LIGHT"), names.index("PUPPY PLAYROOM")
     assert msg[2 + i] == "1" and msg[2 + j] == "0" and livecam.dark_message(noon)[2 + i] == "0"
 
 

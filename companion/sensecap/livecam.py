@@ -298,11 +298,12 @@ CAMS = [
 
 
 # Where each camera is, for shuffle's daylight-only setting: (latitude, longitude), or None for one that looks the
-# same day and night (indoors, lit at night, or not on the ground). A group's place covers its cameras unless the
+# same day and night (lit or infrared at night, or not on the ground). Aquariums dim their tanks at night, so most
+# have a place too. A group's place covers its cameras unless the
 # camera has its own.
 ANYTIME = None
 GROUP_PLACE = {
-    "MONTEREY BAY": ANYTIME, "AQUARIUMS": ANYTIME, "REEFS": (16.3, -86.5), "BIRDS": (42.48, -76.45),
+    "MONTEREY BAY": (36.62, -121.9), "AQUARIUMS": ANYTIME, "REEFS": (16.3, -86.5), "BIRDS": (42.48, -76.45),
     "AFRICA": (-1.5, 35.1), "POLAR BEARS": (58.77, -94.17), "ZOOS": (39.15, -84.51), "WILDLIFE": (47.9, -91.85),
     "PUPPIES": ANYTIME, "VOLCANOES": (19.41, -155.28), "SPACE": ANYTIME, "PORTLAND": (43.66, -70.25),
     "MAINE COAST": (43.9, -69.5), "MOOSEHEAD": (45.6, -69.7), "NORTH WOODS": (45.9, -68.9),
@@ -311,7 +312,8 @@ GROUP_PLACE = {
     "PLACES": ANYTIME,
 }
 CAM_PLACE = {
-    "THE BAY": (36.62, -121.9), "SEA OTTERS": (36.62, -121.9),
+    "PENGUIN BEACH": (33.76, -118.2), "CAL ACADEMY PENGUINS": (37.77, -122.47),
+    "GALVESTON PENGUINS": (29.27, -94.86), "SAND TIGER SHARKS": (35.0, 135.0), "TOBA SEA OTTERS": (34.48, 136.85),
     "SEATTLE OTTERS": (47.61, -122.34), "VANCOUVER OTTERS": (49.3, -123.13), "MELBOURNE PENGUINS": (-37.78, 144.95),
     "MIAMI CORAL CITY": (25.77, -80.13),
     "ONTARIO FEEDER": (49.0, -85.8), "HUMMINGBIRDS": (31.5, -110.3), "PANAMA FRUIT FEEDER": (8.63, -80.12),
@@ -351,8 +353,9 @@ CAM_PLACE = {
     "MAUI WHALES": (20.8, -156.5),
 }
 DARK_SUN = -4.0   # sun this many degrees below the horizon or lower: too dark to be worth showing
-# Cameras that still look good at night (infrared, floodlights, bright city lights), checked at night 2026-11-30.
+# Cameras that still look good at night (infrared, floodlights, bright city lights), checked at night 2026-11-30 (aquariums and puppies too).
 NIGHT_OK = {
+    "AVIARY",
     "SAPSUCKER WOODS", "ONTARIO FEEDER", "UTOPIA REEF WALL", "UTOPIA SANDY CHANNEL", "MEGA CAM",
     "GORILLAS", "GRAUERS GORILLAS", "BONOBOS", "BABY BONOBOS", "GIRAFFES", "HIPPOS", "CINCINNATI OTTERS",
     "GAIAZOO GORILLAS", "WOLVES", "MANATEES", "MAINE POND", "MAINE WILDLIFE", "MAINE EAGLES", "BROWNVILLE DEER",
