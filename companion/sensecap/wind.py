@@ -336,6 +336,13 @@ def live_lines(store: Store, shown: int, loading: bool = False) -> list[str]:
     return out
 
 
+def line_key(ln: str) -> str:
+    """What a line updates on the screen, so an unchanged line isn't sent again: "field\t3\t0", "slot\t2", "info"
+    (the status is a single value, so its key must not include it)."""
+    f = ln.split("\t")
+    return "\t".join(f[:3 if f[0] in ("field", "meta") else 1 if f[0] == "info" else 2])
+
+
 class WindScreen(Screen):
     """Screen that also follows the firmware's View text sensor ("v<index>": the region on screen)."""
 
@@ -408,7 +415,7 @@ async def run(args):
                         await screen.send(ln)
                         await asyncio.sleep(0.15)
                 for ln in live:
-                    key = "\t".join(ln.split("\t")[:3 if ln.startswith(("field", "meta")) else 2])
+                    key = line_key(ln)
                     if sent.get(key) != ln and await screen.send(ln):
                         sent[key] = ln
                         await asyncio.sleep(0.05)
