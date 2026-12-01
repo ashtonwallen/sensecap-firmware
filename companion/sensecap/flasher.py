@@ -188,6 +188,18 @@ def usb_port() -> str | None:
     return None
 
 
+def _add_tool_dir() -> None:
+    """uv puts esphome in ~/.local/bin (or UV_TOOL_BIN_DIR). The flasher can start with a PATH that lacks it (from a
+    shortcut or at login), so add it here; the build script, a child process, gets it too."""
+    d = Path(os.environ.get("UV_TOOL_BIN_DIR") or Path.home() / ".local" / "bin")
+    parts = os.environ.get("PATH", "").split(os.pathsep)
+    if d.is_dir() and not any(p and Path(p) == d for p in parts):
+        os.environ["PATH"] = os.pathsep.join([*parts, str(d)])
+
+
+_add_tool_dir()
+
+
 def esphome() -> str:
     exe = shutil.which("esphome")
     if not exe:

@@ -219,3 +219,6 @@
 - 2026-11-30 18:50 installed Live Cams (192.168.0.210)
 - 2026-11-30 19:25 installed Live Cams (192.168.0.210)
 - 2026-11-30 21:09 installed Live Cams (192.168.0.210)
+- 2026-12-01 11:26 failed to install Wind: esphome isn't on PATH (uv tool install esphome). Screen reports livecam.
+- 2026-12-01 11:28 failed to install Wind: esphome isn't on PATH (uv tool install esphome). Screen reports livecam.
+- 2026-12-01 11:30 installed Wind (192.168.0.210)
