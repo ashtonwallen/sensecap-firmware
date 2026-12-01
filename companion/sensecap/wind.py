@@ -17,7 +17,7 @@ Lines sent to the `set_wind` action (tab-separated), one call each:
   slot    step  label                 "NOW 4 PM", "+6 H  10 PM", "+24 H  SAT 4 PM"
   field   view  step  hex             per node: east mph + 128, north mph + 128, gust mph (two hex chars each)
   meta    view  step  line1  line2    "PORTLAND 12 MPH SW G 25" / "STRONGEST 48 MPH 180 MI SE OF HALIFAX"
-  info    status                      "OPEN-METEO", "OLD DATA" or "NO DATA"
+  info    status                      "OPEN-METEO", "OLD DATA", "WAITING" (first fetch pending) or "NO DATA"
 The screen's View text sensor reports the region on screen ("v<index>"), so that one is fetched.
 
 Run: uv run python -m sensecap.wind [--host sensecap-wind.local] [--print] [--once] [--view N] [--dump lines.txt]
@@ -315,8 +315,9 @@ def static_lines() -> list[str]:
     return out
 
 
-def live_lines(store: Store, shown: int) -> list[str]:
-    """Slot labels from the region on screen, then every cached region's fields and lines (on screen first)."""
+def live_lines(store: Store, shown: int, loading: bool = False) -> list[str]:
+    """Slot labels from the region on screen, then every cached region's fields and lines (on screen first).
+    loading: a fetch for the region on screen is pending, so an empty region shows WAITING, not NO DATA."""
     out = []
     order = [shown] + [v for v in range(len(REGIONS)) if v != shown]
     have = [v for v in order if store.has(v)]
@@ -327,7 +328,10 @@ def live_lines(store: Store, shown: int) -> list[str]:
         for s in range(len(STEPS)):
             out.append(field_line(store, v, s))
             out.append("meta\t%d\t%d\t%s\t%s" % ((v, s) + meta_lines(store, v, s)))
-    status = "NO DATA" if not store.has(shown) else "OPEN-METEO" if store.usable(shown) else "OLD DATA"
+    if not store.has(shown):
+        status = "WAITING" if loading else "NO DATA"
+    else:
+        status = "OPEN-METEO" if store.usable(shown) else "OLD DATA"
     out.append(f"info\t{status}")
     return out
 
@@ -382,7 +386,7 @@ async def run(args):
                 task = asyncio.create_task(store.refresh(http, shown, budget))
                 if not screen:
                     await task
-            live = live_lines(store, shown)
+            live = live_lines(store, shown, store.due(shown) or bool(task and not task.done()))
             if not screen:
                 print("----", time.strftime("%H:%M:%S"))
                 for ln in static + live:
