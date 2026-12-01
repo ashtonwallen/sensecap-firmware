@@ -9,8 +9,9 @@
 // Touch: tap = next camera in the group (in shuffle: another random one); swipe left/right = next/previous group;
 // hold = the picker: SHUFFLE and the groups on the left, the shuffle choices or the group's cameras on the right
 // (a column longer than 8 pages with MORE); tap a camera to show it, anywhere else to close. Shuffle moves to a
-// random camera every 2, 5 or 15 minutes, and skips one the PC says is offline. The camera and the shuffle setting
-// are remembered across restarts; the camera is reported to the PC, which switches streams. Pictures still in flight
+// random camera every 2, 5 or 15 minutes, and skips one the PC says is offline. With DAYLIGHT ONLY (a toggle under
+// the shuffle choices, on at first) it also skips cameras where the PC says it is night, and moves off one when night
+// falls there. The camera and the shuffle settings are remembered across restarts; the camera is reported to the PC, which switches streams. Pictures still in flight
 // from the old camera are dropped.
 // Messages to the set_livecam action:
 //   "f<TAB>seq<TAB>offset<TAB>total<TAB>cam\n<payload>"   a piece of frame `seq` of camera `cam`, bytes
@@ -20,9 +21,11 @@
 //   "s<TAB>text"                                     status under the camera's name while it loads ("OFFLINE")
 //   "u<TAB>n"                                        shuffle setting (0 off, 1-3: every 2, 5, 15 min), as the picker
 //   "w<TAB>cam"                                      choose a camera, as a tap would
+//   "n<TAB>0101..."                                  a digit per camera: 1 where it is night there now
+//   "y<TAB>n"                                        daylight only for shuffle (1 on, 0 off), as the picker
 //   "o<TAB>dither"                                   "1": decode full-size frames as RGB888 and dither them too
 // View text sensor: "v<camera> x<next shuffle camera, -1 when off> s<seq on screen> n<frames shown> d<decode ms> p<push ms> b<bad frames> i<ms idle
-// before the last frame arrived> c<ms between the last two frames>".
+// before the last frame arrived> c<ms between the last two frames> y<daylight only>".
 #pragma once
 
 #define PX_W 480
@@ -78,6 +81,9 @@ inline int shuffle = 0;                           // index into SHUFFLE_MIN (0 =
 inline uint32_t switched_ms = 0;
 inline int shuffle_pick = -1;
 inline esphome::ESPPreferenceObject shuffle_pref;
+inline bool dark[MAX_CAMS] = {};   // night at the camera now (from the PC)
+inline bool daylight = true;       // shuffle skips dark cameras
+inline esphome::ESPPreferenceObject daylight_pref;
 inline std::string status = "WAITING FOR PC";
 inline uint16_t *ui = nullptr;  // picker / loading screen, pushed through the same queue as frames
 inline volatile bool ui_busy = false;
@@ -342,6 +348,7 @@ inline std::vector<std::string> right_items(std::vector<int> *cams = nullptr) {
   std::vector<std::string> v;
   if (pick_item == 0) {
     for (int i = 0; i < NSHUF; i++) v.push_back(shuffle_label(i));
+    v.push_back("DAYLIGHT ONLY");  // row NSHUF: a toggle
     return v;
   }
   auto g = groups();
@@ -377,7 +384,7 @@ inline void draw_picker() {
     for (int r = 0; r < PK_ROWS; r++) {
       int i = at_row(nr, rpage, r);
       if (i == -1) continue;
-      bool on = i >= 0 && (pick_item == 0 ? i == shuffle : !shuffle && cams[i] == want);
+      bool on = i >= 0 && (pick_item == 0 ? (i == NSHUF ? daylight : i == shuffle) : !shuffle && cams[i] == want);
       std::string label = i == -2 ? "MORE " + std::to_string(rpage + 1) + "/" + std::to_string(pages(nr)) : items[i];
       button(PK_CX, PK_Y + r * PK_H, PK_CW, label, on, i == -2);
     }
@@ -404,10 +411,33 @@ inline void set_shuffle(int s) {
 }
 
 // The next shuffle camera is drawn ahead and reported ("x<cam>"), so the PC can look its stream up early.
+// In daylight-only, only cameras where it is day count (all of them if none is).
 inline void draw_shuffle_pick() {
   if (ncams < 2) return;
-  int c = (int) (esp_random() % (uint32_t) (ncams - 1));
-  shuffle_pick = c >= want ? c + 1 : c;
+  int lit = 0;
+  for (int i = 0; i < ncams; i++) lit += i != want && !dark[i];
+  bool skip = daylight && lit > 0;
+  int n = skip ? lit : ncams - 1;
+  int k = (int) (esp_random() % (uint32_t) n);
+  for (int i = 0; i < ncams; i++) {
+    if (i == want || (skip && dark[i])) continue;
+    if (k-- == 0) {
+      shuffle_pick = i;
+      return;
+    }
+  }
+}
+
+inline void set_daylight(bool on) {
+  daylight = on;
+  uint8_t b = on;
+  daylight_pref.save(&b);
+  if (shuffle_pick >= 0 && shuffle_pick < ncams && daylight && dark[shuffle_pick]) draw_shuffle_pick();
+}
+
+inline void set_dark(const std::string &bits) {
+  for (int i = 0; i < MAX_CAMS; i++) dark[i] = i < (int) bits.size() && bits[i] == '1';
+  if (shuffle_pick >= 0 && shuffle_pick < ncams && daylight && dark[shuffle_pick]) draw_shuffle_pick();
 }
 inline void shuffle_next() {
   if (ncams < 2) return;
@@ -470,6 +500,11 @@ inline void picker_tap(int x, int y) {
       ui_dirty = true;
       return;
     }
+    if (i == NSHUF && pick_item == 0) {  // DAYLIGHT ONLY: toggle, the picker stays open
+      set_daylight(!daylight);
+      ui_dirty = true;
+      return;
+    }
     if (i >= 0 && pick_item == 0) {
       set_shuffle(i);
       if (shuffle) shuffle_next();
@@ -518,7 +553,8 @@ inline void frame() {
   if (shuffle && !picking && ncams > 1) {
     bool due = now - switched_ms > (uint32_t) SHUFFLE_MIN[shuffle] * 60000u;
     bool dead = tuning && status == "OFFLINE" && now - switched_ms > 4000;  // skip cameras that are down
-    if (due || dead) shuffle_next();
+    bool night = daylight && dark[want] && now - switched_ms > 10000;      // night fell there (or never lit)
+    if (due || dead || night) shuffle_next();
   }
   if (!ui_dirty) return;
   ui_dirty = false;
@@ -541,6 +577,11 @@ inline void update(const std::string &data) {
   } else if (data.size() >= 3 && data[0] == 'u' && data[1] == '\t') {
     set_shuffle(atoi(data.c_str() + 2));
     if (shuffle) shuffle_next();
+  } else if (data.size() >= 2 && data[0] == 'n' && data[1] == '\t') {
+    set_dark(data.substr(2));
+  } else if (data.size() >= 3 && data[0] == 'y' && data[1] == '\t') {
+    set_daylight(data[2] == '1');
+    ui_dirty = true;
   } else if (data.size() >= 3 && data[0] == 'w' && data[1] == '\t') {
     set_cam(atoi(data.c_str() + 2));
   } else if (data.size() >= 2 && data[0] == 'l' && data[1] == '\t') {
@@ -553,9 +594,9 @@ inline void update(const std::string &data) {
 }
 
 inline std::string report() {
-  char b[96];
-  snprintf(b, sizeof b, "v%d x%d s%u n%u d%u p%u b%u i%u c%u", (int) want, shuffle ? shuffle_pick : -1, (unsigned) shown_seq, (unsigned) shown,
-           (unsigned) decode_ms, (unsigned) push_ms, (unsigned) bad, (unsigned) idle_ms, (unsigned) cycle_ms);
+  char b[128];
+  snprintf(b, sizeof b, "v%d x%d s%u n%u d%u p%u b%u i%u c%u y%d", (int) want, shuffle ? shuffle_pick : -1, (unsigned) shown_seq, (unsigned) shown,
+           (unsigned) decode_ms, (unsigned) push_ms, (unsigned) bad, (unsigned) idle_ms, (unsigned) cycle_ms, (int) daylight);
   return b;
 }
 
@@ -576,6 +617,8 @@ inline void init() {
   if (cam_pref.load(&b) && b < MAX_CAMS) want = b;
   shuffle_pref = esphome::global_preferences->make_preference<uint8_t>(0x4C495653u, true);
   if (shuffle_pref.load(&b) && b < 4) shuffle = b;
+  daylight_pref = esphome::global_preferences->make_preference<uint8_t>(0x4C495644u, true);
+  if (daylight_pref.load(&b)) daylight = b != 0;
   px_lock = xSemaphoreCreateMutex();
   job_sem = xSemaphoreCreateBinary();
   ready_q = xQueueCreate(2, sizeof(Ready));

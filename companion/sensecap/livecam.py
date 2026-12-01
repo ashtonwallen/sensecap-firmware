@@ -20,6 +20,7 @@ import asyncio
 import collections
 import io
 import logging
+import math
 import re
 import threading
 import time
@@ -294,6 +295,98 @@ CAMS = [
     Cam("PLACES", "PEGGYS COVE", "SFoS6nBL138", "NOVA SCOTIA WEBCAMS"),
     Cam("PLACES", "MAUI WHALES", "QzQ-7eiMw1w", "AFARTV"),
 ]
+
+
+# Where each camera is, for shuffle's daylight-only setting: (latitude, longitude), or None for one that looks the
+# same day and night (indoors, lit at night, or not on the ground). A group's place covers its cameras unless the
+# camera has its own.
+ANYTIME = None
+GROUP_PLACE = {
+    "MONTEREY BAY": ANYTIME, "AQUARIUMS": ANYTIME, "REEFS": (16.3, -86.5), "BIRDS": (42.48, -76.45),
+    "AFRICA": (-1.5, 35.1), "POLAR BEARS": (58.77, -94.17), "ZOOS": (39.15, -84.51), "WILDLIFE": (47.9, -91.85),
+    "PUPPIES": ANYTIME, "VOLCANOES": (19.41, -155.28), "SPACE": ANYTIME, "PORTLAND": (43.66, -70.25),
+    "MAINE COAST": (43.9, -69.5), "MOOSEHEAD": (45.6, -69.7), "NORTH WOODS": (45.9, -68.9),
+    "MAINE MTNS": (45.0, -70.4), "NH": (44.2, -71.4), "BOSTON": (42.36, -71.06), "CAPE COD": (41.65, -70.4),
+    "NEW YORK": (40.75, -73.99), "DC AND LA": (38.89, -77.04), "AIRPORTS": (40.78, -73.87), "TRAINS": (40.0, -77.0),
+    "PLACES": ANYTIME,
+}
+CAM_PLACE = {
+    "THE BAY": (36.62, -121.9), "SEA OTTERS": (36.62, -121.9),
+    "SEATTLE OTTERS": (47.61, -122.34), "VANCOUVER OTTERS": (49.3, -123.13), "MELBOURNE PENGUINS": (-37.78, 144.95),
+    "MIAMI CORAL CITY": (25.77, -80.13),
+    "ONTARIO FEEDER": (49.0, -85.8), "HUMMINGBIRDS": (31.5, -110.3), "PANAMA FRUIT FEEDER": (8.63, -80.12),
+    "ROYAL ALBATROSS": (-45.77, 170.73), "MONTANA OSPREYS": (46.87, -114.0), "BIG BEAR EAGLES": (34.24, -116.91),
+    "DECORAH EAGLES": (43.3, -91.79), "PHILIPPINE EAGLE": (7.07, 125.6),
+    "ETOSHA WATERHOLE": (-19.18, 15.92), "OKAUKUEJO": (-19.18, 15.92), "NAMIB DESERT": (-24.7, 15.6),
+    "KALAHARI": (-24.2, 18.9), "KWANDO RIVER": (-17.9, 23.3), "TEMBE ELEPHANTS": (-27.0, 32.4),
+    "WILD AFRICA": (-25.7, 28.2), "ONGUMA WATERHOLE": (-18.75, 17.0), "MPALA WATERHOLE": (0.29, 36.9),
+    "MENO A KWENA": (-20.2, 24.6), "VICTORIA FALLS": (-17.92, 25.86), "OL DONYO KENYA": (-2.6, 37.6),
+    "SAFARIHOEK": (-19.3, 15.0), "LENTORRE KENYA": (-1.9, 36.0),
+    "ALASKA ZOO": (61.12, -149.79), "KANSAS CITY ZOO": (39.01, -94.53),
+    "PANDAS CHENGDU": (30.73, 104.15), "PANDAS GENGDA": (31.0, 103.3), "GORILLAS": (-1.6, 28.7),
+    "GRAUERS GORILLAS": (-1.6, 28.7), "BONOBOS": (-4.5, 15.25), "BABY BONOBOS": (-4.5, 15.25),
+    "ORANGUTANS": (-2.7, 111.9), "RED PANDAS": (41.78, -73.69), "GAIAZOO GORILLAS": (50.87, 6.03),
+    "ELK REFUGE": (43.48, -110.76), "MANATEES": (28.95, -81.34), "KATMAI RIVER": (58.55, -155.78),
+    "DANISH FOREST": (56.0, 9.5),
+    "ICELAND": (63.9, -22.3), "ETNA": (37.75, 15.0), "FUEGO": (14.47, -90.88),
+    "STARBASE": (25.99, -97.15), "CAPE CANAVERAL": (28.5, -80.6), "AURORA LEVI": (67.8, 24.8),
+    "AURORA KILPISJARVI": (69.05, 20.8), "AURORA SODANKYLA": (67.4, 26.6),
+    "MADAWASKA": (47.35, -68.33), "PORTSMOUTH TUGBOATS": (43.08, -70.76), "STRAWBERY BANKE RINK": (43.08, -70.76),
+    "PORTSMOUTH SQUARE": (43.08, -70.76), "STAR ISLAND": (42.98, -70.62),
+    "TIMES SQUARE": ANYTIME, "DUFFY SQUARE": ANYTIME,
+    "LIBERTY BELL": (39.95, -75.15), "HOLLYWOOD": (34.1, -118.33), "DOWNTOWN LA": (34.05, -118.25),
+    "SANTA MONICA PIER": (34.01, -118.5), "VENICE BOARDWALK": (33.99, -118.47), "VENICE SURF": (33.99, -118.47),
+    "MALIBU": (34.03, -118.68),
+    "LAX 24L 24R": (33.94, -118.4), "LAX 25L 25R": (33.94, -118.4), "LAS VEGAS": (36.08, -115.15),
+    "LAS VEGAS STRIP": ANYTIME, "HEATHROW": (51.47, -0.45), "MAHO BEACH": (18.04, -63.12), "RENO": (39.5, -119.77),
+    "NEW ORLEANS": (29.99, -90.26), "MIAMI": (25.8, -80.29), "CHICAGO MIDWAY": (41.79, -87.75),
+    "NARITA": (35.77, 140.39), "HANEDA": (35.55, 139.78), "HANEDA TERMINAL 2": (35.55, 139.78),
+    "LANZAROTE": (28.95, -13.6), "LAKE HOOD SEAPLANES": (61.18, -149.97), "BOSTON LOGAN": (42.36, -71.0),
+    "TURNERS FALLS": (42.6, -72.55),
+    "CRESSON PA": (40.46, -78.59), "ASHLAND VA": (37.76, -77.48), "LA GRANGE KY": (38.41, -85.38),
+    "ANCHORAGE": (61.22, -149.9), "STRASBURG STEAM": (40.05, -76.18), "CHESTER STATION": (43.26, -72.6),
+    "NIAGARA FALLS": (43.08, -79.07), "ILULISSAT ICEBERGS": (69.22, -51.1), "JACKSON TOWN SQUARE": (43.48, -110.76),
+    "ABBEY ROAD": (51.53, -0.18), "SYDNEY HARBOUR": (-33.86, 151.21), "DUBLIN": (53.35, -6.26),
+    "EVEREST": (27.99, 86.92), "OAHU NORTH SHORE": (21.6, -158.1), "PEGGYS COVE": (44.49, -63.92),
+    "MAUI WHALES": (20.8, -156.5),
+}
+DARK_SUN = -4.0   # sun this many degrees below the horizon or lower: too dark to be worth showing
+# Cameras that still look good at night (infrared, floodlights, bright city lights), checked at night 2026-11-30.
+NIGHT_OK = {
+    "SAPSUCKER WOODS", "ONTARIO FEEDER", "UTOPIA REEF WALL", "UTOPIA SANDY CHANNEL", "MEGA CAM",
+    "GORILLAS", "GRAUERS GORILLAS", "BONOBOS", "BABY BONOBOS", "GIRAFFES", "HIPPOS", "CINCINNATI OTTERS",
+    "GAIAZOO GORILLAS", "WOLVES", "MANATEES", "MAINE POND", "MAINE WILDLIFE", "MAINE EAGLES", "BROWNVILLE DEER",
+    "EUSTIS WILDLIFE", "ETOSHA WATERHOLE", "OKAUKUEJO", "NAMIB DESERT", "KALAHARI", "KWANDO RIVER",
+    "TEMBE ELEPHANTS", "WILD AFRICA", "MARA RIVER", "FIG TREE CROSSING", "ONGUMA WATERHOLE", "LENTORRE KENYA",
+    "MENO A KWENA", "VICTORIA FALLS", "OL DONYO KENYA", "SAFARIHOEK",
+}
+
+
+def place(cam: Cam):
+    return CAM_PLACE[cam.name] if cam.name in CAM_PLACE else GROUP_PLACE[cam.group]
+
+
+def sun_altitude(lat: float, lon: float, t: float) -> float:
+    """The sun's height above the horizon in degrees at a place and Unix time (good to about a degree)."""
+    d = t / 86400 - 10957.5                                   # days since 2000-01-01 12:00 UTC
+    g = math.radians((357.529 + 0.98560028 * d) % 360)        # mean anomaly
+    q = (280.459 + 0.98564736 * d) % 360                      # mean longitude
+    ecl = math.radians(q + 1.915 * math.sin(g) + 0.020 * math.sin(2 * g))
+    eps = math.radians(23.439 - 0.00000036 * d)
+    ra = math.atan2(math.cos(eps) * math.sin(ecl), math.cos(ecl))
+    dec = math.asin(math.sin(eps) * math.sin(ecl))
+    gmst = math.radians((280.46061837 + 360.98564736629 * d) % 360)
+    ha = gmst + math.radians(lon) - ra
+    la = math.radians(lat)
+    return math.degrees(math.asin(math.sin(la) * math.sin(dec) + math.cos(la) * math.cos(dec) * math.cos(ha)))
+
+
+def dark_message(t: float | None = None) -> str:
+    """'n' and a 0/1 per camera: 1 where it is night there now, which shuffle skips in daylight-only."""
+    t = time.time() if t is None else t
+    bits = ("1" if c.name not in NIGHT_OK and (p := place(c)) and sun_altitude(p[0], p[1], t) < DARK_SUN else "0"
+            for c in CAMS)
+    return "n\t" + "".join(bits)
 CHUNK = 24000            # payload characters per message (18,000 bytes), as picrelay
 FPS = 15                # frames a second played out: a divisor of the stream's 30, so every second frame
 DELAY = 6.0             # seconds behind the stream, to ride out its segments
@@ -542,6 +635,7 @@ async def run(args):
     grab: Grabber | None = None
     cam = -1
     synced = False          # list, caption and options sent since the screen (re)connected
+    dark, dark_at = "", 0.0  # which cameras are in the dark, as last sent
     status = None
     seq, sent, bytes_sent, t0, last_log = 0, 0, 0, time.time(), time.time()
     t_send = t_wait = 0.0
@@ -552,6 +646,9 @@ async def run(args):
             continue
         if not synced:
             await screen.send(list_message())
+            dark = dark_message()
+            await screen.send(dark)
+            dark_at = time.time()
             await screen.send(f"o\t{1 if args.dither else 0}")
             synced, status = True, None
             if cam >= 0:
@@ -572,6 +669,11 @@ async def run(args):
             await screen.send(caption(CAMS[cam]))
             if acks.shuffle_next is None:       # shuffling: only the screen's next pick is worth looking up
                 prefetch(CAMS[next_in_group(cam)].video)
+        if time.time() - dark_at > 60:
+            dark_at = time.time()
+            if (d := dark_message()) != dark:
+                dark = d
+                await screen.send(dark)
         if acks.shuffle_next is not None and 0 <= acks.shuffle_next < len(CAMS):
             prefetch(CAMS[acks.shuffle_next].video)
         assert grab is not None

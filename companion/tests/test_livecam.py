@@ -27,3 +27,22 @@ def test_stream_address_expiry():
     assert livecam.expires(hls) == 1796000000
     assert livecam.expires("https://rr1.googlevideo.com/videoplayback?expire=1796000123&ei=x") == 1796000123
     assert livecam.expires("https://example.com/live.m3u8") > livecam.time.time() + 3600
+
+
+def test_every_camera_has_a_place_and_dark_follows_the_sun():
+    for c in livecam.CAMS:
+        assert c.group in livecam.GROUP_PLACE, c.group
+    assert set(livecam.CAM_PLACE) <= {c.name for c in livecam.CAMS}
+    # 2026-06-21: Portland ME at 16:00 UTC (noon EDT) is day; at 06:00 UTC (2 am) is night
+    noon, night = 1782057600, 1782021600
+    assert livecam.sun_altitude(43.66, -70.25, noon) > 60
+    assert livecam.sun_altitude(43.66, -70.25, night) < -10
+    msg = livecam.dark_message(night)
+    assert msg.startswith("n\t") and len(msg) == 2 + len(livecam.CAMS)
+    names = [c.name for c in livecam.CAMS]
+    i, j = names.index("PORTLAND HEAD LIGHT"), names.index("JELLIES")
+    assert msg[2 + i] == "1" and msg[2 + j] == "0" and livecam.dark_message(noon)[2 + i] == "0"
+
+
+def test_night_ok_names_exist():
+    assert livecam.NIGHT_OK <= {c.name for c in livecam.CAMS}
