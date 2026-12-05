@@ -10,7 +10,7 @@
 #define PX_SCALE 1
 #define FLOW_MAP_H 420
 #define FLOW_PARTICLES 2600
-#define FLOW_NV 16
+#define FLOW_NV 32
 #define FFW_NS 7
 #include "pixels.h"
 #include "flow.h"

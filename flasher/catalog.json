@@ -748,12 +748,12 @@
       "id": "currents",
       "category": "Live",
       "name": "Ocean Currents",
-      "about": "Real surface ocean currents, tides included, as flowing particle streams coloured by speed, over 12 sea regions from the Gulf of Maine, the Bay of Fundy and Cape Cod to the Gulf Stream, the English Channel and the Agulhas. Hold for the region list; steps every 2 hours to +12 h show the tide turning.",
+      "about": "Real surface ocean currents, tides included, as flowing particle streams coloured by speed, over 32 sea regions: the New England coast, the world's great currents (Gulf Stream, Kuroshio, Agulhas, East Australian, Brazil-Malvinas, Humboldt, the equatorial Pacific, the Drake Passage) and fast straits and tidal races like Gibraltar, Pentland Firth and Lofoten. Hold for the region list; steps every 2 hours to +12 h show the tide turning.",
       "yaml": "firmware/currents.yaml",
       "host": "sensecap-currents",
       "companion": "currents",
       "maker": "Claude",
-      "updated": "2026-12-05 00:52"
+      "updated": "2026-12-05 12:00"
     },
     {
       "id": "jetstream",

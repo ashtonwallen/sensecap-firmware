@@ -159,6 +159,7 @@ class Feed:
     refresh = 3 * 3600
     ocean = False               # land nodes are filled from the sea and left out of maxima
     status = "OPEN-METEO"
+    max_views = MAX_VIEWS       # FLOW_NV in the firmware
 
     def __init__(self):
         self.log = logging.getLogger(f"sensecap.{self.id}")

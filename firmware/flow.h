@@ -22,7 +22,7 @@
 #define FLOW_MAP_H 420
 #endif
 #ifndef FLOW_NV
-#define FLOW_NV 3   // views held at once (a 480 x MAP_H class grid each in PSRAM)
+#define FLOW_NV 3   // views held at once (a 480 x MAP_H class grid each in PSRAM, 4 bits a pixel)
 #endif
 #ifndef FLOW_PARTICLES
 #define FLOW_PARTICLES 2600
@@ -50,7 +50,8 @@ struct Particle {
   uint8_t bright, phase;
 };
 
-inline uint8_t *cls[NV] = {};
+inline uint8_t *cls[NV] = {};     // two pixels a byte: even pixel in the low nibble
+static const int CLS_BYTES = (W * MAP_H + 1) / 2;
 inline bool cls_ok[NV] = {};
 inline std::vector<Place> places[NV];
 inline uint16_t *base = nullptr;   // the composed map for the view shown
@@ -79,8 +80,8 @@ inline void set_ramp(const uint32_t *ramp, float gamma = 1.5f, float floor_ = 0.
 
 inline bool init() {
   for (int v = 0; v < NV; v++) {
-    cls[v] = (uint8_t *) heap_caps_malloc(W * MAP_H, MALLOC_CAP_SPIRAM);
-    if (cls[v]) memset(cls[v], 0, W * MAP_H);
+    cls[v] = (uint8_t *) heap_caps_malloc(CLS_BYTES, MALLOC_CAP_SPIRAM);
+    if (cls[v]) memset(cls[v], 0, CLS_BYTES);
   }
   base = (uint16_t *) heap_caps_malloc(W * MAP_H * 2, MALLOC_CAP_SPIRAM);
   trail = (uint8_t *) heap_caps_malloc(W * MAP_H, MALLOC_CAP_SPIRAM);
@@ -92,6 +93,18 @@ inline bool init() {
   for (int i = 0; i < NP; i++) parts[i].life = 0, parts[i].age = 0;
   for (int i = 0; i < 7; i++) pal[i] = px::hex(COL[i]);
   return true;
+}
+
+// Class of pixel i in view v (no range checks).
+inline uint8_t cls_at(int v, int i) { return (cls[v][i >> 1] >> ((i & 1) << 2)) & 15; }
+
+// Sets k pixels from i to val.
+inline void cls_run(uint8_t *c, int i, int k, uint8_t val) {
+  if (k <= 0) return;
+  if (i & 1) c[i >> 1] = (c[i >> 1] & 0x0F) | (val << 4), i++, k--;
+  int pairs = k >> 1;
+  if (pairs) memset(c + (i >> 1), val | (val << 4), pairs), i += pairs * 2, k -= pairs * 2;
+  if (k) c[i >> 1] = (c[i >> 1] & 0xF0) | val;
 }
 
 // ---- data from the PC ------------------------------------------------------------------------
@@ -107,7 +120,7 @@ inline void take_base(int v, int row, const std::string &r) {
     int k = cnt ? cnt : 1;
     uint8_t val = ch == '.' ? 0 : (uint8_t) std::max(0, std::min(6, ch - 64));
     if (i + k > total) k = total - i;
-    memset(cls[v] + i, val, k);
+    cls_run(cls[v], i, k, val);
     i += k;
     cnt = 0;
     if (i >= total) break;
@@ -150,8 +163,10 @@ inline void take_field(Field &f, const std::string &h) {
 // ---- base map ---------------------------------------------------------------------------------
 inline void compose_base(int v) {
   uint16_t *save = px::buf;
-  const uint8_t *c = cls[v];
-  for (int i = 0; i < W * MAP_H; i++) base[i] = pal[c[i] < 7 ? c[i] : 0];
+  for (int i = 0; i < W * MAP_H; i++) {
+    uint8_t c = cls_at(v, i);
+    base[i] = pal[c < 7 ? c : 0];
+  }
   px::buf = base;  // px drawing clips to the full screen; the labels stay inside the map
   uint16_t lab = px::hex(C_LABEL), home = px::hex(C_HOME_HEX), sh = px::hex(C_SHADOW_HEX);
   for (auto &p : places[v]) {

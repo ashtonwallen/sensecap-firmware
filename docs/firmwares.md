@@ -60,7 +60,7 @@ Everything the flasher offers, from `flasher/catalog.json`. How to use each one 
 | **Wikipedia Live** | Every Wikipedia edit as it happens: titles streaming in, live edit rate, pages many people are editing right now, busiest language editions on a day/night map. | yes |
 | **Research Fleet** | Research ships, icebreakers and ocean robots where they last reported, with missions and the sea there. | yes |
 | **Wind Farm** | Offshore wind off southern New England: turbines turning in the real wind and sea, output estimated, vessels on site. | yes |
-| **Ocean Currents** | Real surface ocean currents, tides included, as flowing particle streams over 12 sea regions from the Gulf of Maine and the Bay of Fundy to the Gulf Stream, with steps every 2 hours to +12 h. | yes |
+| **Ocean Currents** | Real surface ocean currents, tides included, as flowing particle streams over 32 sea regions, from the Gulf of Maine and the Bay of Fundy to the world's main current systems (Kuroshio, Agulhas, Drake Passage, Gibraltar and others), with steps every 2 hours to +12 h. | yes |
 | **Jet Stream** | The real wind near 250 hPa (about 34,000 ft) as flowing particle streams coloured by speed, over six wide regions, with forecast steps to +24 h. | yes |
 | **Fronts** | Real 10 m wind as particle streams coloured by air temperature, so fronts show as moving colour edges, over Wind's 16 regions with steps to +24 h. | yes |
 | **Swell** | Real ocean waves as moving crests, spaced by period and coloured by height, over eight sea regions from the Gulf of Maine to Hawaii, with steps to +48 h. | yes |

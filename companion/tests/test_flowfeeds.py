@@ -25,7 +25,7 @@ def _bytes(line: str) -> np.ndarray:
 
 @pytest.mark.parametrize("feed", FEEDS, ids=lambda f: f.id)
 def test_regions_fit_the_firmware(feed):
-    assert len(feed.regions) <= ff.MAX_VIEWS
+    assert len(feed.regions) <= feed.max_views
     names = [r.view.name for r in feed.regions]
     assert len(set(names)) == len(names)
     assert all(len(n) <= 13 for n in names)

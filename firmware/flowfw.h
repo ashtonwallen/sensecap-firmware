@@ -54,6 +54,7 @@ inline uint8_t line1_cls[flow::NV][NS];
 inline std::string status = "WAITING";
 inline int view = 0, slot = 0, shown_view = -1;
 inline bool picking = false, picker_drawn = false;
+inline int pick_page = 0;
 inline esphome::ESPPreferenceObject view_pref;
 inline uint32_t touch_ms = 0, rx_ms = 0, tick = 0;
 inline const flow::Field *cur = nullptr;  // the field the particles ride this frame
@@ -96,7 +97,7 @@ inline std::string fit(const std::string &s, int sc, int width) {
 inline bool wet(float x, float y) {
   int ix = (int) x, iy = (int) y;
   if (ix < 0 || iy < 0 || ix >= flow::W || iy >= MAP_H || !flow::cls[view]) return false;
-  return flow::cls[view][iy * flow::W + ix] == 0;
+  return flow::cls_at(view, iy * flow::W + ix) == 0;
 }
 
 // ---- data from the PC ---------------------------------------------------------------------------
@@ -176,7 +177,7 @@ inline void draw_strip() {
 }
 
 // ---- region picker ----------------------------------------------------------------------------
-static const int PK_COLS = 2, PK_ROWS = 8, PK_Y = 44, PK_H = 54, PK_W = 232, PK_X = 8;
+static const int PK_COLS = 2, PK_ROWS = 8, PK_Y = 44, PK_H = 54, PK_W = 232, PK_X = 8, PK_N = PK_COLS * PK_ROWS;
 
 inline int nviews() {
   int n = 0;
@@ -187,8 +188,14 @@ inline int nviews() {
 inline void draw_picker() {
   px::rect(0, 0, px::W, px::H, C_PANEL);
   txt(PK_X + 4, 14, "REGIONS", C_DIM, 2);
-  for (int i = 0; i < nviews() && i < PK_COLS * PK_ROWS; i++) {
-    int x = PK_X + (i % PK_COLS) * (PK_W + 8), y = PK_Y + (i / PK_COLS) * PK_H;
+  int pages = (nviews() + PK_N - 1) / PK_N;
+  if (pages > 1) {
+    std::string pg = std::to_string(pick_page + 1) + "/" + std::to_string(pages) + "  MORE >";
+    txt(px::W - 12 - tw(pg, 2), 14, pg, C_STEP, 2);
+  }
+  for (int k = 0; k < PK_N && pick_page * PK_N + k < nviews(); k++) {
+    int i = pick_page * PK_N + k;
+    int x = PK_X + (k % PK_COLS) * (PK_W + 8), y = PK_Y + (k / PK_COLS) * PK_H;
     bool on = i == view;
     px::rect(x, y, PK_W, PK_H - 6, on ? C_RULE : C_BAR);
     if (on) px::rect(x, y, 4, PK_H - 6, C_STEP);
@@ -219,7 +226,12 @@ inline void handle_touch(uint32_t now) {
   if (picking) {
     if (e == px::TAP) {
       int c = (px::event_x - PK_X) / (PK_W + 8), r = (px::event_y - PK_Y) / PK_H;
-      int i = r * PK_COLS + c;
+      int i = pick_page * PK_N + r * PK_COLS + c;
+      if (px::event_y < PK_Y && nviews() > PK_N) {   // the top row turns the page
+        pick_page = (pick_page + 1) % ((nviews() + PK_N - 1) / PK_N);
+        picker_drawn = false;
+        return;
+      }
       if (px::event_x >= PK_X && px::event_y >= PK_Y && c < PK_COLS && r < PK_ROWS && i < nviews()) set_view(i), slot = 0;
       close_picker();
     } else if (e != px::HOLD) {
@@ -228,7 +240,7 @@ inline void handle_touch(uint32_t now) {
     return;
   }
   if (e == px::HOLD) {
-    if (nviews() > 1) picking = true, picker_drawn = false;
+    if (nviews() > 1) picking = true, picker_drawn = false, pick_page = view / PK_N;
     return;
   }
   if (e == px::TAP) set_view(nviews() ? (view + 1) % nviews() : 0);
