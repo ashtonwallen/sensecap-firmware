@@ -14,8 +14,10 @@ Kept for a desk: paintings only, square-ish (width/height 0.55 to 1.8), not near
 tags or subject terms mention nudes, violence, death or similar (a word list, see AVOID; the Rijksmuseum gives
 no subject terms here, so only its titles are checked).
 
-Ten pictures. The one on screen changes after it has been on screen for 20 minutes; one that is never looked at
-changes after a day. The last 600 artworks shown are not repeated. State (which artwork is in which slot, the
+Ten pictures. The one on screen changes after it has been on screen for the interval chosen on the screen's settings
+page (hold a finger still; 30 s to 1 day, 20 minutes unless changed; the device reports it as "i<seconds>" in its View
+sensor). A new painting is fetched that much ahead of time that the last one took to fetch, so the change lands on
+time even at 30 s. One that is never looked at changes after a day (or the interval, when that is longer). The last 600 artworks shown are not repeated. State (which artwork is in which slot, the
 history) is kept in logs/pictures/museum/state.json, so a restart shows the same pictures. Images older than ten
 days are pruned from the cache.
 
@@ -39,8 +41,9 @@ AIC = "https://api.artic.edu/api/v1"
 AIC_IIIF = "https://www.artic.edu/iiif/2"
 RIJKS_SEARCH = "https://data.rijksmuseum.nl/search/collection?type=painting&imageAvailable=true"
 SLOTS = 10
-ON_SCREEN = 20 * 60          # a picture changes after this long on screen
+ON_SCREEN = 20 * 60          # a picture changes after this long on screen, unless the screen asks for another interval
 OFF_SCREEN = 24 * 3600       # and after this long anyway
+MIN_IV, MAX_IV = 30, 7 * 86400   # intervals the screen may ask for (its settings page offers 30 s to 1 day)
 HISTORY = 600
 MONTH = 30 * 86400
 FOREVER = 10 ** 9
@@ -60,6 +63,20 @@ AVOID = re.compile(
 LETTERS = str.maketrans({"ø": "o", "Ø": "O", "æ": "ae", "Æ": "AE", "ß": "ss", "ł": "l", "Ł": "L", "đ": "d",
                          "œ": "oe", "Œ": "OE", "—": " - ", "–": "-", "‘": "'", "’": "'",
                          "“": '"', "”": '"'})
+
+
+def parse_interval(words: list[str]) -> int | None:
+    """The change interval in a View report's words ("i1800"), clamped to MIN_IV..MAX_IV; None when absent."""
+    for w in words:
+        if len(w) > 1 and w[0] == "i" and w[1:].isdigit():
+            return max(MIN_IV, min(MAX_IV, int(w[1:])))
+    return None
+
+
+def due_in(interval: float, elapsed: float, lead: float) -> float:
+    """Seconds until the picture on screen should be replaced: the interval less what it has been on screen and
+    less the time a new painting takes to fetch (at most a third of the interval), never under 5 s."""
+    return max(5.0, interval - min(lead, interval / 3) - elapsed)
 
 
 def _clean(s) -> str:
@@ -117,6 +134,8 @@ class Museum(Source):
         self.state.setdefault("history", [])
         self.state.setdefault("turn", 0)
         self.cur, self.cur_since = 0, time.time()
+        self.on_screen = ON_SCREEN          # the interval the screen asked for
+        self.lead = 5.0                     # seconds the last new painting took to fetch
         self.records: dict[str, dict] = {}
         self.pools: dict[str, list[str]] = {}
         self.rijks_next: str | None = RIJKS_SEARCH
@@ -129,13 +148,24 @@ class Museum(Source):
     def on_view(self, cur):
         self.cur, self.cur_since = cur, time.time()
 
+    def on_report(self, words):
+        iv = parse_interval(words)
+        if iv is None or iv == self.on_screen:
+            return None
+        picrelay.log.info("change interval: %d s", iv)
+        self.on_screen = iv
+        return [self.cur]           # look again now: the painting on screen may be due already
+
+    def _off_screen(self) -> float:
+        return max(OFF_SCREEN, self.on_screen)
+
     def interval(self, i, on_screen):
         s = self.state["slots"].get(str(i))
         if not s:
-            return 120
+            return 120 if not on_screen else 30
         if on_screen:
-            return max(30, ON_SCREEN - (time.time() - max(s["at"], self.cur_since)))
-        return max(60, min(3600, OFF_SCREEN - (time.time() - s["at"])))
+            return due_in(self.on_screen, time.time() - max(s["at"], self.cur_since), self.lead)
+        return max(60, min(3600, self._off_screen() - (time.time() - s["at"])))
 
     def _due(self, i) -> bool:
         s = self.state["slots"].get(str(i))
@@ -143,8 +173,8 @@ class Museum(Source):
             return True
         age = time.time() - s["at"]
         if i == self.cur:
-            return time.time() - max(s["at"], self.cur_since) >= ON_SCREEN - 5
-        return age >= OFF_SCREEN
+            return due_in(self.on_screen, time.time() - max(s["at"], self.cur_since), self.lead) <= 5
+        return age >= self._off_screen()
 
     def _save(self):
         self.state["history"] = self.state["history"][-HISTORY:]
@@ -162,6 +192,7 @@ class Museum(Source):
             except Exception as exc:
                 picrelay.log.info("%s: %s; picking another", s["id"], exc)
         taken = {v["id"] for k, v in self.state["slots"].items() if k != str(i)}
+        t0 = time.time()
         for _ in range(3):
             museum = ["met", "aic", "rijks"][self.state["turn"] % 3]
             self.state["turn"] += 1
@@ -172,6 +203,8 @@ class Museum(Source):
                 got = None
             if got:
                 rec, im = got
+                if i == self.cur:
+                    self.lead = 0.5 * self.lead + 0.5 * min(120.0, time.time() - t0)
                 self.state["slots"][str(i)] = {"id": rec["id"], "at": time.time()}
                 self.state["history"].append(rec["id"])
                 self._save()

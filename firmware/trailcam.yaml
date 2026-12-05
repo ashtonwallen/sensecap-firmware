@@ -1,4 +1,5 @@
 # Trail Cam: wildlife pictures from research camera traps (open archives on LILA BC) in eleven place groups, shown like a trail camera's feed with the animal's name and the camera's clock time, picked to match the time of day now.
+# RECENT, the first group: camera-trap pictures posted to iNaturalist in the last few days, with their real age.
 # Swipe left/right for the next picture in the group; tap for the caption card; hold for the picker's groups page, swipe up for the current group's pictures. SHUFFLE on the groups page mixes all groups, a random picture every 60, 30 or 15 seconds.
 # No LVGL: picture.h draws at full 480x480 through pixels.h. Data comes from companion/sensecap/trailcam.py.
 substitutions:

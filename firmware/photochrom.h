@@ -14,6 +14,7 @@
 #define PIC_MAXSLOT 220  // captions for up to 220 prints (about 190 KB PSRAM, taken on the first line)
 #define PIC_MAXGROUP 24  // more than 14 groups: the groups page spills onto a second page, SHUFFLE after the last
 #define PIC_SHUFFLE      // SHUFFLE on the groups page: a random print every 60, 30 or 15 s
+#define PIC_UNIT "PRINT"
 #include "picture.h"
 
 namespace photochrom {

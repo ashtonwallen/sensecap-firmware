@@ -6,6 +6,9 @@
 # Swipe down again from 10 nm for the approach view (the final approach side-on, with the 3 degree path); swipe up
 # to go back. Hold anywhere for the next theme: Night (the original), Radar, Chart, Blueprint, Amber, Daylight.
 # A card also draws the aircraft's route on the map: dashed towards its origin, solid towards its destination.
+# Overhead alert (Portland): an aircraft about to pass nearly overhead at home gets a pulsing ring and a plate at the
+# foot of the map with a countdown, where to look (compass and elevation), its altitude, type and callsign. Tap the
+# source readout at the top left, or use the Overhead alert switch, to turn it off or on (kept across restarts).
 # No LVGL: planes.h draws at full 480x480 through pixels.h. Data comes from companion/sensecap/planes.py.
 substitutions:
   name: sensecap-planes
@@ -45,6 +48,19 @@ text_sensor:
     id: field_sel
     name: Field
     update_interval: never
+
+# The overhead alert setting, kept by planes.h (tapping the source readout on the screen changes it too).
+switch:
+  - platform: template
+    id: ovh_switch
+    name: Overhead alert
+    icon: mdi:airplane-alert
+    entity_category: config
+    lambda: return planes::ovh_on;
+    turn_on_action:
+      - lambda: planes::set_ovh(true);
+    turn_off_action:
+      - lambda: planes::set_ovh(false);
 
 interval:
   - interval: 150ms

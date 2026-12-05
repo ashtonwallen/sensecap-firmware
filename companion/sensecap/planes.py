@@ -23,6 +23,18 @@ N narrowbody, W widebody twin, H four-engine heavy, C helicopter, F fast jet, G 
 designator, then by its first letters, then by the ADS-B emitter category). The bearings are true great-circle
 bearings from the aircraft to its route's two airports (empty when the route is not known).
   last callsign type age_s dist_nm     (other fields than Portland: the last aircraft seen there, for a quiet sky)
+  ovh  hex t_s bearing elev_deg alt_ft cpa_nm home_x home_y      (Portland only, after the src line)
+       an aircraft that will pass nearly overhead at home: seconds to its closest approach (negative: just past),
+       the true bearing and elevation angle to look at then, its altitude then, how far from home it passes, and
+       home in nm east/north of the field. One line per aircraft, soonest first; firmware older than the alert
+       ignores the line.
+Home is the own receiver's site, read from SDR Multitool's config.local.toml ([station] latitude and longitude, on
+this PC only; nothing about it is in this repository), or --home LAT,LON. Without either there are no ovh lines.
+The overhead test (overhead()): the aircraft's present position, track, ground speed and vertical rate, flown
+straight on to the point closest to home; it counts when that point is at most OVH_LEAD seconds ahead, the aircraft
+is airborne, between OVH_MIN_AGL and OVH_MAX_AGL feet above home then, and either passes within OVH_NM of home or
+stands at least OVH_ELEV degrees above the horizon there, and never lower than OVH_MIN_ELEV degrees. Once shown, an aircraft keeps its alert with a little
+slack (OVH_KEEP) until it has passed, so it does not flicker on and off between updates.
 x/y are nautical miles east/north of the field. kind: A arrival, D departure, G on the ground, N other.
 lvl: 2 emergency, 1 interesting (flag says why), 0 normal. Sorted most important first.
 Portland sends at most 30 aircraft within 65 nm, as it always has. Other fields send at most 60 of the aircraft
@@ -72,6 +84,18 @@ LAST = LOGS / "planes_last.json"
 ADSBDB = "https://api.adsbdb.com/v0"
 NET_EVERY, LOL_EVERY, SDR_EVERY, SEND_EVERY = 6.0, 240.0, 2.0, 5.0
 CACHE = LOGS / "planes_lookup.json"
+SDRMT_CONFIG = Path(r"D:\Projects\Apps\SDRMultitool\config.local.toml")
+
+# ---- overhead alert (see overhead()) ---------------------------------------------------------------------------
+OVH_LEAD = 75          # seconds ahead an aircraft is shown
+OVH_PAST = 20          # and how long it stays after its closest approach
+OVH_NM = 0.8           # passes within this many nm of home (0.92 statute miles) ...
+OVH_ELEV = 60.0        # ... or this many degrees above the horizon
+OVH_MIN_ELEV = 20.0    # and never lower than this (a low pass half a mile off is behind the trees)
+OVH_MIN_AGL, OVH_MAX_AGL = 200, 10000   # feet above home: not taxiing or landing, not airliners at cruise
+OVH_MIN_GS = 40        # knots
+OVH_KEEP = 1.3         # an aircraft already shown keeps its alert out to this many times the distance limit
+NM_FT = 6076.12
 ROUTE_TTL, AIRCRAFT_TTL, MISS_TTL = 3 * 86400, 60 * 86400, 86400
 
 # ---- what counts as interesting -------------------------------------------------------------
@@ -151,6 +175,92 @@ def aircraft_class(p: dict) -> str:
 
 def xy(lat: float, lon: float) -> tuple[float, float]:
     return (lon - LON0) * 60 * KLAT, (lat - LAT0) * 60
+
+
+# ---- overhead alert --------------------------------------------------------------------------------------------------
+def load_home(arg: str | None = None, config: Path = SDRMT_CONFIG) -> tuple[float, float, float] | None:
+    """Home as (lat, lon, elevation ft): --home "LAT,LON" first, else SDR Multitool's [station]; None without
+    either. The position is never logged."""
+    if arg:
+        try:
+            lat, lon = (float(v) for v in arg.split(","))
+            return lat, lon, FIELD_FT
+        except ValueError:
+            log.warning("--home wants LAT,LON")
+            return None
+    try:
+        import tomllib
+        st = tomllib.loads(config.read_text(encoding="utf-8")).get("station") or {}
+        lat, lon = float(st["latitude"]), float(st["longitude"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    if lat == 0 and lon == 0:
+        return None
+    return lat, lon, float(st.get("altitude_m") or 0) * 3.28084
+
+
+def compass(deg: float) -> str:
+    return ("N", "NE", "E", "SE", "S", "SW", "W", "NW")[int((deg % 360) / 45 + 0.5) % 8]
+
+
+def overhead(p: dict, hx: float, hy: float, home_ft: float, age: float = 0.0, keep: bool = False) -> dict | None:
+    """Closest approach to home (hx, hy, nm east/north of the field) for an aircraft flying straight on: p needs x, y
+    (nm, at its last position), gs (kt), track (deg true), alt (ft), vr (ft/min) and ground; age is how many seconds
+    old that position is. Returns t (s from now to the closest approach; negative: just past), d (nm from home
+    then), brg (true bearing from home to it then), elev (deg above the horizon then) and alt (ft then), or None
+    when it is not an overhead pass. keep: it was shown already, so the distance limit has a little slack."""
+    if p.get("ground") or (p.get("gs") or 0) < OVH_MIN_GS or not p.get("alt"):
+        return None
+    v = p["gs"] / 3600.0                                   # nm per second
+    vx, vy = v * math.sin(math.radians(p["track"] or 0)), v * math.cos(math.radians(p["track"] or 0))
+    rx, ry = p["x"] + vx * age - hx, p["y"] + vy * age - hy  # where it is now, from home
+    t = -(rx * vx + ry * vy) / (v * v)
+    if t > OVH_LEAD or t < -OVH_PAST:
+        return None
+    cx, cy = rx + vx * t, ry + vy * t
+    d = math.hypot(cx, cy)
+    alt = (p["alt"] or 0) + (p.get("vr") or 0) / 60.0 * (t + age)
+    agl = alt - home_ft
+    if agl < OVH_MIN_AGL or agl > OVH_MAX_AGL:
+        return None
+    elev = math.degrees(math.atan2(agl, d * NM_FT))
+    slack = OVH_KEEP if keep else 1.0
+    if (d > OVH_NM * slack and elev < OVH_ELEV / slack) or elev < OVH_MIN_ELEV / slack:
+        return None
+    brg = math.degrees(math.atan2(cx, cy)) % 360 if d > 0.01 else (p["track"] or 0) % 360
+    return {"t": t, "d": d, "brg": brg, "elev": elev, "alt": alt}
+
+
+class OverheadWatch:
+    """Which aircraft are passing overhead now, with slack for the ones already shown, soonest first."""
+
+    def __init__(self, home: tuple[float, float, float] | None):
+        self.home = home
+        self.hx, self.hy = xy(home[0], home[1]) if home else (0.0, 0.0)
+        self.shown: dict[str, float] = {}       # hex -> when it was last shown
+
+    def check(self, planes: list[dict], now: float | None = None) -> list[tuple[dict, dict]]:
+        if not self.home:
+            return []
+        now = now or time.time()
+        out = []
+        for p in planes:
+            o = overhead(p, self.hx, self.hy, self.home[2], max(0.0, now - p["pos_time"]),
+                         keep=now - self.shown.get(p["hex"], 0) < 30)
+            if o:
+                if p["hex"] not in self.shown or now - self.shown[p["hex"]] >= 30:
+                    log.info("overhead: %s %s in %.0f s, %s %.0f deg, %.0f ft, %.2f nm",
+                             p["callsign"] or p["hex"], p["type"], o["t"], compass(o["brg"]), o["elev"], o["alt"],
+                             o["d"])
+                self.shown[p["hex"]] = now
+                out.append((p, o))
+        self.shown = {h: t for h, t in self.shown.items() if now - t < 120}
+        out.sort(key=lambda po: po[1]["t"])
+        return out
+
+    def lines(self, planes: list[dict], now: float | None = None) -> list[str]:
+        return [f"ovh\t{p['hex'].upper()}\t{o['t']:.0f}\t{o['brg']:.0f}\t{o['elev']:.0f}\t{o['alt']:.0f}\t{o['d']:.2f}"
+                f"\t{self.hx:.2f}\t{self.hy:.2f}" for p, o in self.check(planes, now)]
 
 
 class Field:
@@ -680,6 +790,9 @@ def messages(lines: list[str], limit: int = 24000) -> list[str]:
     return ["\n".join([f"{head}\t{i + 1}\t{len(parts)}"] + part) for i, part in enumerate(parts)]
 
 
+OVERHEAD: OverheadWatch | None = None
+
+
 def build(src: Sources, look: Lookup) -> tuple[str, list[dict]]:
     """Everything for the screen as text. Portland: one message, as ever. Other fields: see build_at()."""
     fld = src.field
@@ -724,8 +837,15 @@ def build(src: Sources, look: Lookup) -> tuple[str, list[dict]]:
         return (-p["lvl"], {"A": 0, "D": 0, "N": 1, "G": 2}[p["kind"]], p["dist"])
 
     planes.sort(key=rank)
-    planes = planes[:MAX_AIRCRAFT]
-    return "\n".join([f"src\t{src.label()}\t{len(planes)}\t{fld.id}\t0\t1\t1"] + ac_lines(planes)), planes
+    ovh = OVERHEAD.lines(planes) if OVERHEAD else []
+    if ovh:     # an aircraft passing overhead is always among those sent
+        hexes = {ln.split("\t")[1].lower() for ln in ovh}
+        planes = [p for p in planes if p["hex"] in hexes] + [p for p in planes if p["hex"] not in hexes]
+        planes = planes[:MAX_AIRCRAFT]
+        planes.sort(key=rank)
+    else:
+        planes = planes[:MAX_AIRCRAFT]
+    return "\n".join([f"src\t{src.label()}\t{len(planes)}\t{fld.id}\t0\t1\t1"] + ovh + ac_lines(planes)), planes
 
 
 def build_at(src: Sources, look: Lookup) -> tuple[str, list[dict]]:
@@ -1129,6 +1249,11 @@ class PlanesScreen(Screen):
 
 
 async def run(args):
+    global OVERHEAD
+    home = load_home(args.home)
+    OVERHEAD = OverheadWatch(home)
+    log.info("overhead alert: %s", "on, home from " + ("--home" if args.home else "SDR Multitool's station")
+             if home else "off (no home: give --home LAT,LON or set SDR Multitool's station)")
     async with httpx.AsyncClient() as http:
         src, look = Sources(http, args.sdr_json, Field(args.field), args.range), Lookup(http)
         moved = asyncio.Event()
@@ -1196,6 +1321,7 @@ def main():
     ap.add_argument("--field", default="KPWM", choices=ORDER,
                     help="airport to follow until the screen says which one it is showing (with --print: the one)")
     ap.add_argument("--range", type=int, default=None, choices=RANGES, help="range in nm, as --field")
+    ap.add_argument("--home", help="LAT,LON for the overhead alert (default: SDR Multitool's station)")
     ap.add_argument("--make-map", nargs="*", metavar="FIELD", default=None,
                     help="no field: print Portland's coastline arrays for firmware/planes.h; 'all' or field ids: "
                          "fetch those maps and write firmware/planes_maps.h")

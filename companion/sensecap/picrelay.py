@@ -115,6 +115,11 @@ class Source:
         """Called when the screen reports a different picture on screen (optional). May return slots to
         fetch soon (for example the new neighbours)."""
 
+    def on_report(self, words: list[str]) -> list[int] | None:
+        """Called with every report's words after the picture on screen (optional), for settings a firmware adds
+        to it (Museum's "i<seconds>"). May return slots to fetch again now."""
+        return None
+
 
 # ---- HTTP with a disk cache ----------------------------------------------------------------------------
 class Fetcher:
@@ -529,6 +534,9 @@ class Relay:
             self.next_fetch[nxt] = min(self.next_fetch[nxt], time.time() + 1)
             log.info("next on screen: %s", self.src.slots[nxt])
         self.next = nxt
+        for j in self.src.on_report(parts[1:]) or []:
+            if 0 <= j < self.n:
+                self.next_fetch[j] = min(self.next_fetch[j], time.time())
         self.report_at = time.time()
 
     def wanted(self) -> list[int]:

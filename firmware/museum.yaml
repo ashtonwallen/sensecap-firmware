@@ -1,5 +1,7 @@
-# Museum: public-domain paintings from the Met, the Art Institute of Chicago and the Rijksmuseum; the one on screen changes every 20 minutes.
-# Swipe left/right for the next picture; tap for the caption card; swipe up for the list, tap a row to go there.
+# Museum: public-domain paintings from the Met, the Art Institute of Chicago and the Rijksmuseum; the one on screen changes every
+# 20 minutes, or at the interval chosen on the settings page (30 s to 1 day, kept across restarts).
+# Swipe left/right for the next picture; tap for the caption card; swipe up for the list, tap a row to go there;
+# hold a finger still for the settings page.
 # No LVGL: picture.h draws at full 480x480 through pixels.h. Data comes from companion/sensecap/museum.py.
 substitutions:
   name: sensecap-museum
@@ -33,7 +35,8 @@ api:
       then:
         - lambda: museum::update(data);
 
-# What the screen shows and holds ("slot cN slot:id ..."): the companion sends only missing pictures.
+# What the screen shows and holds ("slot cN slot:id ... iSECONDS"): the companion sends only missing pictures
+# and changes the painting on screen at the interval chosen.
 text_sensor:
   - platform: template
     id: view_sel
@@ -47,7 +50,7 @@ interval:
           museum::frame();
           static std::string shown;
           static int resend = 0;
-          std::string r = pic::report();
+          std::string r = museum::report();
           if (r != shown || ++resend >= 600) {
             shown = r, resend = 0;
             id(view_sel).publish_state(r);

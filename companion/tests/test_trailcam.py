@@ -145,3 +145,80 @@ def test_look_ok_skips_black_frames_and_daylight_with_a_night_clock():
     day[40:] = rng.integers(40, 140, (60, 100, 3), dtype=np.uint8)
     assert tc.look_ok(Image.fromarray(day), 14)[0] is True
     assert tc.look_ok(Image.fromarray(day), 22)[0] is False
+
+
+# ---- RECENT (iNaturalist) -----------------------------------------------------------------------------------------
+NOW = dt.datetime(2026, 12, 5, 12, 0, tzinfo=dt.timezone.utc).timestamp()
+
+
+def _inat(i, when="2026-12-04T19:32:55-05:00", places=(1, 17), lic="cc-by-nc", user="someone", common="Red Fox",
+          sci="Vulpes vulpes", on=None):
+    return {"id": i, "observed_on": on or (when or "")[:10], "time_observed_at": when,
+            "place_guess": "Somewhere, ME, USA", "place_ids": list(places),
+            "taxon": {"name": sci, "preferred_common_name": common, "rank": "species"},
+            "user": {"login": user, "name": None},
+            "photos": [{"id": 1000 + i, "url": f"https://inaturalist-open-data.s3.amazonaws.com/photos/{1000 + i}/square.jpg",
+                        "license_code": lic, "attribution": f"(c) {user}, some rights reserved (CC BY-NC)"}]}
+
+
+def test_parse_obs():
+    o = tc.parse_obs(_inat(1), NOW)
+    assert o.common == "Red Fox" and o.scientific == "Vulpes vulpes" and o.user == "someone"
+    assert o.photo_url.endswith("/photos/1001/large.jpg")
+    assert o.licence == "CC BY-NC" and o.tier == 0 and o.has_time
+    assert o.unix == int(dt.datetime(2026, 12, 5, 0, 32, 55, tzinfo=dt.timezone.utc).timestamp())
+    assert tc.inat_when(o) == "DEC 4 2026, 07:32 PM"           # the observation's own local time
+    assert tc.parse_obs(_inat(2, lic="cc-by-nd"), NOW) is None  # no photo under an allowed licence
+    assert tc.parse_obs(_inat(3, lic=None), NOW) is None
+    assert tc.parse_obs(dict(_inat(4), taxon=None), NOW) is None
+    assert tc.parse_obs(_inat(5, when="2027-01-01T00:00:00+00:00"), NOW) is None   # the future
+    d = tc.parse_obs(_inat(6, when=None, on="2026-12-03"), NOW)                    # date only
+    assert not d.has_time and tc.inat_when(d) == "DEC 3 2026"
+    assert tc.parse_obs(_inat(7, lic="cc0"), NOW).licence == "CC0"
+    assert tc.parse_obs(dict(_inat(8), taxon={"name": "Odocoileus virginianus"}), NOW).common == "Odocoileus virginianus"
+
+
+def test_tiers():
+    assert tc.tier_of([1, 17]) == 0          # Maine
+    assert tc.tier_of([1, 48]) == 1          # New York
+    assert tc.tier_of([6712, 13336]) == 1    # Quebec
+    assert tc.tier_of([1, 15]) == 2          # Wyoming
+    assert tc.tier_of([6986]) == 3           # South Africa
+    assert tc.tier_of(None) == 3
+
+
+def test_choose_recent_fresh_first_then_near():
+    obs = [tc.parse_obs(x, NOW) for x in (
+        _inat(1, when="2026-12-04T10:00:00+02:00", places=(6986,), user="a"),      # yesterday, far away
+        _inat(2, when="2026-11-30T10:00:00-05:00", places=(1, 17), user="b"),      # 5 days, Maine
+        _inat(3, when="2026-12-05T06:00:00-06:00", places=(1, 15), user="c"),      # today, Wyoming
+        _inat(4, when="2026-12-04T22:00:00-05:00", places=(1, 41), user="d"),      # yesterday, New Hampshire
+        _inat(5, when="2026-11-10T10:00:00-05:00", places=(1, 17), user="e"),      # 25 days, Maine
+        _inat(6, when="2026-10-01T10:00:00-05:00", places=(1, 17), user="f"),      # older than 30 days
+    )]
+    got = [o.id for o in tc.choose_recent(obs + obs[:1], 10, NOW)]
+    assert got == [4, 3, 1, 2, 5]            # 2 days: NH, Wyoming, far; then 7 days; then 30
+    assert [o.id for o in tc.choose_recent(obs, 2, NOW)] == [4, 3]
+    assert 4 not in [o.id for o in tc.choose_recent(obs, 10, NOW, bad={4})]
+
+
+def test_choose_recent_two_per_observer():
+    obs = [tc.parse_obs(_inat(i, when=f"2026-12-05T0{i}:00:00+00:00", user="same"), NOW) for i in range(1, 6)]
+    obs.append(tc.parse_obs(_inat(9, when="2026-12-04T01:00:00+00:00", user="other"), NOW))
+    assert [o.id for o in tc.choose_recent(obs, 8, NOW)] == [5, 4, 9]
+
+
+def test_keep_places():
+    assert tc.keep_places([], [1, 2, 3]) == [1, 2, 3]
+    assert tc.keep_places([1, 2, 3], [4, 3, 1]) == [1, 4, 3]     # 1 and 3 stay put, 4 takes 2's place
+    assert tc.keep_places([1, 2, 3], [3, 1]) == [1, 3]
+    assert tc.keep_places([5, 6], [7, 8, 9]) == [7, 8, 9]
+
+
+def test_recent_is_the_first_group():
+    assert tc.GROUPS[0].key == "recent" and tc.GROUPS[0].n == tc.RECENT_N
+    assert len(tc.SLOTS) <= 96                # PIC_MAXSLOT in firmware/trailcam.h
+    assert len(tc.GROUPS) + 1 <= 14           # the groups and SHUFFLE fit picture.h's first picker page
+    q = tc.inat_queries(NOW)
+    assert all(x["d1"] == "2026-11-05" and "cc-by-nd" not in x["photo_license"] for x in q)
+    assert any(x.get("field:Camera trapping?") == "yes" for x in q)

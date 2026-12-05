@@ -251,3 +251,7 @@
 - 2026-12-05 01:20 test-installed Snow Day (192.168.0.210)
 - 2026-12-05 01:24 test-installed Snowflakes (192.168.0.210)
 - 2026-12-05 01:27 test-installed Deep Sea (192.168.0.210)
+- 2026-12-05 01:45 test-installed Plane Spotter (192.168.0.210)
+- 2026-12-05 01:48 test-installed Museum (192.168.0.210)
+- 2026-12-05 01:50 test-installed Trail Cam (192.168.0.210)
+- 2026-12-05 01:53 test-installed Photochrom (192.168.0.210)

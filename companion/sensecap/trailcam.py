@@ -50,6 +50,19 @@ screen's groups page mixes all groups.
 
 Credits: each card names the dataset's owner, LILA BC and the licence.
 
+RECENT (the first group): camera-trap and trail-camera pictures posted to iNaturalist in the last few days. No open
+live camera-trap feed exists (Wildlife Insights' public data needs an account and a download request), so this asks
+the iNaturalist API (v2, keyless, seven requests a second apart every RECENT_EVERY seconds) for wild, non-captive observations of
+the last RECENT_DAYS days whose tags, description or observation fields say camera trap, trail camera, trail cam,
+trailcam, game camera or camtrap (or the "Camera trapping?" field is yes), with a photo under a CC0, CC BY, CC BY-SA,
+CC BY-NC or CC BY-NC-SA licence; people, dogs, cats, cattle and horses are left out. The freshest come first: those
+observed in the last two days, then seven, then thirty, and inside each Maine and New England first, then the
+Northeast (New York, Pennsylvania, New Jersey, Quebec and the Maritimes), then the rest of the US and Canada, then
+anywhere. At most two from one observer. The strip shows the real age of each picture ("2 DAYS OLD"); the card
+names the species, the place the observer gave, when it was observed (the observation's own local time), and the
+observer and licence. A picture keeps its slot while it stays among the chosen ones, so fresh arrivals replace only
+the ones that dropped out.
+
 Run: uv run python -m sensecap.trailcam [--host sensecap-trailcam.local] [--print] [--once [--save DIR]]
 """
 from __future__ import annotations
@@ -97,6 +110,21 @@ KEEP_PER = 6              # images kept per (group, species, hour of day)
 PERIOD = 2 * 3600         # a new set of pictures this often
 SPARES = 8                # extra picks per group for pictures that fail
 IMG_KEEP = 86400          # shrunk picture copies are kept this long
+
+INAT = "https://api.inaturalist.org/v2/observations"
+RECENT_N = 8              # pictures in the RECENT group
+RECENT_DAYS = 30          # how far back RECENT looks at most
+RECENT_EVERY = 1800       # seconds between iNaturalist look-ups
+RECENT_WINDOWS = (2, 7, 30)   # days, tried in turn
+RECENT_PER_USER = 2
+RECENT_PHRASES = ("camera trap", "trail camera", "trail cam", "trailcam", "game camera", "camtrap")
+RECENT_FIELDS = ("Camera trapping?",)   # yes/no observation fields some camera-trap projects fill in
+INAT_LICENCES = ("cc0", "cc-by", "cc-by-sa", "cc-by-nc", "cc-by-nc-sa")
+INAT_NOT = "43584,47144,118552,74113,209233"   # people, dogs, cats, cattle, horses
+INAT_FIELDS = ("id,observed_on,time_observed_at,place_guess,place_ids,taxon.name,taxon.preferred_common_name,"
+               "taxon.rank,user.login,user.name,photos.id,photos.url,photos.license_code,photos.attribution")
+# iNaturalist place ids: Maine and the rest of New England, then the Northeast, then the US and Canada
+TIER_PLACES = ({17, 41, 47, 2, 49, 8}, {48, 42, 51, 13336, 7587, 6853}, {1, 6712})
 WIDTHS = (60, 120, 180, 360, 720)   # minutes either side of now, tried in turn
 
 
@@ -221,6 +249,7 @@ class Group:
 
 
 GROUPS = [
+    Group("recent", "RECENT", 0xE0C060, RECENT_N, []),
     Group("maine", "MAINE", 0x5E9A62, 10, ["ammonitor"]),
     Group("nh", "NEW HAMPSHIRE", 0x7FB069, 8, ["ammonitor"]),
     Group("vt", "VERMONT", 0x94B86A, 8, ["ammonitor"]),
@@ -699,6 +728,129 @@ def zoom_crop(box, size, area=(480, 448)) -> tuple[float, float, float, float] |
     return (round(l, 4), round(t, 4), round(l + cw, 4), round(t + ch, 4))
 
 
+# ---- RECENT: iNaturalist ----------------------------------------------------------------------------------------------
+@dataclass
+class Obs:
+    id: int
+    common: str
+    scientific: str
+    place: str
+    when: dt.datetime          # aware, in the observation's own time zone (date only: noon, has_time False)
+    has_time: bool
+    user: str
+    photo_id: int
+    photo_url: str             # iNaturalist's "large" size (1024 px)
+    licence: str               # e.g. "CC BY-NC"
+    attribution: str
+    tier: int                  # 0 New England ... 3 anywhere
+
+    @property
+    def unix(self) -> int:
+        return int(self.when.timestamp())
+
+
+def inat_queries(now: float) -> list[dict]:
+    """Request parameters for one look-up: one request per phrase and per observation field."""
+    d1 = dt.datetime.fromtimestamp(now - RECENT_DAYS * 86400, dt.timezone.utc).strftime("%Y-%m-%d")
+    base = {"photos": "true", "photo_license": ",".join(INAT_LICENCES), "without_taxon_id": INAT_NOT,
+            "captive": "false", "d1": d1, "order_by": "observed_on", "order": "desc", "per_page": "100",
+            "fields": INAT_FIELDS}
+    out = [dict(base, q=p) for p in RECENT_PHRASES]
+    out += [dict(base, **{f"field:{f}": "yes"}) for f in RECENT_FIELDS]
+    return out
+
+
+def tier_of(place_ids) -> int:
+    ids = set(place_ids or [])
+    for t, places in enumerate(TIER_PLACES):
+        if ids & places:
+            return t
+    return len(TIER_PLACES)
+
+
+def _licence_name(code: str) -> str:
+    code = (code or "").lower()
+    return "CC0" if code == "cc0" else "CC " + code[3:].upper() if code.startswith("cc-") else code.upper()
+
+
+def parse_obs(o: dict, now: float) -> Obs | None:
+    """One iNaturalist observation (v2 JSON) as a RECENT picture, or None when it can't be one: no species name,
+    no photo under an allowed licence, no date, or a date in the future."""
+    tx = o.get("taxon") or {}
+    if not tx.get("name"):
+        return None
+    photo = next((p for p in o.get("photos") or [] if (p.get("license_code") or "").lower() in INAT_LICENCES
+                  and p.get("url")), None)
+    if not photo:
+        return None
+    when, has_time = None, False
+    if o.get("time_observed_at"):
+        try:
+            when = dt.datetime.fromisoformat(o["time_observed_at"].replace("Z", "+00:00"))
+            has_time = when.tzinfo is not None
+            if not has_time:
+                when = when.replace(tzinfo=dt.timezone.utc)
+        except ValueError:
+            when = None
+    if when is None and o.get("observed_on"):
+        try:
+            when = dt.datetime.fromisoformat(str(o["observed_on"])[:10]).replace(hour=12, tzinfo=dt.timezone.utc)
+        except ValueError:
+            return None
+    if when is None or when.timestamp() > now + 86400:
+        return None
+    user = o.get("user") or {}
+    url = re.sub(r"/square\.(jpe?g|png)", r"/large.\1", photo["url"], flags=re.I)
+    return Obs(int(o["id"]), str(tx.get("preferred_common_name") or tx["name"]), str(tx["name"]),
+               str(o.get("place_guess") or ""), when, has_time, str(user.get("name") or user.get("login") or ""),
+               int(photo.get("id") or 0), url, _licence_name(photo.get("license_code")),
+               str(photo.get("attribution") or ""), tier_of(o.get("place_ids")))
+
+
+def choose_recent(obs: list[Obs], n: int, now: float, bad: set = frozenset()) -> list[Obs]:
+    """The freshest pictures, New England first inside each window: observed in the last 2 days, then 7, then 30
+    (RECENT_WINDOWS); newest first inside a tier; one picture per observation, at most RECENT_PER_USER per
+    observer."""
+    seen: set[int] = set()
+    uniq = []
+    for o in obs:
+        if o.id not in seen and o.id not in bad:
+            seen.add(o.id)
+            uniq.append(o)
+    picked: list[Obs] = []
+    users: dict[str, int] = {}
+    for days in RECENT_WINDOWS:
+        cands = [o for o in uniq if now - o.unix <= days * 86400 and o not in picked]
+        cands.sort(key=lambda o: (o.tier, -o.unix))
+        for o in cands:
+            if len(picked) >= n:
+                return picked
+            if users.get(o.user, 0) >= RECENT_PER_USER:
+                continue
+            users[o.user] = users.get(o.user, 0) + 1
+            picked.append(o)
+    return picked
+
+
+def keep_places(prev: list, chosen: list) -> list:
+    """chosen, arranged so that every item also in prev keeps its index there; new ones fill the gaps in order.
+    Items are compared by equality (observation ids)."""
+    n = len(chosen)
+    out = [None] * n
+    for i, x in enumerate(prev[:n]):
+        if x in chosen:
+            out[i] = x
+    rest = iter(x for x in chosen if x not in out)
+    return [x if x is not None else next(rest) for x in out]
+
+
+def inat_when(o: Obs) -> str:
+    """"DEC 3 2026, 07:14 PM" in the observation's own local time, or the date alone."""
+    t = o.when
+    day = f"{t:%b} {t.day} {t.year}".upper()
+    return f"{day}, {clock12(t.replace(tzinfo=None))}" if o.has_time else day
+
+
 # ---- the source ------------------------------------------------------------------------------------------------------
 class TrailCam(Source):
     name = NAME
@@ -717,11 +869,18 @@ class TrailCam(Source):
         self.bad: set[str] = set()
         self.colour: dict[str, bool] = {}
         self.pruned = 0.0
+        self.recent: list[Obs] = []              # the last look-up's observations
+        self.recent_at = 0.0
+        self.recent_slots: list[int] = []        # observation id on each RECENT slot
+        self.recent_bad: set[int] = set()
+        self.recent_lock = asyncio.Lock()
         for d in (META, INDEX, IMG):
             d.mkdir(parents=True, exist_ok=True)
 
     # ---- the relay's hooks -------------------------------------------------------------------------------------
     def interval(self, i, on_screen):
+        if GROUPS[GROUP_OF[i]].key == "recent":
+            return 300 if on_screen else 600
         return 600 if on_screen else 900
 
     def _ring(self, cur):
@@ -851,9 +1010,91 @@ class TrailCam(Source):
         im.save(p, quality=92)
         return im
 
+    async def _recent_lookup(self, f: Fetcher):
+        """Ask iNaturalist again when the last answer is older than RECENT_EVERY (one request a second)."""
+        async with self.recent_lock:
+            now = self.clock()
+            if self.recent_at and now - self.recent_at < RECENT_EVERY:
+                return
+            got, ok = [], 0
+            for params in inat_queries(now):
+                try:
+                    r = await f.http.get(INAT, params=params, headers={"User-Agent": UA}, timeout=30)
+                    r.raise_for_status()
+                    got += [o for x in r.json().get("results") or [] if (o := parse_obs(x, now))]
+                    ok += 1
+                except Exception as exc:
+                    picrelay.log.info("iNaturalist: %s", exc)
+                await asyncio.sleep(1.0)
+            if ok:
+                self.recent, self.recent_at = got, now
+                chosen = [o.id for o in choose_recent(got, RECENT_N, now, self.recent_bad)]
+                self.recent_slots = keep_places(self.recent_slots, chosen)
+                if chosen:
+                    fresh = min(now - o.unix for o in got if o.id in chosen)
+                    picrelay.log.info("RECENT: %d observations, %d chosen, the freshest %.1f h old",
+                                      len({o.id for o in got}), len(chosen), fresh / 3600)
+            else:
+                self.recent_at = now - RECENT_EVERY + 300    # all failed: try again in five minutes
+
+    async def _recent_fetch(self, f: Fetcher, k: int):
+        await self._recent_lookup(f)
+        for _ in range(4):
+            if k >= len(self.recent_slots):
+                return None
+            oid = self.recent_slots[k]
+            o = next((x for x in self.recent if x.id == oid), None)
+            if o is None:
+                return None
+            try:
+                im = await self._inat_image(f, o)
+                ok, colour = look_ok(im)
+            except Exception as exc:
+                picrelay.log.info("iNaturalist photo %d: %s", o.photo_id, exc)
+                ok, colour = False, True
+            if ok:
+                return self._recent_shot(im, o, colour)
+            self.recent_bad.add(o.id)   # choose again without it; the other slots keep theirs
+            chosen = [x.id for x in choose_recent(self.recent, RECENT_N, self.clock(), self.recent_bad)]
+            self.recent_slots = keep_places(self.recent_slots, chosen)
+        return None
+
+    async def _inat_image(self, f: Fetcher, o: Obs) -> Image.Image:
+        p = IMG / f"inat_{o.photo_id}.jpg"
+        if p.exists():
+            p.touch()
+            return Image.open(p).convert("RGB")
+        resp = await f.http.get(o.photo_url, headers={"User-Agent": UA}, timeout=60, follow_redirects=True)
+        resp.raise_for_status()
+        im = Image.open(io.BytesIO(resp.content))
+        im.load()
+        im = im.convert("RGB")
+        im.thumbnail((1000, 1000), Image.LANCZOS)
+        im.save(p, quality=92)
+        return im
+
+    def _recent_shot(self, im: Image.Image, o: Obs, colour: bool) -> Shot:
+        common = o.common.upper()
+        subs = []
+        if o.scientific.lower() != o.common.lower():
+            subs.append(o.scientific.upper())
+        if o.place:
+            subs.append(o.place.upper())
+        subs.append(inat_when(o))
+        if not colour:
+            subs.append("INFRARED")
+        body = (f"A camera-trap picture posted to iNaturalist by {o.user or 'an observer'}. RECENT shows the freshest "
+                "ones, from Maine and New England first and from further away when there are too few.")
+        credit = f"{o.attribution or ('(c) ' + o.user + ', ' + o.licence)}, via iNaturalist"
+        return Shot(im, f"inat:{o.id}:{o.photo_id}", common, o.place, taken=o.unix, style="A", title=common,
+                    subs=subs, body=body, credit=credit, age_line=True, max_crop=0.2)
+
     async def fetch(self, f: Fetcher, i: int):
         gi = GROUP_OF[i]
         g, k = GROUPS[gi], i - FIRST[gi]
+        if g.key == "recent":
+            self._prune()
+            return await self._recent_fetch(f, k)
         for key in g.datasets:
             await self._dataset(f, key)
         self._prune()

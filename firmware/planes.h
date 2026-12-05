@@ -22,6 +22,13 @@
 // class: L light single, T twin prop, B business jet, R regional jet, N narrowbody, W widebody twin, H four-engine
 // heavy, C helicopter, F fast jet, G glider, U unknown. Bearings are true, from the aircraft, great circle.
 // kind: A arrival, D departure, G ground, N other. lvl: 2 emergency, 1 interesting, 0 normal.
+//   ovh  hex t_s bearing elev_deg alt_ft cpa_nm home_x home_y      (Portland only)
+// Overhead alert: an aircraft the companion predicts will pass nearly overhead at home (the own receiver's site)
+// within about 75 s gets a pulsing dashed ring on the map, home gets a small diamond with a dashed line to it, and a
+// plate at the foot of the map counts down: "OVERHEAD 1:05  NW 70*" over "3,200 FT  B712  JBU1234" (the direction
+// and elevation to look at its closest approach, its altitude then, type and callsign). Only the soonest is on the
+// plate. Tap the source readout at the top left to turn the alert off or on (kept across restarts; the Overhead
+// alert switch does the same from Home Assistant or the API).
 #pragma once
 
 #define PX_W 480
@@ -778,6 +785,17 @@ inline int act_end = -1;            // the runway end arrivals are lined up on
 inline std::string arr_cs;          // the last arrival seen on short final
 inline int arr_min = -1;            // ... at this PC clock time (minutes), or
 inline uint32_t arr_ms = 0;         // ... at this uptime
+struct Ovh {
+  std::string hex;
+  int t_s = 0, alt = 0;  // seconds to the closest approach when it arrived; altitude then
+  float brg = 0, elev = 0, d = 0;
+};
+inline std::vector<Ovh> ovh;        // soonest first, as the companion sends them
+inline uint32_t ovh_ms = 0;         // when they arrived
+inline float home_x = 0, home_y = 0;
+inline bool ovh_on = true;          // the overhead alert setting
+inline uint32_t ovh_set_ms = 0;     // when it was last changed: ON / OFF shows in the top bar for a moment
+static const int OVH_PAST = 20;     // seconds an aircraft stays on the plate after its closest approach
 // What the companion should fetch: the airport and range on screen (the approach view needs 25 nm of sky).
 inline std::string view() {
   return std::string(FIELDS[field_i].id) + " " + std::to_string(approach ? 25 : (int) RANGES[range_i]);
@@ -1389,6 +1407,78 @@ inline void draw_map(uint32_t now) {
     }
 }
 
+// ---- overhead alert ----------------------------------------------------------------------------
+inline Plane *find(const std::string &hex);
+inline int ovh_left(const Ovh &o, uint32_t now) { return o.t_s - (int) ((now - ovh_ms) / 1000); }
+// The soonest alert still due whose aircraft is on screen, or nullptr.
+inline const Ovh *ovh_active(uint32_t now) {
+  if (!ovh_on || !home() || ovh.empty() || (ovh_ms && now - ovh_ms > 30000)) return nullptr;
+  for (auto &o : ovh)
+    if (ovh_left(o, now) >= -OVH_PAST && find(o.hex)) return &o;
+  return nullptr;
+}
+
+// On the map: home's diamond, a dashed line from home to each aircraft due overhead, and a pulsing ring on it.
+inline void draw_ovh_map(uint32_t now) {
+  if (!ovh_active(now)) return;
+  float hx, hy;
+  proj(home_x, home_y, hx, hy);
+  float pulse = (now % 1000) / 1000.0f;
+  for (auto &o : ovh) {
+    Plane *p = find(o.hex);
+    if (!p || ovh_left(o, now) < -OVH_PAST || p->sx < -20 || p->sx > px::W + 20 || p->sy < -20 || p->sy > MAP_H + 20) continue;
+    dashed(hx, hy, p->sx, p->sy, px::mix(C_SEA, C_SEL, 0.55f));
+    int r = p->rad + 9 + (int) (pulse * 6);
+    circle((int) p->sx, (int) p->sy, r, C_SEL, true);
+    circle((int) p->sx, (int) p->sy, r + 1, C_SEL, true);
+  }
+  int x = (int) hx, y = (int) hy;
+  for (int k = 0; k <= 5; k++) {  // home: a small diamond outline
+    px::put(x - 5 + k, y - k, C_SEL), px::put(x + 5 - k, y - k, C_SEL);
+    px::put(x - 5 + k, y + k, C_SEL), px::put(x + 5 - k, y + k, C_SEL);
+  }
+}
+
+// "3200" -> "3,200"
+inline std::string thousands(int v) {
+  std::string s = std::to_string(abs(v));
+  for (int i = (int) s.size() - 3; i > 0; i -= 3) s.insert(i, ",");
+  return (v < 0 ? "-" : "") + s;
+}
+
+// The plate at the foot of the map (or of the approach view) for the soonest one.
+inline void draw_ovh_plate(uint32_t now) {
+  const Ovh *o = ovh_active(now);
+  if (!o) return;
+  const Plane *p = find(o->hex);
+  int left = ovh_left(*o, now);
+  char a[24], b[24];
+  if (left > 0) snprintf(a, sizeof a, "OVERHEAD %d:%02d", left / 60, left % 60);
+  else snprintf(a, sizeof a, "OVERHEAD NOW");
+  int el = (int) (o->elev + 0.5f);
+  static const char *const PT[8] = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
+  if (el >= 85) snprintf(b, sizeof b, "UP %d*", el);
+  else snprintf(b, sizeof b, "%s %d*", PT[(int) (fmodf(o->brg + 360.f, 360.f) / 45 + 0.5f) % 8], el);
+  std::string l2 = thousands((o->alt + 50) / 100 * 100) + " FT";
+  if (!p->type.empty()) l2 += "  " + p->type;
+  l2 += "  " + p->cs;
+  const int H = 56, Y = approach ? 34 : MAP_H - H - 2;  // the approach view keeps its runway at the foot
+  darken(0, Y, px::W, H);
+  px::hline(0, Y, px::W, C_SEL);
+  bool flash = left <= 10 && left > -OVH_PAST && blink();
+  txt(10, Y + 7, a, flash ? C_TXT : C_SEL, 3);
+  txt_r(470, Y + 7, b, C_SEL, 3);
+  txt(10, Y + 36, l2, C_TXT, 2);
+}
+
+inline void save_ovh();
+inline void set_ovh(bool on, bool remember = true) {
+  ovh_on = on;
+  if (!remember) return;
+  ovh_set_ms = esphome::millis() | 1;
+  save_ovh();
+}
+
 // ---- approach view ----------------------------------------------------------------------------
 // Is this aircraft coming down this runway's line? along: nm short of the threshold.
 inline bool lined_up(const Plane &p, float x, float y, const End &e, float &along) {
@@ -1554,7 +1644,10 @@ inline void draw_top() {
   snprintf(b, sizeof b, "%d NM", (int) RANGES[range_i]);
   std::string r = approach ? std::string("APPROACH") : std::string(b);
   txt_sh(px::W - 8 - tw(r, 2), 8, r, C_TXT, 2);
-  if (theme_ms && esphome::millis() - theme_ms < 2000) {  // just after a change of theme: its name
+  if (ovh_set_ms && esphome::millis() - ovh_set_ms < 2000) {  // just after the alert was turned on or off
+    std::string t = ovh_on ? "OVERHEAD ON" : "OVERHEAD OFF";
+    txt_sh(CX - tw(t, 2) / 2, 8, t, C_TXT, 2);
+  } else if (theme_ms && esphome::millis() - theme_ms < 2000) {  // just after a change of theme: its name
     std::string t = THEMES[theme_i].name;
     txt_sh(CX - tw(t, 2) / 2, 8, t, C_TXT, 2);
   } else if (clock_ok) {
@@ -1690,6 +1783,7 @@ inline void update(const std::string &data) {
   int part = 1, parts = 1, new_tz = 0;
   size_t pos = 0;
   std::string f[32];
+  std::vector<Ovh> new_ovh;
   while (pos < data.size()) {
     size_t end = data.find('\n', pos);
     if (end == std::string::npos) end = data.size();
@@ -1707,6 +1801,14 @@ inline void update(const std::string &data) {
     if (for_field != FIELDS[field_i].id) return;
     if (n >= 4 && f[0] == "last") {
       last_cs = f[1], last_type = f[2], last_age = atoi(f[3].c_str()), last_ms = now;
+      continue;
+    }
+    if (n >= 9 && f[0] == "ovh") {
+      Ovh o;
+      o.hex = f[1], o.t_s = atoi(f[2].c_str()), o.brg = strtof(f[3].c_str(), nullptr);
+      o.elev = strtof(f[4].c_str(), nullptr), o.alt = atoi(f[5].c_str()), o.d = strtof(f[6].c_str(), nullptr);
+      home_x = strtof(f[7].c_str(), nullptr), home_y = strtof(f[8].c_str(), nullptr);
+      if (new_ovh.size() < 8) new_ovh.push_back(o);
       continue;
     }
     if (n < 24 || f[0] != "ac" || (int) (held.size() + fresh.size()) >= MAX_PLANES) continue;
@@ -1765,6 +1867,8 @@ inline void update(const std::string &data) {
   }
   source = new_source, tz_diff = new_tz;
   list.swap(fresh);
+  ovh.swap(new_ovh);
+  ovh_ms = now;
   rx_ms = now;
   if (!sel.empty() && !find(sel)) sel.clear();
 }
@@ -1794,6 +1898,22 @@ inline void save_choice() {
 #endif
 }
 
+// The overhead alert setting, under a key of its own so the airport and theme saved before it stay readable.
+inline void save_ovh() {
+#ifdef PLANES_PREFS
+  static esphome::ESPPreferenceObject p = esphome::global_preferences->make_preference<uint8_t>(0x504C4E34u);
+  uint8_t v = ovh_on ? 1 : 2;
+  p.save(&v);
+#endif
+}
+inline void restore_ovh() {
+#ifdef PLANES_PREFS
+  esphome::ESPPreferenceObject p = esphome::global_preferences->make_preference<uint8_t>(0x504C4E34u);
+  uint8_t v = 0;
+  if (p.load(&v) && v) ovh_on = v == 1;
+#endif
+}
+
 inline void set_theme(int i, bool remember = true) {
   theme_i = ((i % NTHEMES) + NTHEMES) % NTHEMES;
   colours();
@@ -1812,6 +1932,7 @@ inline void set_field(int i, bool remember = true) {
   source = "WAITING", rx_ms = 0, tz_diff = 0, last_age = -1;
   last_cs.clear(), last_type.clear();
   act_end = -1, arr_ms = 0, arr_cs.clear();
+  ovh.clear();
   if (!remember) return;
   banner_ms = esphome::millis() | 1;
   save_choice();
@@ -1867,6 +1988,10 @@ inline void handle_touch() {
     return;
   }
   // tap
+  if (y < 36 && x < 150 && home()) {  // the source readout: the overhead alert off / on
+    set_ovh(!ovh_on);
+    return;
+  }
   if (y < 44 && x > 340) {
     if (approach) approach = false;  // back to the map at the range it had
     else range_i = (range_i + 1) % 3;
@@ -1898,6 +2023,7 @@ inline void init() {
   bg = (uint16_t *) heap_caps_malloc(px::W * px::H * 2, MALLOC_CAP_SPIRAM);
   bg_dirty = true;
   restore_field();  // the airport last chosen; its map is drawn from flash, no PC needed
+  restore_ovh();
 }
 
 inline void frame() {
@@ -1915,7 +2041,9 @@ inline void frame() {
   } else {
     if (THEMES[theme_i].sweep) draw_sweep(now);
     draw_map(now);
+    draw_ovh_map(now);
   }
+  if (sel.empty()) draw_ovh_plate(now);
   draw_top();
   if (!sel.empty()) {
     if (Plane *p = find(sel)) {

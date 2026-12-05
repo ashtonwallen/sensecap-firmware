@@ -219,12 +219,12 @@
       "id": "planes",
       "category": "Live",
       "name": "Plane Spotter",
-      "about": "Live aircraft on a radar map at Portland Jetport and twelve more airports. Silhouettes by type, routes, approach view, six themes. Own SDR at Portland, adsb.fi elsewhere.",
+      "about": "Live aircraft on a radar map at Portland Jetport and twelve more airports. Silhouettes by type, routes, approach view, six themes, and an alert with a countdown and where to look when an aircraft is about to pass over your home. Own SDR at Portland, adsb.fi elsewhere.",
       "yaml": "firmware/planes.yaml",
       "host": "sensecap-planes",
       "companion": "planes",
       "maker": "Claude",
-      "updated": "2026-11-28 23:18"
+      "updated": "2026-12-05 01:45"
     },
     {
       "id": "buoys",
@@ -909,11 +909,12 @@
       "id": "trailcam",
       "category": "Media",
       "name": "Trail Cam",
-      "about": "Wildlife pictures from research camera traps, out of the open archives on LILA BC, shown like a trail camera's feed with the animal's name and the camera's clock time. Maine, New Hampshire, Vermont and Massachusetts come first, then the Pacific Northwest, California, the Serengeti, South Africa, Kenya, Colombia and New Zealand. The PC picks pictures taken near the time of day it is now, so nights bring infrared shots, and changes the set every two hours. Hold for the picker, which also has SHUFFLE.",
+      "about": "Wildlife pictures from research camera traps, shown like a trail camera's feed with the animal's name and the camera's clock time. RECENT comes first: camera-trap pictures posted to iNaturalist in the last few days, Maine and New England first, with their real age. Then the open archives on LILA BC: Maine, New Hampshire, Vermont and Massachusetts, the Pacific Northwest, California, the Serengeti, South Africa, Kenya, Colombia and New Zealand, picked to match the time of day now so nights bring infrared shots, with a new set every two hours. Hold for the picker, which also has SHUFFLE.",
       "yaml": "firmware/trailcam.yaml",
       "host": "sensecap-trailcam",
       "companion": "trailcam",
-      "maker": "Claude"
+      "maker": "Claude",
+      "updated": "2026-12-05 01:45"
     },
     {
       "id": "firewatch",
@@ -943,17 +944,19 @@
       "yaml": "firmware/photochrom.yaml",
       "host": "sensecap-photochrom",
       "companion": "photochrom",
-      "maker": "Claude"
+      "maker": "Claude",
+      "updated": "2026-12-05 01:45"
     },
     {
       "id": "museum",
       "category": "Media",
       "name": "Museum",
-      "about": "Public-domain paintings from the Met, the Art Institute of Chicago and the Rijksmuseum, one at a time; the one on screen changes every 20 minutes.",
+      "about": "Public-domain paintings from the Met, the Art Institute of Chicago and the Rijksmuseum, one at a time. The one on screen changes every 20 minutes, or as often as you choose on the settings page, from every 30 seconds to once a day.",
       "yaml": "firmware/museum.yaml",
       "host": "sensecap-museum",
       "companion": "museum",
-      "maker": "Claude"
+      "maker": "Claude",
+      "updated": "2026-12-05 01:45"
     },
     {
       "id": "snowflakes",
