@@ -15,19 +15,15 @@ Platform, Sun. Also in the TODO since 2026-12-05: Rare Birds (eBird), Street Wal
 - Waves 4–7 (2026-11-29 to 2026-11-30): Open Cameras expansion (about 180 cameras in 20 groups), Mars Postcards,
   Blue Marble, Open Ocean, Seasons, Fire Watch, Trail Cam, Photochrom.
 - Since then: Live Cams (YouTube live cameras, daylight-only shuffle), Wind regions from Maine to Alaska.
+- 2026-12-05: Ocean Currents, Jet Stream, Fronts, Swell, Smoke and Dust (shared flow-map screen `flowfw.h`,
+  `flowfeed.py`); Air Quality; Fishing Fleet; Snowflakes; Deep Sea; Snow Day; Plane Spotter overhead alert; Museum
+  change interval; Trail Cam RECENT. Each was flashed and its companion connected with real data; touch and looks
+  are not yet checked on the screen.
 
 ## Queue (2026-12-05)
 
-Two builders at a time, one compile at a time.
+1. Deep Sky expanded into groups (APOD, ESA/Webb, ESA/Hubble and other open galleries) with shuffle.
 
-1. Flow maps on Wind's particle engine (`flow.h`, `flowmap.py`): Ocean Currents, Jet Stream, Fronts, Swell, Smoke and
-   Dust.
-2. Air Quality (PurpleAir and AirNow), Fishing Fleet (Global Fishing Watch).
-3. Snowflakes (Bentley photographs), Deep Sea (NOAA Ocean Exploration ROV stills), Snow Day (main street in the real
-   snowfall, Maine DOT plows).
-4. Upgrades: Plane Spotter overhead alert, Museum change interval, Trail Cam RECENT mode.
-5. Still open from before: Deep Sky expanded into groups (APOD, ESA/Webb, ESA/Hubble and other open galleries) with
-   shuffle.
 
 Polish means bringing a Codex firmware up to the Plane Spotter standard: views, touch, real data, art.
 
