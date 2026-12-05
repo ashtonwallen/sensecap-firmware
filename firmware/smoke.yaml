@@ -1,0 +1,57 @@
+# Smoke and Dust: the real 10 m wind as particle streams coloured by smoke and dust in the air.
+# Tap for the next region, hold for the region picker; swipe left/right to step the forecast
+# (now, +6, +12, +24, +48 h); swipe up/down for now.
+# No LVGL: smoke.h draws at full 480x480 through pixels.h, with the screen from flowfw.h and the map from flow.h.
+# Data comes from companion/sensecap/smoke.py.
+substitutions:
+  name: sensecap-smoke
+  friendly: Smoke and Dust
+
+esphome:
+  includes:
+    - smoke.h  # first: it sets the 480x480 canvas before pixels.h
+    - pixels.h
+    - flow.h
+    - flowfw.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          smoke::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_smoke
+      variables:
+        data: string
+      then:
+        - lambda: ffw::update(data);
+
+# The region on screen ("v<index>"): the companion fetches that one.
+text_sensor:
+  - platform: template
+    id: view_sel
+    name: View
+    update_interval: never
+
+interval:
+  - interval: 50ms
+    then:
+      - lambda: |-
+          ffw::frame();
+          static std::string shown;
+          static int resend = 0;
+          std::string r = ffw::report();
+          if (r != shown || ++resend >= 1200) {
+            shown = r, resend = 0;
+            id(view_sel).publish_state(r);
+          }

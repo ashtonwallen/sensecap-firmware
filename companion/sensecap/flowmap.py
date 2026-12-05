@@ -107,8 +107,19 @@ def _visible(view: View, x, y, pad=4):
     return x.max() >= -pad and x.min() <= view.w + pad and y.max() >= -pad and y.min() <= view.h + pad
 
 
-def raster(view: View, counties: tuple[str, ...] = ()) -> np.ndarray:
-    """The class grid for a view. `counties`: state FIPS prefixes whose county lines to draw."""
+def _shifts(view: View, ring, wrap: bool):
+    """The ring projected as is and, with `wrap`, also moved a turn east and west (views across 180°)."""
+    yield _proj(view, ring)
+    if wrap:
+        for off in (-360.0, 360.0):
+            a = np.asarray(ring, dtype=np.float64)[:, :2].copy()
+            a[:, 0] += off
+            yield _proj(view, a)
+
+
+def raster(view: View, counties: tuple[str, ...] = (), wrap: bool = False) -> np.ndarray:
+    """The class grid for a view. `counties`: state FIPS prefixes whose county lines to draw. `wrap`: also draw
+    land, lakes and borders a turn of longitude away, for views that cross the 180th meridian."""
     wide = view.half > 600
     res = "50m" if wide else "10m"
     img = Image.new("L", (view.w, view.h), WATER)
@@ -116,28 +127,28 @@ def raster(view: View, counties: tuple[str, ...] = ()) -> np.ndarray:
     coast = []
     for f in _geo(f"ne_{res}_land"):
         for outer, holes in _rings(f["geometry"]):
-            x, y = _proj(view, outer)
-            if not _visible(view, x, y):
-                continue
-            d.polygon(list(zip(x.tolist(), y.tolist())), fill=LAND)
-            coast.append((x, y))
-            for hole in holes:
-                hx, hy = _proj(view, hole)
-                if _visible(view, hx, hy):
-                    d.polygon(list(zip(hx.tolist(), hy.tolist())), fill=WATER)
-                    coast.append((hx, hy))
+            for k, (x, y) in enumerate(_shifts(view, outer, wrap)):
+                if not _visible(view, x, y):
+                    continue
+                d.polygon(list(zip(x.tolist(), y.tolist())), fill=LAND)
+                coast.append((x, y))
+                for hole in holes:
+                    hx, hy = list(_shifts(view, hole, wrap))[k]
+                    if _visible(view, hx, hy):
+                        d.polygon(list(zip(hx.tolist(), hy.tolist())), fill=WATER)
+                        coast.append((hx, hy))
     shores = []
     for f in _geo(f"ne_{res}_lakes"):
         for outer, holes in _rings(f["geometry"]):
-            x, y = _proj(view, outer)
-            if not _visible(view, x, y) or (x.max() - x.min() < 3 and y.max() - y.min() < 3):
-                continue
-            d.polygon(list(zip(x.tolist(), y.tolist())), fill=WATER)
-            shores.append((x, y))
-            for hole in holes:
-                hx, hy = _proj(view, hole)
-                if _visible(view, hx, hy):
-                    d.polygon(list(zip(hx.tolist(), hy.tolist())), fill=LAND)
+            for k, (x, y) in enumerate(_shifts(view, outer, wrap)):
+                if not _visible(view, x, y) or (x.max() - x.min() < 3 and y.max() - y.min() < 3):
+                    continue
+                d.polygon(list(zip(x.tolist(), y.tolist())), fill=WATER)
+                shores.append((x, y))
+                for hole in holes:
+                    hx, hy = list(_shifts(view, hole, wrap))[k]
+                    if _visible(view, hx, hy):
+                        d.polygon(list(zip(hx.tolist(), hy.tolist())), fill=LAND)
 
     def stroke(sets, cls):
         for x, y in sets:
@@ -162,9 +173,9 @@ def raster(view: View, counties: tuple[str, ...] = ()) -> np.ndarray:
         sets = []
         for f in _geo(name):
             for ln in _lines(f["geometry"]):
-                x, y = _proj(view, ln)
-                if _visible(view, x, y):
-                    sets.append((x, y))
+                for x, y in _shifts(view, ln, wrap):
+                    if _visible(view, x, y):
+                        sets.append((x, y))
         stroke(sets, cls)
     stroke(shores, LAKE)
     stroke(coast, COAST)

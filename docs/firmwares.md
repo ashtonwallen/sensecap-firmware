@@ -60,6 +60,13 @@ Everything the flasher offers, from `flasher/catalog.json`. How to use each one 
 | **Wikipedia Live** | Every Wikipedia edit as it happens: titles streaming in, live edit rate, pages many people are editing right now, busiest language editions on a day/night map. | yes |
 | **Research Fleet** | Research ships, icebreakers and ocean robots where they last reported, with missions and the sea there. | yes |
 | **Wind Farm** | Offshore wind off southern New England: turbines turning in the real wind and sea, output estimated, vessels on site. | yes |
+| **Ocean Currents** | Real surface ocean currents, tides included, as flowing particle streams over 12 sea regions from the Gulf of Maine and the Bay of Fundy to the Gulf Stream, with steps every 2 hours to +12 h. | yes |
+| **Jet Stream** | The real wind near 250 hPa (about 34,000 ft) as flowing particle streams coloured by speed, over six wide regions, with forecast steps to +24 h. | yes |
+| **Fronts** | Real 10 m wind as particle streams coloured by air temperature, so fronts show as moving colour edges, over Wind's 16 regions with steps to +24 h. | yes |
+| **Swell** | Real ocean waves as moving crests, spaced by period and coloured by height, over eight sea regions from the Gulf of Maine to Hawaii, with steps to +48 h. | yes |
+| **Smoke and Dust** | Real 10 m wind as particle streams coloured by smoke (PM2.5) and dust from the CAMS forecast, over nine regions from Maine to the Sahara, with steps to +48 h. | yes |
+| **Air Quality** | PM2.5 around southern Maine from PurpleAir sensors (EPA-corrected) and AirNow monitors, coloured by AQI, with the official AQI in the corner and the last six hours to step through. Five more regions. | yes |
+| **Fishing Fleet** | Recent fishing effort in the Gulf of Maine from Global Fishing Watch as a heat map by gear, with the fishing grounds named, the vessels and where they fished. Five more regions. | yes |
 
 ## Media
 

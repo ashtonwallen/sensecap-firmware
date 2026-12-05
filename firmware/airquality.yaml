@@ -1,0 +1,58 @@
+# Air Quality: PM2.5 around southern Maine and five other regions, PurpleAir sensors (EPA-corrected) and official
+# AirNow monitors as dots coloured by the US EPA AQI categories, official AQI in the top-left corner.
+# Swipe left/right for the last hours (now, 1, 2, 3, 6 hours ago); swipe up/down for now.
+# Tap a dot for its card (tap the card to close, swipe left/right on it for the next one); tap the region name
+# for the next region; hold for the region picker.
+# No LVGL: airquality.h draws at full 480x480 through pixels.h, base maps from pcmap.h. Data comes from
+# companion/sensecap/airquality.py.
+substitutions:
+  name: sensecap-airquality
+  friendly: Air Quality
+
+esphome:
+  includes:
+    - airquality.h  # first: it sets the 480x480 canvas before pixels.h
+    - pixels.h
+    - pcmap.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          airq::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_airquality
+      variables:
+        data: string
+      then:
+        - lambda: airq::update(data);
+
+# The region on screen ("v<index>"): the companion fetches that one.
+text_sensor:
+  - platform: template
+    id: view_sel
+    name: View
+    update_interval: never
+
+interval:
+  - interval: 100ms
+    then:
+      - lambda: |-
+          airq::frame();
+          static std::string shown;
+          static int resend = 0;
+          std::string r = airq::report();
+          if (r != shown || ++resend >= 600) {
+            shown = r, resend = 0;
+            id(view_sel).publish_state(r);
+          }

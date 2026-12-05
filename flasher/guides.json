@@ -5188,5 +5188,400 @@
         ]
       ]
     }
+  ],
+  "currents": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap anywhere",
+          "Next region: Gulf of Maine, Bay of Fundy, Cape Cod, Gulf Stream, Hatteras, Florida and others."
+        ],
+        [
+          "Hold",
+          "Region list. Tap a region to show it, or anywhere else to close the list."
+        ],
+        [
+          "Swipe left",
+          "Later step: now, then every 2 hours to +12 hours, so you can watch the tide turn."
+        ],
+        [
+          "Swipe right",
+          "Earlier forecast step."
+        ],
+        [
+          "Swipe up or down",
+          "Back to now. It also returns by itself after 3 minutes."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Streams",
+          "Each particle rides the real surface current and stays on the water; colour is speed, see the legend (mph)."
+        ],
+        [
+          "Bottom lines",
+          "The current at the region's marked point, and the fastest current in view."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Fetches the currents for the region on screen from the Open-Meteo Marine API every 6 hours."
+        ]
+      ]
+    }
+  ],
+  "jetstream": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap anywhere",
+          "Next region: North America, Northeast, North Atlantic, North Pacific, East Asia, Europe."
+        ],
+        [
+          "Hold",
+          "Region list. Tap a region to show it, or anywhere else to close the list."
+        ],
+        [
+          "Swipe left",
+          "Later forecast step: now, +3, +6, +12, +24 hours."
+        ],
+        [
+          "Swipe right",
+          "Earlier forecast step."
+        ],
+        [
+          "Swipe up or down",
+          "Back to now. It also returns by itself after 3 minutes."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Streams",
+          "Each particle rides the real wind at 250 hPa; colour is speed, see the legend (mph)."
+        ],
+        [
+          "Bottom lines",
+          "The wind aloft over the region's marked city, and the fastest wind in view."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Fetches the 250 hPa wind for the region on screen from Open-Meteo every 3 hours."
+        ]
+      ]
+    }
+  ],
+  "fronts": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap anywhere",
+          "Next region, in the same order as Wind."
+        ],
+        [
+          "Hold",
+          "Region list. Tap a region to show it, or anywhere else to close the list."
+        ],
+        [
+          "Swipe left",
+          "Later forecast step: now, +3, +6, +9, +12, +18, +24 hours."
+        ],
+        [
+          "Swipe right",
+          "Earlier forecast step."
+        ],
+        [
+          "Swipe up or down",
+          "Back to now. It also returns by itself after 3 minutes."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Streams",
+          "Each particle rides the real wind; colour is the air temperature where it is, see the legend (F)."
+        ],
+        [
+          "Bottom lines",
+          "Temperature and wind at the region's marked town, then the coldest and warmest in view and where the temperature changes fastest."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Fetches temperature and wind for the region on screen from Open-Meteo every 3 hours."
+        ]
+      ]
+    }
+  ],
+  "swell": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap anywhere",
+          "Next region: North Atlantic, Gulf of Maine, New England, Hatteras, Caribbean, California, Hawaii, North Pacific."
+        ],
+        [
+          "Hold",
+          "Region list. Tap a region to show it, or anywhere else to close the list."
+        ],
+        [
+          "Swipe left",
+          "Later forecast step: now, +6, +12, +24, +48 hours."
+        ],
+        [
+          "Swipe right",
+          "Earlier forecast step."
+        ],
+        [
+          "Swipe up or down",
+          "Back to now. It also returns by itself after 3 minutes."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Crests",
+          "Crests move the way the primary swell travels where it is at least half the sea, otherwise the way the whole sea does. Longer periods mean wider spacing and faster crests; colour and length are the wave height, see the legend (feet)."
+        ],
+        [
+          "Bottom lines",
+          "Wave height, period and direction at the region's marked spot, and the biggest seas in view."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Fetches waves for the region on screen from the Open-Meteo Marine API every 6 hours."
+        ]
+      ]
+    }
+  ],
+  "smoke": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap anywhere",
+          "Next region: North America, Northeast, Maine, Canada, West, Tropical Atlantic, Sahara, Caribbean, Europe."
+        ],
+        [
+          "Hold",
+          "Region list. Tap a region to show it, or anywhere else to close the list."
+        ],
+        [
+          "Swipe left",
+          "Later forecast step: now, +6, +12, +24, +48 hours."
+        ],
+        [
+          "Swipe right",
+          "Earlier forecast step."
+        ],
+        [
+          "Swipe up or down",
+          "Back to now. It also returns by itself after 3 minutes."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Streams",
+          "Each particle rides the real wind. Grey to yellow, orange and red is fine particles (PM2.5, in ug/m3); sand to brown is desert dust. Over open ocean some of the grey is sea salt."
+        ],
+        [
+          "Bottom lines",
+          "PM2.5 or dust at the region's marked city, and the worst air in view."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Fetches PM2.5 and dust from the Open-Meteo Air Quality API and the wind from Open-Meteo for the region on screen every 4 hours."
+        ]
+      ]
+    }
+  ],
+  "airquality": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap a dot",
+          "Opens its card with the corrected PM2.5, the AQI and its category, the raw readings and the last few hours."
+        ],
+        [
+          "Tap the card",
+          "Closes it; it also closes after 90 seconds."
+        ],
+        [
+          "Swipe left / right on a card",
+          "Next / previous dot, highest reading first."
+        ],
+        [
+          "Swipe left",
+          "Back in time: 1, 2, 3 and 6 hours ago."
+        ],
+        [
+          "Swipe right",
+          "Forward again towards now."
+        ],
+        [
+          "Swipe up or down",
+          "Back to now. It also returns by itself after 3 minutes."
+        ],
+        [
+          "Tap the region name",
+          "Next region."
+        ],
+        [
+          "Hold",
+          "The region list with each region's official AQI; tap one to show it."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Round dots",
+          "PurpleAir sensors, corrected with the US EPA formula for PurpleAir. A larger dot is several sensors close together, shown as their median."
+        ],
+        [
+          "Squares with a light edge",
+          "Official monitors reporting to AirNow, with their hourly NowCast."
+        ],
+        [
+          "Colours",
+          "The US EPA AQI categories with the 2024 breakpoints: green good, yellow moderate, orange unhealthy for sensitive groups, red unhealthy, purple very unhealthy, maroon hazardous."
+        ],
+        [
+          "Top left",
+          "The official AQI at the AirNow monitor nearest the region's main town, the higher of PM2.5 and ozone."
+        ],
+        [
+          "Top right",
+          "The region and the time of the readings; a step back in time is shown in amber."
+        ],
+        [
+          "Bottom strip",
+          "The median reading in view and its AQI, how many sensors, and the highest reading with the nearest town."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PurpleAir and AirNow keys",
+          "The PC companion reads PURPLEAIR_API_KEY and AIRNOW_API_KEY from the Keyring. Without the PurpleAir key it shows the AirNow monitors only."
+        ],
+        [
+          "PurpleAir points",
+          "PurpleAir charges points per sensor and field. Southern Maine is read every 10 minutes, about 18,000 points a day; another region is read only while it is on screen and as often as a daily budget of 30,000 points allows, which for New England is about once in 15 hours."
+        ]
+      ]
+    }
+  ],
+  "fishing": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Swipe left / right",
+          "The window: the last day, 7 days or 30 days of data."
+        ],
+        [
+          "Swipe up / down",
+          "One gear at a time: trawlers, dredges, longlines, pots and traps, nets and seines, other gear, then all gear again."
+        ],
+        [
+          "Tap a gear in the legend",
+          "Shows only that gear; tap it again for all gear."
+        ],
+        [
+          "Tap the map",
+          "A card for that spot: the nearest ground or town, about how many hours were fished within the circle, the gear shares and the vessels that fished there."
+        ],
+        [
+          "Tap the bottom strip",
+          "The vessel list for the window, most hours first; swipe up or down for more, tap a vessel for its card."
+        ],
+        [
+          "Vessel card",
+          "Name, flag, gear, fishing hours and dates, with its fishing events circled on the map. Swipe left / right on it for the next vessel; tap it to close."
+        ],
+        [
+          "Tap the region name",
+          "Next region."
+        ],
+        [
+          "Hold",
+          "The region list; tap one to show it."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Heat",
+          "Apparent fishing hours in each small cell, brighter for more, coloured by the gear with the most hours there. Global Fishing Watch estimates this from the vessels' AIS positions, so boats without AIS are missing, which leaves out much of the small inshore lobster fleet."
+        ],
+        [
+          "Top left",
+          "The window and its dates. Each window ends on the last day with data, usually three or four days ago."
+        ],
+        [
+          "Bottom strip",
+          "Fishing hours in view and the two main gears, or the hours and vessels of the gear shown."
+        ],
+        [
+          "Other gear",
+          "Vessels Global Fishing Watch lists only as fishing, or with gear not in the other groups, such as pole and line."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "Global Fishing Watch token",
+          "The PC companion reads GFW_API_TOKEN from the Keyring. It fetches a region when it is shown and again every 12 hours while it stays up, about five requests each time."
+        ]
+      ]
+    }
   ]
 }

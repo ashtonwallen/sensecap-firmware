@@ -745,6 +745,83 @@
       "maker": "Claude"
     },
     {
+      "id": "currents",
+      "category": "Live",
+      "name": "Ocean Currents",
+      "about": "Real surface ocean currents, tides included, as flowing particle streams coloured by speed, over 12 sea regions from the Gulf of Maine, the Bay of Fundy and Cape Cod to the Gulf Stream, the English Channel and the Agulhas. Hold for the region list; steps every 2 hours to +12 h show the tide turning.",
+      "yaml": "firmware/currents.yaml",
+      "host": "sensecap-currents",
+      "companion": "currents",
+      "maker": "Claude",
+      "updated": "2026-12-05 00:52"
+    },
+    {
+      "id": "jetstream",
+      "category": "Live",
+      "name": "Jet Stream",
+      "about": "The real wind near 250 hPa, about 34,000 feet, as flowing particle streams coloured by speed up to 180 mph and more, over North America, the Northeast, the North Atlantic, the North Pacific, East Asia and Europe. Hold for the region list; forecast steps to +24 h.",
+      "yaml": "firmware/jetstream.yaml",
+      "host": "sensecap-jetstream",
+      "companion": "jetstream",
+      "maker": "Claude",
+      "updated": "2026-12-05 00:52"
+    },
+    {
+      "id": "fronts",
+      "category": "Live",
+      "name": "Fronts",
+      "about": "Real 10 m wind as flowing particle streams coloured by air temperature, so cold and warm fronts show as colour edges moving across the map. Same 16 regions as Wind. Hold for the region list; forecast steps to +24 h.",
+      "yaml": "firmware/fronts.yaml",
+      "host": "sensecap-fronts",
+      "companion": "fronts",
+      "maker": "Claude",
+      "updated": "2026-12-05 00:52"
+    },
+    {
+      "id": "swell",
+      "category": "Live",
+      "name": "Swell",
+      "about": "Real ocean waves drawn as curved crests moving with the swell, spaced and paced by its period and coloured by wave height, over eight sea regions from the Gulf of Maine and New England to the Caribbean, California, Hawaii and the open North Atlantic and Pacific. Hold for the region list; forecast steps to +48 h.",
+      "yaml": "firmware/swell.yaml",
+      "host": "sensecap-swell",
+      "companion": "swell",
+      "maker": "Claude",
+      "updated": "2026-12-05 00:52"
+    },
+    {
+      "id": "smoke",
+      "category": "Live",
+      "name": "Smoke and Dust",
+      "about": "Real 10 m wind as flowing particle streams coloured by the smoke and dust in the air, from the CAMS forecast, so a wildfire plume or Saharan dust shows as a moving haze. Nine regions from Maine and North America to the tropical Atlantic, the Sahara and Europe. Hold for the region list; forecast steps to +48 h.",
+      "yaml": "firmware/smoke.yaml",
+      "host": "sensecap-smoke",
+      "companion": "smoke",
+      "maker": "Claude",
+      "updated": "2026-12-05 00:52"
+    },
+    {
+      "id": "airquality",
+      "category": "Live",
+      "name": "Air Quality",
+      "about": "Fine particle pollution (PM2.5) around southern Maine from PurpleAir sensors, corrected with the EPA formula, and official AirNow monitors, as dots in the EPA AQI colours. The official AQI is in the corner. Swipe back through the last six hours to watch smoke arrive town by town. Five more regions: Maine, New England, Boston, New York and Montreal.",
+      "yaml": "firmware/airquality.yaml",
+      "host": "sensecap-airquality",
+      "companion": "airquality",
+      "maker": "Claude",
+      "updated": "2026-12-05 00:52"
+    },
+    {
+      "id": "fishing",
+      "category": "Live",
+      "name": "Fishing Fleet",
+      "about": "Where fishing boats have been working in the Gulf of Maine, from Global Fishing Watch's AIS-based fishing effort, as a heat map coloured by gear, with Georges Bank, Jeffreys Ledge and the other grounds named. The data runs a few days behind, and the dates are shown. Vessel list with where each one fished; also the Maine coast, Georges Bank, southern New England, the Grand Banks and the North Sea.",
+      "yaml": "firmware/fishing.yaml",
+      "host": "sensecap-fishing",
+      "companion": "fishing",
+      "maker": "Claude",
+      "updated": "2026-12-05 00:52"
+    },
+    {
       "id": "deepsky",
       "category": "Media",
       "name": "Deep Sky",

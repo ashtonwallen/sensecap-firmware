@@ -1,0 +1,59 @@
+# Fishing Fleet: recent apparent fishing effort from Global Fishing Watch as a heat layer coloured by gear, over the
+# Gulf of Maine (with Georges Bank, Jeffreys Ledge and the other grounds named) and five other regions.
+# Swipe left/right for the window (last day, 7 days, 30 days; each ends on the last day with data, a few days ago);
+# swipe up/down or tap the legend for one gear. Tap the map for what fished around that spot; tap the bottom strip
+# for the vessel list and a vessel for where it fished. Tap the region name for the next region; hold for the
+# region picker.
+# No LVGL: fishing.h draws at full 480x480 through pixels.h, base maps from pcmap.h. Data comes from
+# companion/sensecap/fishing.py.
+substitutions:
+  name: sensecap-fishing
+  friendly: Fishing Fleet
+
+esphome:
+  includes:
+    - fishing.h  # first: it sets the 480x480 canvas before pixels.h
+    - pixels.h
+    - pcmap.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          fishing::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_fishing
+      variables:
+        data: string
+      then:
+        - lambda: fishing::update(data);
+
+# The region on screen ("v<index>"): the companion sends that one.
+text_sensor:
+  - platform: template
+    id: view_sel
+    name: View
+    update_interval: never
+
+interval:
+  - interval: 100ms
+    then:
+      - lambda: |-
+          fishing::frame();
+          static std::string shown;
+          static int resend = 0;
+          std::string r = fishing::report();
+          if (r != shown || ++resend >= 600) {
+            shown = r, resend = 0;
+            id(view_sel).publish_state(r);
+          }
