@@ -822,6 +822,17 @@
       "updated": "2026-12-05 00:52"
     },
     {
+      "id": "snowday",
+      "category": "Live",
+      "name": "Snow Day",
+      "about": "A main street in Portland, Maine, under the real weather. Snow piles up on roofs, cars and the sidewalk at the real snowfall rate and melts on the real thaw, the plow comes by when about 2 inches is on the road, and shopkeepers shovel. Rain, fog and summer days show as they are.",
+      "yaml": "firmware/snowday.yaml",
+      "host": "sensecap-snowday",
+      "companion": "snowday",
+      "maker": "Claude",
+      "updated": "2026-12-05 01:19"
+    },
+    {
       "id": "deepsky",
       "category": "Media",
       "name": "Deep Sky",

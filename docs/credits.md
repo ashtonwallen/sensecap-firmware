@@ -64,6 +64,7 @@
 - Smoke and Dust: Open-Meteo Air Quality API (CC BY 4.0) with forecasts from the Copernicus Atmosphere Monitoring Service (CAMS), Open-Meteo forecast wind; Natural Earth.
 - Air Quality: PurpleAir sensor data (api.purpleair.com), corrected with the US EPA PurpleAir correction (Barkjohn et al. 2021 and 2022); official monitors from AirNow (airnowapi.org; AirNow data are preliminary and unvalidated); base maps Natural Earth (public domain).
 - Fishing Fleet: Powered by Global Fishing Watch (globalfishingwatch.org), apparent fishing effort and fishing events, API v3, CC BY-NC 4.0, non-commercial use; base maps Natural Earth (public domain).
+- Snow Day: Open-Meteo (CC BY 4.0) for the weather and modelled snow depth. Plowing and shovelling follow the snowfall because no live plow feed is public for Portland or MaineDOT.
 
 ## Media recordings
 

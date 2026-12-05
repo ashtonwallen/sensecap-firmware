@@ -248,3 +248,4 @@
 - 2026-12-05 01:04 test-installed Smoke and Dust (192.168.0.210)
 - 2026-12-05 01:06 test-installed Air Quality (192.168.0.210)
 - 2026-12-05 01:09 test-installed Fishing Fleet (192.168.0.210)
+- 2026-12-05 01:20 test-installed Snow Day (192.168.0.210)

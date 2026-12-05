@@ -5583,5 +5583,58 @@
         ]
       ]
     }
+  ],
+  "snowday": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap, or swipe up",
+          "The last 24 hours and the next 12: snowfall and rain bars, temperature, snow depth, and today's plow and shovel times."
+        ],
+        [
+          "Tap, or swipe down",
+          "Back to the street. It also returns by itself after 90 seconds."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Snow",
+          "Builds on the roofs, sills, awnings, lamps, bench, tree, parked cars, sidewalk and road at the real snowfall rate. It settles, melts above freezing (faster in sun and rain), and turns to slush on salted pavement."
+        ],
+        [
+          "Plow",
+          "No live plow positions are published for Portland, so the plow comes when the snowfall says it would: about 2 inches on the road while it snows, at most once an hour, and a clean-up pass after the snow stops. It leaves a windrow on the bank and against the parked cars."
+        ],
+        [
+          "Shovelling",
+          "A shopkeeper clears the sidewalk once about an inch has fallen, between 7 AM and 7 PM."
+        ],
+        [
+          "People and cars",
+          "Walkers follow the hour and the weather: umbrellas in rain, hats and boots in the cold, a kid with a sled on fresh snow. Parked cars come and go and are brushed off before they leave."
+        ],
+        [
+          "Light",
+          "The sky follows the real sun and cloud. Shop windows and street lamps light at dusk, and the wet street reflects them. Wreaths and string lights from the day after Thanksgiving to January 6."
+        ],
+        [
+          "Bottom strip",
+          "Snowfall or rain rate and temperature, snow depth on the ground, the storm total and the wind, the road and sidewalk depth, and the time of the last plow."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Open-Meteo for Portland, no key. The companion replays the last three days of hourly weather to work out the snow on each surface, so a restart loses nothing."
+        ]
+      ]
+    }
   ]
 }

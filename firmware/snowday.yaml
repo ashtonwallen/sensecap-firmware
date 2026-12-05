@@ -1,0 +1,46 @@
+# Snow Day: a main street in Portland, Maine, under the real weather right now.
+# Still camera across the street from four shops (books, cafe, hardware, bakery) with the church steeple and the
+# hill behind. Snow piles up on the roofs, sills, awnings, lamps, parked cars, sidewalk and road at the real
+# snowfall rate and settles and melts on the real thaw; the city plow comes by when about 2 inches has built up on
+# the road (no live plow positions are published for Portland, so plowing follows the snowfall); shopkeepers
+# shovel in shop hours; people walk by with umbrellas, dogs and sleds; parked cars get buried and dug out. Rain,
+# fog, clear cold nights and summer days show as they are. Shop windows and street lamps light at dusk, wreaths and
+# string lights in the holiday season.
+# Strip at the bottom: snowfall or rain rate, temperature, snow depth, storm total, wind and the last plow.
+# Tap or swipe up for the last 24 hours and the next 12 with the plow and shovel times; tap or swipe down to go back.
+# No LVGL: snowday.h draws at 240x240 (2x) through pixels.h. Data comes from companion/sensecap/snowday.py.
+substitutions:
+  name: sensecap-snowday
+  friendly: Snow Day
+
+esphome:
+  includes:
+    - snowday.h  # first: it sets the 240x240 canvas before pixels.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          snowday::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_snowday
+      variables:
+        data: string
+      then:
+        - lambda: snowday::update(data);
+
+interval:
+  - interval: 80ms
+    then:
+      - lambda: snowday::frame();
