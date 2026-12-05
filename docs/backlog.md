@@ -1,29 +1,33 @@
 # Backlog
 
-Approved work, in build order. Updated 2026-11-29.
+Approved work, in build order. Updated 2026-12-05.
 
 ## Paused by owner (2026-11-28)
 
-- Appalachian Trail
-- Propagation (ham radio contacts on a globe)
-- Offshore Platform
-- Snow Day (2026-11-29)
-- Sun (2026-11-29)
+In the owner's TODO, not in progress: Appalachian Trail, Propagation (ham radio contacts on a globe), Offshore
+Platform, Sun. Also in the TODO since 2026-12-05: Rare Birds (eBird), Street Walk (Mapillary).
 
-## Queue (2026-11-29)
+## Done
 
-Two builders at a time, one build at a time. Each wave finishes before the next starts.
+- Waves 1–3 (2026-11-29): Arctic Ice and Rankings polished; Deep Sky and Open Cameras on the shared picture relay
+  (`picrelay.py`, `picture.h`); Wind sped up; Night Window, River Delta and Elevators polished; Old Newspapers and
+  Museum; Diorama scene picker; Tower.
+- Waves 4–7 (2026-11-29 to 2026-11-30): Open Cameras expansion (about 180 cameras in 20 groups), Mars Postcards,
+  Blue Marble, Open Ocean, Seasons, Fire Watch, Trail Cam, Photochrom.
+- Since then: Live Cams (YouTube live cameras, daylight-only shuffle), Wind regions from Maine to Alaska.
 
-1. Wave 1 (done 2026-11-29): Arctic Ice and Rankings polished; Deep Sky and Open Cameras built on the shared picture relay (`picrelay.py`, `picture.h`); Wind sped up.
-2. Wave 2 (done 2026-11-29): Night Window, River Delta and Elevators polished; Old Newspapers and Museum on the relay.
-3. Wave 3 (done 2026-11-29): Diorama hold-to-pick scene picker; Tower (KPWM ATC to text, borrows the V4 from the plane service, Scanner's transcriber). Tower needs an airband antenna to be useful.
+## Queue (2026-12-05)
 
-4. Wave 4 (started 2026-11-29): Open Cameras expansion (White Mountains, a few NOAA buoy cameras, Norway, US Antarctic stations, fire lookouts, other state DOTs); Mars Postcards (Perseverance and Curiosity raw images by camera, beyond Deep Sky's single rover photo).
-5. Wave 5: Blue Marble (EPIC whole-Earth through the day, GOES views); Open Ocean (NOAA buoy cameras with that buoy's waves, wind and water temperature).
-6. Wave 6: Seasons (PhenoCam research cameras, a place's year); Fire Watch (fire lookout cameras with fire weather; HPWREN needs a licence, so satellite fire detections and any lookout cameras that allow it).
-7. Wave 7: Trail Cam (open camera-trap archives such as LILA and Snapshot Safari, shown at the matching hour of night, with shuffle); Photochrom (Library of Congress photochrom prints and other public-domain colour views, Maine and New England first, then everywhere, with shuffle).
-8. Wave 8: Deep Sky expanded into groups (APOD, ESA/Webb, ESA/Hubble and other open galleries) with shuffle.
-Deep Sea and Herbarium: in the owner's TODO (2026-11-29).
+Two builders at a time, one compile at a time.
+
+1. Flow maps on Wind's particle engine (`flow.h`, `flowmap.py`): Ocean Currents, Jet Stream, Fronts, Swell, Smoke and
+   Dust.
+2. Air Quality (PurpleAir and AirNow), Fishing Fleet (Global Fishing Watch).
+3. Snowflakes (Bentley photographs), Deep Sea (NOAA Ocean Exploration ROV stills), Snow Day (main street in the real
+   snowfall, Maine DOT plows).
+4. Upgrades: Plane Spotter overhead alert, Museum change interval, Trail Cam RECENT mode.
+5. Still open from before: Deep Sky expanded into groups (APOD, ESA/Webb, ESA/Hubble and other open galleries) with
+   shuffle.
 
 Polish means bringing a Codex firmware up to the Plane Spotter standard: views, touch, real data, art.
 
