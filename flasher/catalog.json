@@ -954,6 +954,28 @@
       "host": "sensecap-museum",
       "companion": "museum",
       "maker": "Claude"
+    },
+    {
+      "id": "snowflakes",
+      "category": "Media",
+      "name": "Snowflakes",
+      "about": "Wilson Bentley's photographs of single snow crystals, made in Jericho, Vermont, from the Smithsonian Institution Archives. One flake at a time on black, in three groups by crystal kind. The flake changes every 15 minutes, or every 3 while it is snowing in Portland. Hold for the picker, which also has SHUFFLE.",
+      "yaml": "firmware/snowflakes.yaml",
+      "host": "sensecap-snowflakes",
+      "companion": "snowflakes",
+      "maker": "Claude",
+      "updated": "2026-12-05 01:24"
+    },
+    {
+      "id": "deepsea",
+      "category": "Media",
+      "name": "Deep Sea",
+      "about": "Still images from NOAA Ocean Exploration's recent expeditions, most of them frames from ROV dives, in five groups: fish, other animals, corals and sponges, vents and geology, and shipwrecks. Each card has the expedition, dive, dates, depth when NOAA gives it, and NOAA's caption. Hold for the picker, which also has SHUFFLE.",
+      "yaml": "firmware/deepsea.yaml",
+      "host": "sensecap-deepsea",
+      "companion": "deepsea",
+      "maker": "Claude",
+      "updated": "2026-12-05 01:24"
     }
   ]
 }

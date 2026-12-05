@@ -93,6 +93,8 @@ Everything the flasher offers, from `flasher/catalog.json`. How to use each one 
 | **Old Newspapers** | Front pages from this date 100 years ago from the Library of Congress, Maine papers first, each as the whole page, the top and the lead story. | yes |
 | **Photochrom** | Hand-coloured photochrom prints of places from the 1890s to the 1910s from the Library of Congress, 220 of them in 21 groups by region with Maine and New England first, each with its place, year and catalogue record. Hold for the picker, which also has SHUFFLE. | yes |
 | **Museum** | Public-domain paintings from the Met, the Art Institute of Chicago and the Rijksmuseum, one at a time; the one on screen changes every 20 minutes. | yes |
+| **Snowflakes** | Wilson Bentley's photographs of single snow crystals from the Smithsonian Institution Archives, 55 of them in three groups by crystal kind, each on black with its number. The flake changes every 15 minutes, or every 3 while it is snowing in Portland. Hold for the picker, which also has SHUFFLE. | yes |
+| **Deep Sea** | Still images from NOAA Ocean Exploration's recent expeditions, mostly ROV dive frames, in five groups (fish, creatures, corals and sponges, vents and geology, shipwrecks), each with its expedition, dive, depth and NOAA's caption. Hold for the picker, which also has SHUFFLE. | yes |
 
 ## Pets
 

@@ -65,6 +65,8 @@
 - Air Quality: PurpleAir sensor data (api.purpleair.com), corrected with the US EPA PurpleAir correction (Barkjohn et al. 2021 and 2022); official monitors from AirNow (airnowapi.org; AirNow data are preliminary and unvalidated); base maps Natural Earth (public domain).
 - Fishing Fleet: Powered by Global Fishing Watch (globalfishingwatch.org), apparent fishing effort and fishing events, API v3, CC BY-NC 4.0, non-commercial use; base maps Natural Earth (public domain).
 - Snow Day: Open-Meteo (CC BY 4.0) for the weather and modelled snow depth. Plowing and shovelling follow the snowfall because no live plow feed is public for Portland or MaineDOT.
+- Snowflakes shows Wilson A. Bentley's snow crystal photomicrographs held by the [Smithsonian Institution Archives](https://siarchives.si.edu/) (Record Unit 31), found through [Smithsonian Open Access](https://www.si.edu/openaccess) (records CC0; the archive marks the prints No Copyright - United States). Each card gives the archive's image number. The prints are cut from their mounts, set on black, resized and dithered for the screen. Weather for Portland, Maine comes from [Open-Meteo](https://open-meteo.com/) (CC BY 4.0).
+- Deep Sea shows images from [NOAA Ocean Exploration](https://oceanexplorer.noaa.gov/), read through its website's public API. Only images credited to NOAA or another US federal agency are used, which are in the public domain; each card shows the image's own credit line and NOAA's caption. The images are resized and dithered for the screen.
 
 ## Media recordings
 

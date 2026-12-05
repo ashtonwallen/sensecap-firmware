@@ -5636,5 +5636,139 @@
         ]
       ]
     }
+  ],
+  "snowflakes": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Swipe left / right",
+          "Next flake in the group."
+        ],
+        [
+          "Tap",
+          "Caption card; tap again to close."
+        ],
+        [
+          "Hold",
+          "The groups; tap one to see its flakes."
+        ],
+        [
+          "SHUFFLE",
+          "Last cell on the groups page. Each tap steps OFF, every 60 s, 30 s, 15 s. Random flakes, each once before any repeats; picking a flake turns it off."
+        ],
+        [
+          "Swipe while shuffling",
+          "Left for another random flake now, right for the one before."
+        ],
+        [
+          "Swipe up",
+          "The flakes in this group; tap one to go there."
+        ],
+        [
+          "In the picker",
+          "Swipe sideways for the next page, down to close."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Flakes",
+          "Wilson A. Bentley photographed snow crystals through a microscope at his farm in Jericho, Vermont, from 1885 until 1931. These 55 prints are in the Smithsonian Institution Archives; Bentley sent prints to the Smithsonian in 1903. Each one is cut out of its mount and shown on black."
+        ],
+        [
+          "Groups",
+          "Stellar (branching stars, including fernlike ones), lamellar (thin plates), and tabular (thick plates) with one granular, rime-covered plate. The names are the Smithsonian's."
+        ],
+        [
+          "Changing",
+          "Without SHUFFLE the screen moves on to the next flake every 15 minutes. While it is snowing in Portland, Maine, it moves on every 3 minutes and each card says SNOWING IN PORTLAND."
+        ],
+        [
+          "Strip",
+          "The kind and Bentley's number for the flake, and the year the archive gives (circa 1890)."
+        ],
+        [
+          "Card",
+          "Bentley's number, the kind, the date the archive gives, a few sentences on how that kind of crystal grows, and the archive's image number."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Downloads each picture from the Smithsonian once and keeps it on the PC. Asks Open-Meteo for the weather in Portland every 15 minutes. No key needed."
+        ]
+      ]
+    }
+  ],
+  "deepsea": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Swipe left / right",
+          "Next picture in the group."
+        ],
+        [
+          "Tap",
+          "Caption card; tap again to close."
+        ],
+        [
+          "Hold",
+          "The groups; tap one to see its pictures."
+        ],
+        [
+          "SHUFFLE",
+          "Last cell on the groups page. Each tap steps OFF, every 60 s, 30 s, 15 s. Random pictures, each once before any repeats; picking a picture turns it off."
+        ],
+        [
+          "Swipe while shuffling",
+          "Left for another random picture now, right for the one before."
+        ],
+        [
+          "Swipe up",
+          "The pictures in this group; tap one to go there."
+        ],
+        [
+          "In the picker",
+          "Swipe sideways for the next page, down to close."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Pictures",
+          "The newest still images NOAA Ocean Exploration has posted from its expeditions, twelve to a group. Frames from ROV dives come first, and no more than four from one expedition until the others run out. Photos of people, ships, robots, maps and samples are left out."
+        ],
+        [
+          "Groups",
+          "Fish; creatures (sea stars, urchins, worms, shrimp and other animals); corals and sponges; vents and geology (rocks, lava, nodules, seeps); and shipwrecks."
+        ],
+        [
+          "Strip",
+          "What the picture shows, and the place the expedition explored (or the expedition code and dive when the place doesn't fit)."
+        ],
+        [
+          "Card",
+          "The expedition's name and code, the dive number and the expedition's dates, ROV Deep Discoverer for Okeanos Explorer dives, the depth when the caption gives one, NOAA's caption and the credit line."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Reads NOAA Ocean Exploration's picture lists twice a day and downloads each picture once; everything is kept on the PC. No key needed."
+        ]
+      ]
+    }
   ]
 }

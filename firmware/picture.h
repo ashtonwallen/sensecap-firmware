@@ -53,6 +53,9 @@
 #ifndef PIC_MAXGROUP
 #define PIC_MAXGROUP 14  // groups the picker can list (seven rows of two a page; more spill onto further pages)
 #endif
+#ifndef PIC_UNIT
+#define PIC_UNIT "CAMERA"  // what the picker's group cells count ("12 CAMERAS"); a firmware may name its own
+#endif
 
 namespace pic {
 
@@ -388,7 +391,7 @@ inline void draw_picker() {
         int shown = group_items(k, items);
         char b[24];
         if (shown == 0) snprintf(b, sizeof b, "LOADING");
-        else snprintf(b, sizeof b, shown == 1 ? "%d CAMERA" : "%d CAMERAS", shown);
+        else snprintf(b, sizeof b, shown == 1 ? "%d " PIC_UNIT : "%d " PIC_UNIT "S", shown);
         text_fit(x + 20, y + 32, b, dim, 2, 204);
       } else {
         int i = items[k];
