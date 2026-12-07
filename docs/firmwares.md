@@ -17,7 +17,7 @@ Everything the flasher offers, from `flasher/catalog.json`. How to use each one 
 
 | Firmware | What it is | PC side |
 |---|---|---|
-| **Plane Spotter** | Live aircraft on a radar map at Portland Jetport and twelve more airports. Silhouettes by type, routes, approach view, six themes. Own SDR at Portland, adsb.fi elsewhere. | yes |
+| **Plane Spotter** | Live aircraft on a radar map at Portland Jetport and twelve more airports. Silhouettes by type, routes, approach view, six themes, overhead and window alerts at home. Own SDR at Portland, adsb.fi elsewhere. | yes |
 | **Buoys** | Gulf of Maine sea from live NDBC buoys: swell, wind, fog and light from the real readings. Tap for next station, swipe up for map. | yes |
 | **Quakes** | Every quake of the last day on a slowly turning globe. New M5+ send their seismic waves around it. Tap a quake for details, swipe for 24 h, 7 days or significant. | yes |
 | **Harbor** | Radar scope of Casco Bay with real ships from AIS. Casco Bay Lines ferries picked out, next and last ferry in the corners. Tap a blip for name, type, speed, destination. | yes |

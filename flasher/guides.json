@@ -1294,6 +1294,10 @@
         [
           "Tap the source readout, top left",
           "Turns the overhead alert off or on at Portland. OVERHEAD ON or OFF shows in the top bar for a moment, and the choice is kept across restarts. The Overhead alert switch in Home Assistant or the ESPHome API does the same."
+        ],
+        [
+          "Tap the clock, top centre",
+          "Turns the window alert off or on at Portland. WINDOW ON or OFF shows in the top bar for a moment, and the choice is kept across restarts. The Window alert switch in Home Assistant or the ESPHome API does the same."
         ]
       ]
     },
@@ -1335,6 +1339,10 @@
         [
           "Top bar away from Portland",
           "The airport's code and its local time."
+        ],
+        [
+          "Window alert",
+          "At Portland, when SDR Multitool's plane service says an aircraft is about to cross the window area drawn in SDR Multitool, a plate at the foot of the map counts down to it and says what it is doing (LANDING, DEPARTING, PASSING or ON THE RUNWAY), with its altitude, type and callsign, and the aircraft gets a pulsing white ring. It takes the plate over from the overhead alert while both are up, and stays 30 seconds after the aircraft was due."
         ]
       ]
     },
@@ -1344,6 +1352,10 @@
         [
           "PC side",
           "The plane service at Portland plus adsb.fi; adsb.fi alone for other airports. The overhead alert uses the receiver's location from SDR Multitool's settings on the PC (or the companion's --home option); without one there is no alert."
+        ],
+        [
+          "Window alert",
+          "SDR Multitool's plane service running on this PC, with a window area drawn in SDR Multitool. The phone alert from that service is separate and unchanged."
         ]
       ]
     }

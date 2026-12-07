@@ -2,7 +2,7 @@
 --print --once), plus one made-up aircraft (a B712, JBU1234, 3,200 ft, 220 kt) placed to pass over home in about a
 minute, since a real overhead pass may be hours away. Runs firmware/planes.h on the PC (see fw_sim.py) and saves
 logs/previews/planes_ovh_*.png: the map at 25 and 10 nm, the Daylight theme, the approach view, and the alert
-turned off. Home is SDR Multitool's station (or --home LAT,LON), as for the companion.
+turned off; then the window alert for the same aircraft, and that alert turned off. Home is SDR Multitool's station (or --home LAT,LON), as for the companion.
 
 Run from companion/:  uv run python tools/planes_preview.py
 """
@@ -72,6 +72,16 @@ def main():
                   f"msg {m}", "run 2000", f"snap {work / shots[3]}.raw", "swipe 240 250 240 100", f"msg {m}",
                   "tap 40 15", "run 600", f"snap {work / shots[4]}.raw"]
         fw_sim.run_script(exe, work, script)
+        # the window alert for the same aircraft: its plate takes over; tap the clock to turn it off
+        ww = pl.WindowWatch()
+        ww.take([{"id": 1, "ts": now, "kind": "in_view",
+                  "data": {"icao": "a1b2c3", "callsign": "JBU1234", "eta_s": 25, "phase": "landing"}}], now)
+        mw = work / "mw.txt"
+        mw.write_bytes("\n".join([head] + ww.lines(now) + ovh + real_ovh + [ac] + body).encode("ascii", "replace"))
+        wshots = ["planes_win_25nm", "planes_win_off"]
+        fw_sim.run_script(exe, work, [f"msg {mw}", "run 2000", f"snap {work / wshots[0]}.raw",
+                                      "tap 240 15", f"msg {mw}", "run 600", f"snap {work / wshots[1]}.raw"])
+        shots += wshots
         for s in shots:
             fw_sim.to_png(work / f"{s}.raw", out / f"{s}.png")
             print("wrote", out / f"{s}.png")

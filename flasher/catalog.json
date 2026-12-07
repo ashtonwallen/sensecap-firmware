@@ -219,12 +219,12 @@
       "id": "planes",
       "category": "Live",
       "name": "Plane Spotter",
-      "about": "Live aircraft on a radar map at Portland Jetport and twelve more airports. Silhouettes by type, routes, approach view, six themes, and an alert with a countdown and where to look when an aircraft is about to pass over your home. Own SDR at Portland, adsb.fi elsewhere.",
+      "about": "Live aircraft on a radar map at Portland Jetport and twelve more airports. Silhouettes by type, routes, approach view, six themes, an alert with a countdown and where to look when an aircraft is about to pass over your home, and a window alert from SDR Multitool's plane service. Own SDR at Portland, adsb.fi elsewhere.",
       "yaml": "firmware/planes.yaml",
       "host": "sensecap-planes",
       "companion": "planes",
       "maker": "Claude",
-      "updated": "2026-12-05 01:45"
+      "updated": "2026-12-06 22:57"
     },
     {
       "id": "buoys",

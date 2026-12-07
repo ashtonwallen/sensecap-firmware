@@ -29,6 +29,11 @@
 // and elevation to look at its closest approach, its altitude then, type and callsign). Only the soonest is on the
 // plate. Tap the source readout at the top left to turn the alert off or on (kept across restarts; the Overhead
 // alert switch does the same from Home Assistant or the API).
+//   win  hex t_s phase name                                         (Portland only)
+// Window alert: SDR Multitool's plane service says an aircraft is about to cross the window area drawn there. A plate
+// at the foot of the map counts down: "WINDOW 0:25  LANDING" over "1,100 FT  A321  AAL2330", and the aircraft gets a
+// pulsing white ring. It takes the plate over from the overhead alert while both are up. Tap the clock at the top to
+// turn it off or on (kept across restarts; the Window alert switch does the same).
 #pragma once
 
 #define PX_W 480
@@ -796,6 +801,15 @@ inline float home_x = 0, home_y = 0;
 inline bool ovh_on = true;          // the overhead alert setting
 inline uint32_t ovh_set_ms = 0;     // when it was last changed: ON / OFF shows in the top bar for a moment
 static const int OVH_PAST = 20;     // seconds an aircraft stays on the plate after its closest approach
+struct Win {
+  std::string hex, phase, name;
+  int t_s = 0;                      // seconds until it was due, when it arrived
+};
+inline std::vector<Win> win;        // soonest first
+inline uint32_t win_ms = 0;
+inline bool win_on = true;          // the window alert setting
+inline uint32_t win_set_ms = 0;
+static const int WIN_PAST = 30;
 // What the companion should fetch: the airport and range on screen (the approach view needs 25 nm of sky).
 inline std::string view() {
   return std::string(FIELDS[field_i].id) + " " + std::to_string(approach ? 25 : (int) RANGES[range_i]);
@@ -1471,6 +1485,56 @@ inline void draw_ovh_plate(uint32_t now) {
   txt(10, Y + 36, l2, C_TXT, 2);
 }
 
+// ---- window alert ------------------------------------------------------------------------------
+inline int win_left(const Win &w, uint32_t now) { return w.t_s - (int) ((now - win_ms) / 1000); }
+inline const Win *win_active(uint32_t now) {
+  if (!win_on || !home() || win.empty() || (win_ms && now - win_ms > 30000)) return nullptr;
+  for (auto &w : win)
+    if (win_left(w, now) >= -WIN_PAST) return &w;
+  return nullptr;
+}
+
+inline void draw_win_map(uint32_t now) {
+  if (!win_active(now)) return;
+  float pulse = (now % 1000) / 1000.0f;
+  for (auto &w : win) {
+    Plane *p = find(w.hex);
+    if (!p || win_left(w, now) < -WIN_PAST || p->sx < -20 || p->sx > px::W + 20 || p->sy < -20 || p->sy > MAP_H + 20) continue;
+    int r = p->rad + 6 + (int) (pulse * 8);
+    circle((int) p->sx, (int) p->sy, r, C_TXT);
+    circle((int) p->sx, (int) p->sy, r + 1, C_TXT);
+  }
+}
+
+inline void draw_win_plate(uint32_t now) {
+  const Win *w = win_active(now);
+  if (!w) return;
+  const Plane *p = find(w->hex);
+  int left = win_left(*w, now);
+  char a[24];
+  if (left > 0) snprintf(a, sizeof a, "WINDOW %d:%02d", left / 60, left % 60);
+  else snprintf(a, sizeof a, "WINDOW NOW");
+  std::string l2;
+  if (p && p->kind != 'G') l2 = thousands((p->alt + 50) / 100 * 100) + " FT  ";
+  if (p && !p->type.empty()) l2 += p->type + "  ";
+  l2 += p && !p->cs.empty() ? p->cs : w->name;
+  const int H = 56, Y = approach ? 34 : MAP_H - H - 2;
+  darken(0, Y, px::W, H);
+  px::hline(0, Y, px::W, C_TXT);
+  bool flash = left <= 10 && left > -WIN_PAST && blink();
+  txt(10, Y + 7, a, flash ? C_SEL : C_TXT, 3);
+  txt_r(470, Y + 7, w->phase, C_TXT, w->phase.size() > 9 ? 2 : 3);
+  txt(10, Y + 36, l2, C_DIM, 2);
+}
+
+inline void save_win();
+inline void set_win(bool on, bool remember = true) {
+  win_on = on;
+  if (!remember) return;
+  win_set_ms = esphome::millis() | 1;
+  save_win();
+}
+
 inline void save_ovh();
 inline void set_ovh(bool on, bool remember = true) {
   ovh_on = on;
@@ -1647,6 +1711,9 @@ inline void draw_top() {
   if (ovh_set_ms && esphome::millis() - ovh_set_ms < 2000) {  // just after the alert was turned on or off
     std::string t = ovh_on ? "OVERHEAD ON" : "OVERHEAD OFF";
     txt_sh(CX - tw(t, 2) / 2, 8, t, C_TXT, 2);
+  } else if (win_set_ms && esphome::millis() - win_set_ms < 2000) {
+    std::string t = win_on ? "WINDOW ON" : "WINDOW OFF";
+    txt_sh(CX - tw(t, 2) / 2, 8, t, C_TXT, 2);
   } else if (theme_ms && esphome::millis() - theme_ms < 2000) {  // just after a change of theme: its name
     std::string t = THEMES[theme_i].name;
     txt_sh(CX - tw(t, 2) / 2, 8, t, C_TXT, 2);
@@ -1784,6 +1851,7 @@ inline void update(const std::string &data) {
   size_t pos = 0;
   std::string f[32];
   std::vector<Ovh> new_ovh;
+  std::vector<Win> new_win;
   while (pos < data.size()) {
     size_t end = data.find('\n', pos);
     if (end == std::string::npos) end = data.size();
@@ -1809,6 +1877,12 @@ inline void update(const std::string &data) {
       o.elev = strtof(f[4].c_str(), nullptr), o.alt = atoi(f[5].c_str()), o.d = strtof(f[6].c_str(), nullptr);
       home_x = strtof(f[7].c_str(), nullptr), home_y = strtof(f[8].c_str(), nullptr);
       if (new_ovh.size() < 8) new_ovh.push_back(o);
+      continue;
+    }
+    if (n >= 5 && f[0] == "win") {
+      Win w;
+      w.hex = f[1], w.t_s = atoi(f[2].c_str()), w.phase = f[3], w.name = f[4];
+      if (new_win.size() < 4) new_win.push_back(w);
       continue;
     }
     if (n < 24 || f[0] != "ac" || (int) (held.size() + fresh.size()) >= MAX_PLANES) continue;
@@ -1869,6 +1943,8 @@ inline void update(const std::string &data) {
   list.swap(fresh);
   ovh.swap(new_ovh);
   ovh_ms = now;
+  win.swap(new_win);
+  win_ms = now;
   rx_ms = now;
   if (!sel.empty() && !find(sel)) sel.clear();
 }
@@ -1906,6 +1982,18 @@ inline void save_ovh() {
   p.save(&v);
 #endif
 }
+// The window alert setting, under its own key.
+inline void save_win() {
+  static esphome::ESPPreferenceObject p = esphome::global_preferences->make_preference<uint8_t>(0x504C4E35u);
+  uint8_t v = win_on ? 1 : 2;
+  p.save(&v);
+}
+inline void restore_win() {
+  esphome::ESPPreferenceObject p = esphome::global_preferences->make_preference<uint8_t>(0x504C4E35u);
+  uint8_t v = 0;
+  if (p.load(&v) && v) win_on = v == 1;
+}
+
 inline void restore_ovh() {
 #ifdef PLANES_PREFS
   esphome::ESPPreferenceObject p = esphome::global_preferences->make_preference<uint8_t>(0x504C4E34u);
@@ -1992,6 +2080,10 @@ inline void handle_touch() {
     set_ovh(!ovh_on);
     return;
   }
+  if (y < 36 && x >= 150 && x <= 330 && home()) {  // the clock: the window alert off / on
+    set_win(!win_on);
+    return;
+  }
   if (y < 44 && x > 340) {
     if (approach) approach = false;  // back to the map at the range it had
     else range_i = (range_i + 1) % 3;
@@ -2024,6 +2116,7 @@ inline void init() {
   bg_dirty = true;
   restore_field();  // the airport last chosen; its map is drawn from flash, no PC needed
   restore_ovh();
+  restore_win();
 }
 
 inline void frame() {
@@ -2042,8 +2135,12 @@ inline void frame() {
     if (THEMES[theme_i].sweep) draw_sweep(now);
     draw_map(now);
     draw_ovh_map(now);
+    draw_win_map(now);
   }
-  if (sel.empty()) draw_ovh_plate(now);
+  if (sel.empty()) {
+    if (win_active(now)) draw_win_plate(now);
+    else draw_ovh_plate(now);
+  }
   draw_top();
   if (!sel.empty()) {
     if (Plane *p = find(sel)) {

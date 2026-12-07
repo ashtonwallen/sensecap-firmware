@@ -28,6 +28,11 @@ bearings from the aircraft to its route's two airports (empty when the route is 
        the true bearing and elevation angle to look at then, its altitude then, how far from home it passes, and
        home in nm east/north of the field. One line per aircraft, soonest first; firmware older than the alert
        ignores the line.
+  win  hex t_s phase name                                        (Portland only, after the src line)
+       a 'plane in view' alert from SDR Multitool's plane service: an aircraft about to cross the window area drawn
+       in SDR Multitool (modes/viewwatch.py there), seconds until it is due (negative: just past), LANDING,
+       DEPARTING, PASSING or ON THE RUNWAY, and its callsign or registration. Read from the service's
+       /api/events (127.0.0.1:8074); kept WIN_KEEP seconds past due. Firmware older than the alert ignores it.
 Home is the own receiver's site, read from SDR Multitool's config.local.toml ([station] latitude and longitude, on
 this PC only; nothing about it is in this repository), or --home LAT,LON. Without either there are no ovh lines.
 The overhead test (overhead()): the aircraft's present position, track, ground speed and vertical rate, flown
@@ -74,6 +79,8 @@ UA = {"User-Agent": "sensecap-planes/0.1"}
 
 SDRMT = "http://127.0.0.1:8073"
 PLANESVC = "http://127.0.0.1:8074/data/aircraft.json"
+PLANESVC_EVENTS = "http://127.0.0.1:8074/api/events"
+WIN_KEEP = 30           # seconds a window alert stays up after it was due
 SDRMT_DB = Path(r"D:\Projects\Apps\SDRMultitool\data\aircraftdb\aircraft.sqlite3")
 MAX_OTHER = 60                                   # aircraft sent for a field other than Portland
 ADSBFI = "https://opendata.adsb.fi/api/v2/lat/{lat}/lon/{lon}/dist/{nm}"
@@ -261,6 +268,50 @@ class OverheadWatch:
     def lines(self, planes: list[dict], now: float | None = None) -> list[str]:
         return [f"ovh\t{p['hex'].upper()}\t{o['t']:.0f}\t{o['brg']:.0f}\t{o['elev']:.0f}\t{o['alt']:.0f}\t{o['d']:.2f}"
                 f"\t{self.hx:.2f}\t{self.hy:.2f}" for p, o in self.check(planes, now)]
+
+
+class WindowWatch:
+    """'Plane in view' alerts from SDR Multitool's plane service, which owns the window area and the timing."""
+
+    def __init__(self, http: httpx.AsyncClient | None = None, url: str = PLANESVC_EVENTS):
+        self.http, self.url = http, url
+        self.after = 0
+        self.at = 0.0
+        self.alerts: dict[str, dict] = {}    # hex -> {"due": epoch, "phase", "name"}
+
+    async def poll(self, now: float | None = None):
+        now = now or time.time()
+        if not self.http or now - self.at < SDR_EVERY:
+            return
+        self.at = now
+        try:
+            evs = (await self.http.get(self.url, params={"after": self.after}, timeout=3)).json()
+        except (httpx.HTTPError, ValueError):
+            evs = []                         # the service is off: alerts already held run out on their own
+        self.take(evs if isinstance(evs, list) else [], now)
+
+    def take(self, events: list[dict], now: float | None = None):
+        now = now or time.time()
+        for e in events:
+            self.after = max(self.after, int(e.get("id") or 0))
+            d = e.get("data") or {}
+            hx = str(d.get("icao") or "").lower()
+            if e.get("kind") != "in_view" or not hx:
+                continue
+            due = float(e.get("ts") or now) + float(d.get("eta_s") or 0)
+            if now - due > WIN_KEEP:
+                continue                     # an old event (the service keeps its last 200)
+            name = d.get("callsign") or d.get("registration") or hx.upper()
+            if hx not in self.alerts:
+                log.info("window: %s %s in %.0f s", name, d.get("phase"), due - now)
+            self.alerts[hx] = {"due": due, "phase": str(d.get("phase") or "passing").upper(), "name": name}
+        for hx in [h for h, a in self.alerts.items() if now - a["due"] > WIN_KEEP]:
+            del self.alerts[hx]
+
+    def lines(self, now: float | None = None) -> list[str]:
+        now = now or time.time()
+        live = sorted((a["due"], h, a) for h, a in self.alerts.items() if now - a["due"] <= WIN_KEEP)
+        return [f"win\t{h.upper()}\t{due - now:.0f}\t{a['phase']}\t{text(a['name'], 12)}" for due, h, a in live[:4]]
 
 
 class Field:
@@ -791,6 +842,7 @@ def messages(lines: list[str], limit: int = 24000) -> list[str]:
 
 
 OVERHEAD: OverheadWatch | None = None
+WINDOW = WindowWatch()
 
 
 def build(src: Sources, look: Lookup) -> tuple[str, list[dict]]:
@@ -837,8 +889,8 @@ def build(src: Sources, look: Lookup) -> tuple[str, list[dict]]:
         return (-p["lvl"], {"A": 0, "D": 0, "N": 1, "G": 2}[p["kind"]], p["dist"])
 
     planes.sort(key=rank)
-    ovh = OVERHEAD.lines(planes) if OVERHEAD else []
-    if ovh:     # an aircraft passing overhead is always among those sent
+    ovh = (OVERHEAD.lines(planes) if OVERHEAD else []) + WINDOW.lines()
+    if ovh:     # an aircraft passing overhead or past the window is always among those sent
         hexes = {ln.split("\t")[1].lower() for ln in ovh}
         planes = [p for p in planes if p["hex"] in hexes] + [p for p in planes if p["hex"] not in hexes]
         planes = planes[:MAX_AIRCRAFT]
@@ -1249,13 +1301,14 @@ class PlanesScreen(Screen):
 
 
 async def run(args):
-    global OVERHEAD
+    global OVERHEAD, WINDOW
     home = load_home(args.home)
     OVERHEAD = OverheadWatch(home)
     log.info("overhead alert: %s", "on, home from " + ("--home" if args.home else "SDR Multitool's station")
              if home else "off (no home: give --home LAT,LON or set SDR Multitool's station)")
     async with httpx.AsyncClient() as http:
         src, look = Sources(http, args.sdr_json, Field(args.field), args.range), Lookup(http)
+        WINDOW = WindowWatch(http)
         moved = asyncio.Event()
 
         def on_view(state: str):
@@ -1275,7 +1328,7 @@ async def run(args):
         first = True
         try:
             while True:
-                await asyncio.gather(src.poll_sdr(), src.poll_net())
+                await asyncio.gather(src.poll_sdr(), src.poll_net(), WINDOW.poll())
                 if moved.is_set():
                     moved.clear()
                     last_sent = 0.0
