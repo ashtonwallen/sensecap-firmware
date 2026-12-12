@@ -35,12 +35,12 @@
       "id": "diorama",
       "category": "Scenes",
       "name": "Diorama",
-      "about": "Twenty-eight self-running worlds: ant farm, tide pool, beehive, starlings, sheepdog, intersection, spider, beaver dam, ski slope, porch light, salt marsh, bakery, airport apron, diner and more. Swipe sideways to change, swipe up for a clock. Needs nothing from the PC.",
+      "about": "Thirty-one self-running worlds: ant farm, tide pool, beehive, starlings, sheepdog, intersection, spider, beaver dam, ski slope, porch light, salt marsh, bakery, airport apron, diner, and now the real night sky over Portland, a paper plane field and a glassblowing studio. Swipe sideways to change, swipe up for a clock. Needs nothing from the PC.",
       "yaml": "firmware/diorama.yaml",
       "host": "sensecap-diorama",
       "companion": null,
       "maker": "Claude",
-      "updated": "2026-11-29 16:21"
+      "updated": "2026-12-12 02:27"
     },
     {
       "id": "aquarium",

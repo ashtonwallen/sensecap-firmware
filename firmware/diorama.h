@@ -1,4 +1,4 @@
-// Diorama: twenty-four little worlds that run on their own. Swipe left/right to change, tap to interact.
+// Diorama: little worlds that run on their own. Swipe left/right to change, tap to interact.
 //   Aquarium   fish school and wander, bubbles rise, a snail crawls; tap to drop food.
 //   Ant farm   ants dig tunnels over hours and pile the dirt on the surface; tap to drop a crumb.
 //   Meadow     fireflies blink and slowly fall into sync; tap to flash and they answer.
@@ -30,6 +30,10 @@
 //   Dandelions  flowers open by day, go to seed, the wind carries the seeds downwind to sprout; tap blows.
 //   Fireworks  shows in waves over a lake: nine shell kinds, reflections, smoke; tap bursts a shell there.
 //   Salt marsh  the real Portland tide floods creeks and grass; crabs, snails, fish, herons, ducks; tap: a heron.
+//   (Bakery, Airport, Construction and Diner: see their headers.)
+//   Night sky  the real sky over Portland: stars, constellations, Moon phase, planets, meteor showers; tap turns.
+//   Paper planes  kids throw paper planes off a hill; they loop, stall and glide on the wind; the day's best is kept.
+//   Glassblowing  gather, marver, blow, reheat and shape at the bench; pieces fill the shelves; tap: furnace flare.
 // Swipe up for a clock band over the bottom of any scene, down to hide it.
 // Hold a finger still for a moment to open a picker of every scene; tap one to go to it.
 // Drawn at 160x160 and written straight to the panel at 3x, only the rows that changed. Never dimmed.
@@ -3065,13 +3069,16 @@ inline void draw() {
 #include "dio_airport.h"
 #include "dio_construction.h"
 #include "dio_diner.h"
+#include "dio_nightsky.h"
+#include "dio_paperplanes.h"
+#include "dio_glassblowing.h"
 
 namespace diorama {
 
 static const char *NAMES[] = {"AQUARIUM", "ANT FARM", "MEADOW",       "TIDEPOOL", "BEEHIVE",     "STARLINGS", "SHEEPDOG",
                               "TRAFFIC",  "PENGUINS", "INTERSECTION", "SPIDER",   "LEAFCUTTERS", "SANDPILE",
-                              "BEAVER DAM", "BACTERIA", "SKI SLOPE", "TUGBOATS", "PORCH LIGHT", "CLOUD CHAMBER", "SNAIL WALL", "BALLOONS", "DANDELIONS", "FIREWORKS", "SALT MARSH", "BAKERY", "AIRPORT", "CONSTRUCTION", "DINER"};
-static const int NSCENES = 28;
+                              "BEAVER DAM", "BACTERIA", "SKI SLOPE", "TUGBOATS", "PORCH LIGHT", "CLOUD CHAMBER", "SNAIL WALL", "BALLOONS", "DANDELIONS", "FIREWORKS", "SALT MARSH", "BAKERY", "AIRPORT", "CONSTRUCTION", "DINER", "NIGHT SKY", "PAPER PLANES", "GLASSBLOWING"};
+static const int NSCENES = 31;
 
 inline void draw_title() {
   const char *t = NAMES[mode];
@@ -3185,11 +3192,14 @@ inline void start(int m) {
   if (mode == 25) apron::init();
   if (mode == 26) site::init();
   if (mode == 27) diner::init();
+  if (mode == 28) nightsky::init();
+  if (mode == 29) planes::init();
+  if (mode == 30) glass::init();
   band_key[0] = 0;
   title_until = esphome::millis() + 2500;
 }
 
-// Scene picker: hold a finger still for 0.7 s to open it. Two pages of fourteen scenes in two
+// Scene picker: hold a finger still for 0.7 s to open it. Pages of fourteen scenes in two
 // columns, each with a colour stripe, the current one outlined. Tap a scene to go to it (it then
 // stays, like a swipe); tap CLOSE or swipe down to go back unchanged; swipe sideways or tap the
 // page cell to turn the page. Drawn once into the frame buffer; the scene is paused underneath
@@ -3198,7 +3208,9 @@ static const uint8_t SWATCH[NSCENES][3] = {
     {40, 120, 180}, {150, 105, 60}, {200, 220, 90},  {70, 140, 130}, {230, 170, 40},  {160, 130, 180}, {110, 160, 70},
     {120, 120, 130}, {210, 225, 240}, {210, 70, 55},  {190, 190, 200}, {90, 170, 60},  {225, 195, 130}, {120, 90, 55},
     {180, 120, 190}, {240, 245, 250}, {200, 80, 50},  {250, 220, 140}, {110, 150, 175}, {150, 140, 120}, {235, 115, 80},
-    {245, 215, 50},  {210, 90, 190}, {160, 170, 95},  {205, 145, 80}, {140, 160, 185}, {245, 185, 30},  {80, 180, 175}};
+    {245, 215, 50},  {210, 90, 190}, {160, 170, 95},  {205, 145, 80}, {140, 160, 185}, {245, 185, 30},  {80, 180, 175},
+    {40, 50, 110}, {150, 200, 240}, {255, 140, 40}};
+static const int NPAGES = (NSCENES + 13) / 14;
 inline bool picker_on = false, picker_dirty = false;
 inline int picker_page = 0;
 inline uint32_t down_ms = 0;
@@ -3233,11 +3245,15 @@ inline void draw_picker() {
         fill(x, y, 78, 1, rgb(235, 235, 225)), fill(x, y + 17, 78, 1, rgb(235, 235, 225));
         fill(x, y, 1, 18, rgb(235, 235, 225)), fill(x + 77, y, 1, 18, rgb(235, 235, 225));
       }
-      if (r < 7) {
+      if (r < 7 && i >= NSCENES) {
+        fill(x, y, 78, 18, rgb(16, 18, 22));
+      } else if (r < 7) {
         fill(x + 1, y + 1, 2, 16, rgb(SWATCH[i][0], SWATCH[i][1], SWATCH[i][2]));
         label(x + 4, y + 6, NAMES[i], rgb(230, 230, 224));
       } else {
-        const char *t = c == 0 ? "CLOSE" : (picker_page == 0 ? "PAGE 2" : "PAGE 1");
+        char pg[12];
+        snprintf(pg, sizeof pg, "PAGE %d", (picker_page + 1) % NPAGES + 1);
+        const char *t = c == 0 ? "CLOSE" : pg;
         label(x + 4, y + 6, t, rgb(170, 176, 188));
       }
     }
@@ -3256,14 +3272,15 @@ inline void picker_close(int pick) {
 }
 inline void picker_touch(int dx, int dy, int x, int y) {  // x, y in 160-space
   if (abs(dx) > 90 && abs(dx) > abs(dy)) {
-    picker_page ^= 1, picker_dirty = true;
+    picker_page = (picker_page + (dx < 0 ? 1 : NPAGES - 1)) % NPAGES, picker_dirty = true;
   } else if (dy > 90 && dy > abs(dx)) {
     picker_close(-1);
   } else if (abs(dx) < 45 && abs(dy) < 45) {
     int r = y / 20, c = x / 80;
-    if (r < 7) picker_close(picker_page * 14 + r * 2 + c);
-    else if (c == 0) picker_close(-1);
-    else picker_page ^= 1, picker_dirty = true;
+    if (r < 7) {
+      if (picker_page * 14 + r * 2 + c < NSCENES) picker_close(picker_page * 14 + r * 2 + c);
+    } else if (c == 0) picker_close(-1);
+    else picker_page = (picker_page + 1) % NPAGES, picker_dirty = true;
   }
 }
 
@@ -3314,6 +3331,9 @@ inline void touch_up() {
     if (mode == 25) apron::tap(x, y);
     if (mode == 26) site::tap(x, y);
     if (mode == 27) diner::tap(x, y);
+    if (mode == 28) nightsky::tap(x, y);
+    if (mode == 29) planes::tap(x, y);
+    if (mode == 30) glass::tap(x, y);
   }
   down_x = -1;
 }
@@ -3391,6 +3411,9 @@ inline int frame() {
   if (mode == 25) apron::step(), apron::draw();
   if (mode == 26) site::step(), site::draw();
   if (mode == 27) diner::step(), diner::draw();
+  if (mode == 28) nightsky::step(), nightsky::draw();
+  if (mode == 29) planes::step(), planes::draw();
+  if (mode == 30) glass::step(), glass::draw();
   if (title_until) {
     if (esphome::millis() < title_until) draw_title();
     else title_until = 0;

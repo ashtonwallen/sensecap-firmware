@@ -114,7 +114,7 @@ Everything the flasher offers, from `flasher/catalog.json`. How to use each one 
 
 | Firmware | What it is | PC side |
 |---|---|---|
-| **Diorama** | Twenty-eight self-running worlds: ant farm, tide pool, beehive, starlings, sheepdog, intersection, spider, beaver dam, ski slope, porch light, salt marsh, bakery, airport apron, diner and more. Swipe sideways to change, swipe up for a clock. Needs nothing from the PC. | no |
+| **Diorama** | Thirty-one self-running worlds: ant farm, tide pool, beehive, starlings, sheepdog, intersection, spider, beaver dam, ski slope, porch light, salt marsh, bakery, airport apron, diner, the real night sky over Portland, paper planes and a glassblowing studio. Swipe sideways to change, swipe up for a clock. Needs nothing from the PC. | no |
 | **Painter** | Painting that paints itself each hour in a new style, the hour hidden in the picture and the minutes in how far along it is. | no |
 | **River Delta** | A modelled river delta that builds land, floods, jams and finds new channels over the days, with cards for every channel and island. | no |
 | **Elevators** | An eight-storey office building's elevators through a working day: morning rush, lunch, meetings and the evening drain, with cards for every car and floor. | no |

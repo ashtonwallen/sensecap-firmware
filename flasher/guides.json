@@ -429,7 +429,7 @@
         ],
         [
           "In the picker",
-          "CLOSE or swipe down to go back; PAGE 2 or swipe sideways for the other scenes."
+          "CLOSE or swipe down to go back; the PAGE cell or a sideways swipe turns to the next of the three pages."
         ]
       ]
     },
@@ -442,11 +442,15 @@
         ],
         [
           "Real clock",
-          "Several scenes follow real time: tide pool and salt marsh follow the Portland tide, the beehive follows the month, and the bakery, airport, construction site and diner follow the hour of day."
+          "Several scenes follow real time: tide pool and salt marsh follow the Portland tide, the beehive follows the month, and the bakery, airport, construction site and diner follow the hour of day. The night sky follows the real time and date; the paper plane field plays from mid-morning to dusk and the glassblowers work nine to five."
         ],
         [
           "Construction",
           "The site stays where it got to while another scene is on screen."
+        ],
+        [
+          "Paper planes and glassblowing",
+          "The day's best throw and the filled shelves are kept while another scene is on screen (until a restart)."
         ]
       ]
     },
@@ -564,6 +568,18 @@
         [
           "DINER",
           "An all-night diner cutaway with booths, counter, kitchen and servers; rushes by the real clock. Tap sends a new party in the door."
+        ],
+        [
+          "NIGHT SKY",
+          "The real sky over Portland from the clock: 742 bright stars with constellation lines, the Moon in its real phase, the Sun and five planets, and meteors, more on a shower's peak night (Geminids Dec 13-14). Dusk, dawn and a blue day sky. Tap turns the view: south, west, north, east."
+        ],
+        [
+          "PAPER PLANES",
+          "Kids throw paper planes off a hill on a simulated wind; planes loop, stall and glide. Each landing gets a flag, the day's best keeps a gold flag and the distance on the board until the next morning, and a long throw draws a little crowd. Tap: the next kid throws as hard as they can."
+        ],
+        [
+          "GLASSBLOWING",
+          "A gaffer gathers glass from the furnace, marvers, adds colour, blows and shapes it at the bench between reheats; it glows and cools to its own colour. Finished pieces go through the annealer onto the shelves, which fill over the session; now and then one shatters and gets swept up. Tap opens the furnace door for a flare and starts the next gather."
         ]
       ]
     }
