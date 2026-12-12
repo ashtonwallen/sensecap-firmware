@@ -844,6 +844,17 @@
       "updated": "2026-12-05 01:19"
     },
     {
+      "id": "motus",
+      "category": "Live",
+      "name": "Motus",
+      "about": "Tagged birds, bats and insects heard by the Motus Wildlife Tracking System's radio towers (Birds Canada), on a map of Maine, the Gulf of Maine, New England, the Bay of Fundy, Delaware Bay or the Atlantic flyway. Towers are small masts, lit when active and pulsing when they heard a tag in the last week; each animal's moves are drawn tower to tower in its group's colour. Tap a tower or a track for its card. While the Motus website is offline (December 2026) it shows an archive of real Motus tracks from 2013 to 2021, marked ARCHIVE with the dates.",
+      "yaml": "firmware/motus.yaml",
+      "host": "sensecap-motus",
+      "companion": "motus",
+      "maker": "Claude",
+      "updated": "2026-12-12 02:54"
+    },
+    {
       "id": "deepsky",
       "category": "Media",
       "name": "Deep Sky",

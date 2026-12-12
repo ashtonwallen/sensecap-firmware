@@ -68,6 +68,7 @@ Everything the flasher offers, from `flasher/catalog.json`. How to use each one 
 | **Air Quality** | PM2.5 around southern Maine from PurpleAir sensors (EPA-corrected) and AirNow monitors, coloured by AQI, with the official AQI in the corner and the last six hours to step through. Five more regions. | yes |
 | **Fishing Fleet** | Recent fishing effort in the Gulf of Maine from Global Fishing Watch as a heat map by gear, with the fishing grounds named, the vessels and where they fished. Five more regions. | yes |
 | **Snow Day** | A main street in Portland, Maine, under the real weather: snow piles up at the real rate and melts on the thaw, the plow comes when about 2 inches is on the road, shopkeepers shovel, and rain, fog and summer show as they are. | yes |
+| **Motus** | Tagged birds, bats and insects heard by Motus radio towers around Maine, the Gulf of Maine and the Atlantic flyway: towers as masts, tracks tower to tower by species group, cards for towers and animals. Shows an archive while the Motus website is offline. | yes |
 
 ## Media
 

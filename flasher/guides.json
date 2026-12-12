@@ -5949,5 +5949,90 @@
         ]
       ]
     }
+  ],
+  "motus": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap a tower",
+          "Its card: name, active or not, when its latest data came in, how many detections in the window and the latest three, with where each animal came from."
+        ],
+        [
+          "Tap a track",
+          "The animal's card: species, the tower that heard it and when, the tower it was heard at before, the distance and time between them, the project that tagged it and where and when. Its other moves in the window are drawn bright."
+        ],
+        [
+          "Swipe left / right on a track card",
+          "The same animal's later or earlier move."
+        ],
+        [
+          "Tap a card",
+          "Closes it."
+        ],
+        [
+          "Swipe left / right on the map",
+          "The window: 7 days, 30 days, 12 months or all years."
+        ],
+        [
+          "Swipe up / down",
+          "One group at a time: shorebirds, songbirds, seabirds, owls and hawks, bats, insects, other, then all again."
+        ],
+        [
+          "Tap a group in the legend",
+          "Shows only that group; tap it again for all."
+        ],
+        [
+          "Tap the bottom strip",
+          "The detections in the window, newest first; swipe up or down for more, tap one for its card."
+        ],
+        [
+          "Tap the region name",
+          "Next region."
+        ],
+        [
+          "Hold",
+          "The region list; tap one to show it."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Masts",
+          "Motus receiver stations. Lit tops are active stations, dim ones are inactive. A pulsing ring means the tower heard a tag in the last 7 days. On the Atlantic flyway map they are dots."
+        ],
+        [
+          "Tracks",
+          "Straight lines between the towers that heard the same tag one after the other, coloured by group and brighter when newer. The animal did not necessarily fly that line. As on the Motus dashboard, moves faster than 130 km/h or more than 30 days apart are left out."
+        ],
+        [
+          "Top left",
+          "The window and its dates. In ARCHIVE each region's windows end on its last detection in the archive."
+        ],
+        [
+          "Top right",
+          "The region, then LIVE or ARCHIVE and the archive's date."
+        ],
+        [
+          "Bottom strip",
+          "Detections in the last day and week, and the latest one: species, tower and time."
+        ],
+        [
+          "LIVE and ARCHIVE",
+          "LIVE is the Motus Explore Data dashboard's public data, which follows processing at Motus: hours behind for internet-connected stations, weeks for others. ARCHIVE is shown while that data can't be read: towers as of January 2026 and a sample of real tracks from 2013 to 2021."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC companion",
+          "No key. It tries the Motus dashboard data every 6 hours (3 hours after a failure) and keeps everything in logs/motus_cache. The archive is fetched once from the Internet Archive and GitHub."
+        ]
+      ]
+    }
   ]
 }

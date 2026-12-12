@@ -1,0 +1,60 @@
+# Motus: tagged birds, bats and insects heard by the Motus Wildlife Tracking System's radio towers (motus.org, Birds
+# Canada), over Maine, the Gulf of Maine, New England, the Bay of Fundy, Delaware Bay and the Atlantic flyway.
+# Towers as small masts (lit when active, pulsing when they heard a tag in the last 7 days) and each animal's moves
+# drawn tower to tower in its group's colour.
+# Tap a tower or a track for its card; swipe left/right for the window (7 days, 30 days, 12 months, all years), or
+# on a track card for the animal's other moves; swipe up/down or tap the legend for one group; tap the bottom strip
+# for the detections list. Tap the region name for the next region; hold for the region picker.
+# No LVGL: motus.h draws at full 480x480 through pixels.h, base maps from pcmap.h. Data comes from
+# companion/sensecap/motus.py.
+substitutions:
+  name: sensecap-motus
+  friendly: Motus
+
+esphome:
+  includes:
+    - motus.h  # first: it sets the 480x480 canvas before pixels.h
+    - pixels.h
+    - pcmap.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          motus::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_motus
+      variables:
+        data: string
+      then:
+        - lambda: motus::update(data);
+
+# The region on screen ("v<index>"): the companion sends that one.
+text_sensor:
+  - platform: template
+    id: view_sel
+    name: View
+    update_interval: never
+
+interval:
+  - interval: 100ms
+    then:
+      - lambda: |-
+          motus::frame();
+          static std::string shown;
+          static int resend = 0;
+          std::string r = motus::report();
+          if (r != shown || ++resend >= 600) {
+            shown = r, resend = 0;
+            id(view_sel).publish_state(r);
+          }

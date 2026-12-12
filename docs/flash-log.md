@@ -277,3 +277,4 @@
 - 2026-12-12 02:22 test-installed Life Lab (192.168.0.210)
 - 2026-12-12 02:28 test-installed Diorama (192.168.0.210)
 - 2026-12-12 02:50 test-installed Field Guide (192.168.0.210)
+- 2026-12-12 02:55 test-installed Motus (192.168.0.210)
