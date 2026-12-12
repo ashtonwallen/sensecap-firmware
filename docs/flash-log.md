@@ -287,3 +287,5 @@
 - 2026-12-12 04:13 test-installed Lenia Creatures (192.168.0.210)
 - 2026-12-12 04:16 test-installed Digital Evolution (192.168.0.210)
 - 2026-12-12 04:22 test-installed Lenia Creatures (192.168.0.210)
+- 2026-12-12 04:25 test-installed Life Lab (192.168.0.210)
+- 2026-12-12 04:27 installed Live Cams (192.168.0.210)
