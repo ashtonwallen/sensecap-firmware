@@ -34,6 +34,6 @@ api:
   reboot_timeout: 0s
 
 interval:
-  - interval: 50ms
+  - interval: 80ms
     then:
       - lambda: evolution::frame();

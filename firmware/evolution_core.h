@@ -24,7 +24,21 @@
 #include <cstring>
 
 #ifndef EVO_ALLOC
-#define EVO_ALLOC(n) calloc(1, (n))
+#define EVO_ALLOC(n) calloc(1, (n))  // big arrays (PSRAM on the ESP32)
+#endif
+#ifndef EVO_ALLOC_FAST
+#define EVO_ALLOC_FAST(n) calloc(1, (n))  // small, often-read arrays (internal RAM on the ESP32)
+#endif
+
+// Speed on the ESP32: ESPHome builds with -Os and runs code from PSRAM through a cache shared with the
+// display core, so the interpreter is compiled -O2 and kept in internal IRAM.
+#ifdef ESP_PLATFORM
+#include "esp_attr.h"
+#define EVO_HOT IRAM_ATTR __attribute__((noinline))
+#pragma GCC push_options
+#pragma GCC optimize("O2")
+#else
+#define EVO_HOT
 #endif
 
 namespace evo {
@@ -67,22 +81,33 @@ inline int ancestor(int which, uint8_t *out) {
 }
 
 // ---- organisms --------------------------------------------------------------------------------------
-struct Cpu {
-  int32_t reg[3];
-  int32_t stk[2][STK];
-  uint8_t sp[2], active;
-  uint8_t ip, flow, rd, wr;  // positions; ip and flow may be in a neighbour's genome
-  int16_t ip_cell, flow_cell;  // -1 = own memory, else the neighbour's cell index
-  uint8_t len, memlen;         // genome length (0 = empty cell), memory incl. space for the child
-  uint8_t copied, in_ptr, nhist, hpos;
-  uint8_t hist[8];  // the last instructions copied, most recent at hist[(hpos - 1) & 7]; nhist <= 8 of them
-  uint8_t foreign;  // ran a neighbour's code this gestation
-  uint16_t tasks_now, tasks_prev;
-  uint16_t gid, offspring;
-  uint32_t generation;
-  float credit, merit, reward;  // merit = 2^reward of the last gestation; reward builds up in this one
+// What the interpreter touches on every instruction: 64 bytes, two cache lines. The first line holds
+// what the scheduler, the display and birth placement read for every cell, so they touch one line each.
+struct alignas(32) Cpu {
+  // line 0
+  uint8_t len, memlen;  // genome length (0 = empty cell), memory incl. space for the child
+  uint8_t copied, in_ptr;
+  uint16_t gid, tasks_prev;
+  uint16_t tasks_now;
+  uint8_t nhist, hpos;
+  float credit, merit;  // merit = 2^reward of the last gestation
   uint32_t executed, birth;
+  uint8_t foreign, pad0[3];  // foreign: ran a neighbour's code this gestation
+  // line 1
+  int32_t reg[3];
+  uint8_t ip, flow, rd, wr;    // positions; ip and flow may be in a neighbour's genome
+  int16_t ip_cell, flow_cell;  // -1 = own memory, else the neighbour's cell index
+  uint8_t hist[8];  // the last instructions copied, most recent at hist[(hpos - 1) & 7]; nhist <= 8 of them
+  float reward;     // builds up in this gestation
+};
+static_assert(sizeof(Cpu) == 64, "Cpu should fill two 32-byte cache lines");
+// The rest of an organism, used now and then.
+struct Cold {
+  int32_t stk[2][STK];
+  uint8_t sp[2], active, pad;
   uint32_t in[3];
+  uint32_t generation;
+  uint16_t offspring, pad1;
 };
 
 struct Genotype {
@@ -116,7 +141,9 @@ struct Stats {
 struct World {
   int w = 80, h = 60, n = 4800;
   Cpu *cpu = nullptr;
+  Cold *cold = nullptr;
   uint8_t *mem = nullptr;
+  uint8_t *gview = nullptr;  // per genotype, for drawing: hue >> 1, top bit set for parasites
   Genotype *gt = nullptr;
   uint16_t *bucket = nullptr;  // 4096 hash buckets
   uint16_t free_head = NIL;
@@ -128,6 +155,8 @@ struct World {
   float regrow = 0.01f;
   float *res = nullptr;     // per cell, per task: supply 0..1
   uint32_t *res_t = nullptr;  // update the cell's supply was last brought up to date
+  float *keep = nullptr;      // keep[dt] = exp(-regrow * dt), dt <= 2000
+  float keep_for = -1;
   uint64_t executed = 0, births = 0;
   int types = 0;
   Stats st;
@@ -158,10 +187,19 @@ inline uint32_t rnd_n(uint32_t n) { return (uint32_t) (((uint64_t) rnd() * n) >>
 inline uint8_t *mem_of(int i) { return W.mem + (size_t) i * MEMMAX; }
 
 // ---- genotypes ------------------------------------------------------------------------------------------
+// Two independent 32-bit hashes (FNV-1a and a multiply-rotate), cheap on a 32-bit CPU.
 inline uint64_t ghash(const uint8_t *g, int len) {
-  uint64_t h = 1469598103934665603ull ^ (uint64_t) len;
-  for (int i = 0; i < len; i++) h = (h ^ g[i]) * 1099511628211ull;
-  return h;
+  uint32_t a = 2166136261u ^ (uint32_t) len, b = 0x9E3779B9u + (uint32_t) len;
+  for (int i = 0; i < len; i++) {
+    a = (a ^ g[i]) * 16777619u;
+    b = (b + g[i] + 1) * 0x85EBCA77u;
+    b = (b << 13) | (b >> 19);
+  }
+  return ((uint64_t) a << 32) | b;
+}
+inline void gt_view(uint16_t g) {
+  const Genotype &G = W.gt[g];
+  W.gview[g] = (uint8_t) ((G.hue >> 1) | (G.parasite ? 0x80 : 0));
 }
 inline void gt_reset() {
   for (int i = 0; i < 4096; i++) W.bucket[i] = NIL;
@@ -194,6 +232,7 @@ inline uint16_t gt_new(uint64_t h, int len, uint16_t parent) {
   G.next = W.bucket[h & 4095];
   W.bucket[h & 4095] = g;
   W.types++;
+  gt_view(g);
   return g;
 }
 inline void gt_dec(uint16_t g) {
@@ -244,8 +283,6 @@ inline int best_task(uint16_t t) {
 // ---- births and deaths --------------------------------------------------------------------------------------
 inline void cpu_reset(Cpu &c) {
   memset(c.reg, 0, sizeof c.reg);
-  memset(c.stk, 0, sizeof c.stk);
-  c.sp[0] = c.sp[1] = c.active = 0;
   c.ip = c.flow = c.rd = c.wr = 0;
   c.ip_cell = c.flow_cell = -1;
   c.copied = c.nhist = c.hpos = 0;
@@ -253,25 +290,31 @@ inline void cpu_reset(Cpu &c) {
   c.tasks_now = 0;
   c.reward = 0;
 }
+inline void cold_reset(Cold &o) {
+  memset(o.stk, 0, sizeof o.stk);
+  o.sp[0] = o.sp[1] = o.active = 0;
+}
 inline void kill(int i) {
   Cpu &c = W.cpu[i];
   if (!c.len) return;
   gt_dec(c.gid);
   c.len = c.memlen = 0;
 }
-inline void place(int i, const uint8_t *g, int len, uint16_t parent_gid, float merit, uint16_t tasks,
+EVO_HOT void place(int i, const uint8_t *g, int len, uint16_t parent_gid, float merit, uint16_t tasks,
                   uint32_t generation) {
   kill(i);
   Cpu &c = W.cpu[i];
+  Cold &o = W.cold[i];
   cpu_reset(c);
+  cold_reset(o);
   memcpy(mem_of(i), g, len);
   c.len = c.memlen = (uint8_t) len;
   c.in_ptr = 0;
-  c.in[0] = 0x0F000000u | (rnd() & 0xFFFFFF);
-  c.in[1] = 0x33000000u | (rnd() & 0xFFFFFF);
-  c.in[2] = 0x55000000u | (rnd() & 0xFFFFFF);
+  o.in[0] = 0x0F000000u | (rnd() & 0xFFFFFF);
+  o.in[1] = 0x33000000u | (rnd() & 0xFFFFFF);
+  o.in[2] = 0x55000000u | (rnd() & 0xFFFFFF);
   c.merit = merit, c.tasks_prev = tasks;
-  c.offspring = 0, c.generation = generation;
+  o.offspring = 0, o.generation = generation;
   c.credit = 0, c.executed = 0, c.birth = W.update;
   uint64_t h = ghash(g, len);
   uint16_t gid = gt_find(h);
@@ -282,17 +325,21 @@ inline void place(int i, const uint8_t *g, int len, uint16_t parent_gid, float m
   if (G.count > G.peak) G.peak = G.count;
   W.births++;
 }
-inline int neighbour(int i, int k) {
-  static const int8_t DX[8] = {-1, 0, 1, -1, 1, -1, 0, 1}, DY[8] = {-1, -1, -1, 0, 0, 1, 1, 1};
-  int x = i % W.w, y = i / W.w;
-  x = (x + DX[k] + W.w) % W.w, y = (y + DY[k] + W.h) % W.h;
-  return y * W.w + x;
+// The eight neighbours of cell i on the torus, in the order NW N NE W E SW S SE.
+inline void neighbours(int i, int *nb) {
+  const int w = W.w, h = W.h;
+  int y = i / w, x = i - y * w;
+  int xl = x ? x - 1 : w - 1, xr = x + 1 < w ? x + 1 : 0;
+  int ru = (y ? y - 1 : h - 1) * w, rc = y * w, rd = (y + 1 < h ? y + 1 : 0) * w;
+  nb[0] = ru + xl, nb[1] = ru + x, nb[2] = ru + xr, nb[3] = rc + xl;
+  nb[4] = rc + xr, nb[5] = rd + xl, nb[6] = rd + x, nb[7] = rd + xr;
 }
 inline int birth_cell(int parent) {
-  int empty[8], ne = 0, oldest = -1;
+  int empty[8], ne = 0, oldest = -1, nb[8];
   uint32_t oldest_birth = 0xFFFFFFFFu;
+  neighbours(parent, nb);
   for (int k = 0; k < 8; k++) {
-    int j = neighbour(parent, k);
+    int j = nb[k];
     const Cpu &c = W.cpu[j];
     if (!c.len) empty[ne++] = j;
     else if (c.birth < oldest_birth || (c.birth == oldest_birth && (rnd() & 1))) oldest_birth = c.birth, oldest = j;
@@ -301,33 +348,23 @@ inline int birth_cell(int parent) {
 }
 
 // ---- the virtual CPU -------------------------------------------------------------------------------------------
-// The code an organism's IP runs: its own memory, or a neighbour's genome.
-struct Code {
-  const uint8_t *p;
-  int len;
-};
-inline Code code_of(Cpu &c, int self) {
-  if (c.ip_cell >= 0) {
-    const Cpu &h = W.cpu[c.ip_cell];
-    if (h.len) return {mem_of(c.ip_cell), h.len};
-    c.ip_cell = -1, c.ip = 0;  // the host is gone: back home
-  }
-  return {mem_of(self), c.memlen};
-}
-// Finds the complement of lab[0..k) in genome g[0..glen), starting at `from`. Returns the position just
-// after the match, or -1.
-inline int find_template(const uint8_t *g, int glen, int from, const uint8_t *lab, int k) {
+// Finds the template want[0..k) (the complement of the label being searched for) in genome g[0..glen),
+// starting at `from`. Returns the position just after the match, or -1.
+EVO_HOT int find_template(const uint8_t *g, int glen, int from, const uint8_t *want, int k) {
   if (k > glen) return -1;
-  for (int n = 0; n < glen; n++) {
-    int s = (from + n) % glen, j = 0;
-    for (; j < k; j++)
-      if (g[(s + j) % glen] != (lab[j] + 1) % 3) break;
+  const uint8_t w0 = want[0];
+  int s = from;
+  for (int n = 0; n < glen; n++, s = s + 1 == glen ? 0 : s + 1) {
+    if (g[s] != w0) continue;
+    int j = 1, q = s + 1 == glen ? 0 : s + 1;
+    for (; j < k; j++, q = q + 1 == glen ? 0 : q + 1)
+      if (g[q] != want[j]) break;
     if (j == k) return s + k;
   }
   return -1;
 }
 
-inline void divide(int i);
+EVO_HOT void divide(int i);
 
 // Credit for newly done tasks. With resources on, each task draws on its own supply in the organism's
 // cell (it takes half of what is there, and the reward scales with what it took); the supply grows back
@@ -337,7 +374,11 @@ inline void regrow(int i) {
   uint32_t dt = W.update - W.res_t[i];
   if (!dt) return;
   W.res_t[i] = W.update;
-  float keep = dt > 2000 ? 0.0f : expf(-W.regrow * (float) dt);
+  if (W.keep_for != W.regrow) {  // the same values expf gives, worked out once
+    for (int d = 0; d <= 2000; d++) W.keep[d] = expf(-W.regrow * (float) d);
+    W.keep_for = W.regrow;
+  }
+  float keep = dt > 2000 ? 0.0f : W.keep[dt];
   float *r = W.res + (size_t) i * NTASK;
   for (int k = 0; k < NTASK; k++) r[k] = 1.0f - (1.0f - r[k]) * keep;
 }
@@ -358,17 +399,30 @@ inline void reward(int i, Cpu &c, uint16_t t) {
     }
 }
 
-inline void exec(int i) {
+// Runs one instruction of organism i. Written without divisions: positions wrap by comparison.
+EVO_HOT void exec(int i) {
   Cpu &c = W.cpu[i];
   c.executed++;
-  Code code = code_of(c, i);
-  if (c.ip_cell >= 0) c.foreign = 1;
-  int ip = c.ip % code.len;
-  uint8_t op = code.p[ip];
-  int nx = (ip + 1) % code.len;
-  uint8_t nop = code.p[nx];
-  bool mod = nop < 3;
   uint8_t *m = mem_of(i);
+  // the code the IP runs: the organism's own memory, or a neighbour's genome
+  const uint8_t *code = m;
+  int clen = c.memlen;
+  if (c.ip_cell >= 0) {
+    const Cpu &h = W.cpu[c.ip_cell];
+    if (h.len) {
+      code = mem_of(c.ip_cell), clen = h.len;
+      c.foreign = 1;
+    } else {
+      c.ip_cell = -1, c.ip = 0;  // the host is gone: back home
+    }
+  }
+  int ip = c.ip;
+  if (ip >= clen) ip %= clen;
+  const uint8_t op = code[ip];
+  int nx = ip + 1 == clen ? 0 : ip + 1;
+  const uint8_t nop = code[nx];
+  const bool mod = nop < 3;
+  static const uint8_t NEXT3[3] = {1, 2, 0};
   // default register BX (1), default head IP (0); a following nop picks another and is skipped
   auto reg_arg = [&](int def) -> int {
     if (mod) {
@@ -377,13 +431,13 @@ inline void exec(int i) {
     }
     return def;
   };
-  auto read_label = [&](uint8_t *lab) -> int {
-    int k = 0;
-    while (k < MAXLABEL) {
-      int q = (ip + 1) % code.len;
-      if (code.p[q] >= 3) break;
-      lab[k++] = code.p[q];
+  // reads the label after the instruction and returns its complement
+  auto read_label = [&](uint8_t *want) -> int {
+    int k = 0, q = nx;
+    while (k < MAXLABEL && code[q] < 3) {
+      want[k++] = NEXT3[code[q]];
       ip = q;
+      q = q + 1 == clen ? 0 : q + 1;
     }
     return k;
   };
@@ -392,20 +446,19 @@ inline void exec(int i) {
     case NOP_A: case NOP_B: case NOP_C: break;
     case IF_N_EQU: {
       int r = reg_arg(1);
-      skip = !(c.reg[r] != c.reg[(r + 1) % 3]);
+      skip = !(c.reg[r] != c.reg[NEXT3[r]]);
       break;
     }
     case IF_LESS: {
       int r = reg_arg(1);
-      skip = !(c.reg[r] < c.reg[(r + 1) % 3]);
+      skip = !(c.reg[r] < c.reg[NEXT3[r]]);
       break;
     }
     case IF_LABEL: {
-      uint8_t lab[MAXLABEL];
-      int k = read_label(lab);
+      uint8_t want[MAXLABEL];
+      int k = read_label(want);
       bool ok = k <= c.nhist;
-      for (int j = 0; ok && j < k; j++)
-        ok = c.hist[(c.hpos - k + j) & 7] == (lab[j] + 1) % 3;
+      for (int j = 0; ok && j < k; j++) ok = c.hist[(c.hpos - k + j) & 7] == want[j];
       skip = !ok;
       break;
     }
@@ -415,7 +468,7 @@ inline void exec(int i) {
         c.ip = c.flow, c.ip_cell = c.flow_cell;
         return;
       }
-      int pos = c.flow % c.memlen;
+      int pos = c.flow < c.memlen ? c.flow : c.flow % c.memlen;
       if (hd == 1) c.rd = (uint8_t) pos;
       else c.wr = (uint8_t) pos;
       break;
@@ -424,8 +477,8 @@ inline void exec(int i) {
       int hd = reg_arg(0);
       int32_t d = c.reg[2];
       if (hd == 0) {
-        int64_t q = ((int64_t) ip + d) % code.len;
-        if (q < 0) q += code.len;
+        int64_t q = ((int64_t) ip + d) % clen;
+        if (q < 0) q += clen;
         ip = (int) q;
       } else {
         int64_t q = ((int64_t) (hd == 1 ? c.rd : c.wr) + d) % c.memlen;
@@ -452,23 +505,25 @@ inline void exec(int i) {
     case DEC: { int r = reg_arg(1); c.reg[r]--; break; }
     case PUSH: {
       int r = reg_arg(1);
-      uint8_t &sp = c.sp[c.active];
-      if (sp < STK) c.stk[c.active][sp++] = c.reg[r];
+      Cold &o = W.cold[i];
+      uint8_t &sp = o.sp[o.active];
+      if (sp < STK) o.stk[o.active][sp++] = c.reg[r];
       else {
-        memmove(c.stk[c.active], c.stk[c.active] + 1, (STK - 1) * 4);
-        c.stk[c.active][STK - 1] = c.reg[r];
+        memmove(o.stk[o.active], o.stk[o.active] + 1, (STK - 1) * 4);
+        o.stk[o.active][STK - 1] = c.reg[r];
       }
       break;
     }
     case POP: {
       int r = reg_arg(1);
-      uint8_t &sp = c.sp[c.active];
-      c.reg[r] = sp ? c.stk[c.active][--sp] : 0;
+      Cold &o = W.cold[i];
+      uint8_t &sp = o.sp[o.active];
+      c.reg[r] = sp ? o.stk[o.active][--sp] : 0;
       break;
     }
-    case SWAP_STK: c.active ^= 1; break;
+    case SWAP_STK: W.cold[i].active ^= 1; break;
     case SWAP: {
-      int r = reg_arg(1), o = (r + 1) % 3;
+      int r = reg_arg(1), o = NEXT3[r];
       std::swap(c.reg[r], c.reg[o]);
       break;
     }
@@ -477,10 +532,11 @@ inline void exec(int i) {
     case NAND: { int r = reg_arg(1); c.reg[r] = ~(c.reg[1] & c.reg[2]); break; }
     case IO: {
       int r = reg_arg(1);
-      uint16_t t = check_tasks((uint32_t) c.reg[r], c.in) & ~c.tasks_now;
+      const uint32_t *in = W.cold[i].in;
+      uint16_t t = check_tasks((uint32_t) c.reg[r], in) & ~c.tasks_now;
       if (t) reward(i, c, t);
-      c.reg[r] = (int32_t) c.in[c.in_ptr];
-      c.in_ptr = (uint8_t) ((c.in_ptr + 1) % 3);
+      c.reg[r] = (int32_t) in[c.in_ptr];
+      c.in_ptr = NEXT3[c.in_ptr];
       break;
     }
     case H_ALLOC: {
@@ -493,7 +549,7 @@ inline void exec(int i) {
       break;
     }
     case H_DIVIDE: {
-      c.ip = (uint8_t) ((ip + 1) % code.len);
+      c.ip = (uint8_t) nx;
       divide(i);
       return;
     }
@@ -505,35 +561,36 @@ inline void exec(int i) {
       c.hpos++;
       if (c.nhist < 8) c.nhist++;
       if (c.copied < 255) c.copied++;
-      c.rd = (uint8_t) ((c.rd + 1) % c.memlen);
-      c.wr = (uint8_t) ((c.wr + 1) % c.memlen);
+      c.rd = (uint8_t) (c.rd + 1 == c.memlen ? 0 : c.rd + 1);
+      c.wr = (uint8_t) (c.wr + 1 == c.memlen ? 0 : c.wr + 1);
       break;
     }
     case H_SEARCH: {
-      uint8_t lab[MAXLABEL];
-      int k = read_label(lab);
-      int after = (ip + 1) % code.len;
+      uint8_t want[MAXLABEL];
+      int k = read_label(want);
+      int after = ip + 1 == clen ? 0 : ip + 1;
       if (k == 0) {  // no template: nothing to find (jumps need templates, as in Tierra)
         c.reg[1] = c.reg[2] = 0;
         break;
       }
       // search the genome the IP is in, then the organism's own, then the neighbours'
-      const uint8_t *g = code.p;
-      int glen = c.ip_cell >= 0 ? code.len : c.len;
-      int from = after % glen;
-      int at = find_template(g, glen, from, lab, k);
+      int glen = c.ip_cell >= 0 ? clen : c.len;
+      int from = after < glen ? after : after % glen;
+      int at = find_template(code, glen, from, want, k);
       int cell = c.ip_cell;
       if (at < 0 && c.ip_cell >= 0) {
-        at = find_template(m, c.len, 0, lab, k);
+        at = find_template(m, c.len, 0, want, k);
         cell = -1;
       }
       if (at < 0) {
+        int nb[8];
+        neighbours(i, nb);
         int k0 = (int) rnd_n(8);
         for (int t = 0; t < 8 && at < 0; t++) {
-          int j = neighbour(i, (k0 + t) & 7);
+          int j = nb[(k0 + t) & 7];
           const Cpu &h = W.cpu[j];
           if (!h.len || j == i) continue;
-          at = find_template(mem_of(j), h.len, 0, lab, k);
+          at = find_template(mem_of(j), h.len, 0, want, k);
           if (at >= 0) cell = j;
         }
       }
@@ -543,17 +600,18 @@ inline void exec(int i) {
         break;
       }
       c.flow_cell = (int16_t) cell;
-      c.flow = (uint8_t) (cell < 0 ? at % c.memlen : at % W.cpu[cell].len);
+      int flen = cell < 0 ? c.memlen : W.cpu[cell].len;
+      c.flow = (uint8_t) (at < flen ? at : at % flen);
       c.reg[1] = cell == c.ip_cell ? (at - k - from + glen) % glen : 0;
       c.reg[2] = k;
       break;
     }
   }
-  if (skip) ip = (ip + 1) % code.len;
-  c.ip = (uint8_t) ((ip + 1) % code.len);
+  if (skip) ip = ip + 1 == clen ? 0 : ip + 1;
+  c.ip = (uint8_t) (ip + 1 == clen ? 0 : ip + 1);
 }
 
-inline void divide(int i) {
+EVO_HOT void divide(int i) {
   Cpu &c = W.cpu[i];
   if (c.memlen == c.len) return;  // nothing allocated
   int start = c.rd, end = c.wr;
@@ -587,9 +645,11 @@ inline void divide(int i) {
     // a lineage that gains a task (or turns parasite) gets a clearly new colour, so its sweep shows
     if ((tasks & ~PG.parent_tasks) && PG.parent_len) PG.hue = (uint8_t) (PG.hue + 40 + rnd_n(60));
   }
+  gt_view(pgid);
   PG.tasks |= tasks;
-  uint32_t gen = c.generation + 1;
-  c.offspring++;
+  Cold &o = W.cold[i];
+  uint32_t gen = o.generation + 1;
+  o.offspring++;
   c.merit = merit;
   c.tasks_prev = tasks;
   // the child first, while the parent's genotype is still counted
@@ -607,6 +667,7 @@ inline void divide(int i) {
   }
   c.len = c.memlen = (uint8_t) plen;
   cpu_reset(c);
+  cold_reset(o);
 }
 
 // ---- world ----------------------------------------------------------------------------------------------
@@ -618,14 +679,18 @@ inline void set_mutation(int level) {  // 0 low, 1 normal, 2 high
 }
 inline void alloc_world() {
   if (W.cpu) return;
-  W.cpu = (Cpu *) EVO_ALLOC(sizeof(Cpu) * MAXN);
+  W.cpu = (Cpu *) EVO_ALLOC(sizeof(Cpu) * MAXN + 32);
+  W.cpu = (Cpu *) (((uintptr_t) W.cpu + 31) & ~(uintptr_t) 31);  // whole cache lines
+  W.cold = (Cold *) EVO_ALLOC(sizeof(Cold) * MAXN);
+  W.gview = (uint8_t *) EVO_ALLOC_FAST(NG);
   W.mem = (uint8_t *) EVO_ALLOC((size_t) MEMMAX * MAXN);
   W.gt = (Genotype *) EVO_ALLOC(sizeof(Genotype) * NG);
-  W.bucket = (uint16_t *) EVO_ALLOC(4096 * 2);
-  W.name_ctr = (uint16_t *) EVO_ALLOC((MAXLEN + 1) * 2);
+  W.bucket = (uint16_t *) EVO_ALLOC_FAST(4096 * 2);
+  W.name_ctr = (uint16_t *) EVO_ALLOC_FAST((MAXLEN + 1) * 2);
   W.mull = (uint8_t *) EVO_ALLOC(MCOLS * MROWS);
   W.res = (float *) EVO_ALLOC(sizeof(float) * NTASK * MAXN);
   W.res_t = (uint32_t *) EVO_ALLOC(4 * MAXN);
+  W.keep = (float *) EVO_ALLOC(4 * 2001);
 }
 inline void add_event(const char *text, int kind);
 // A fresh world of w x h with one organism of genome g in the middle.
@@ -662,8 +727,8 @@ inline void mull_sample() {
   for (int i = 0; i < W.n; i++) {
     const Cpu &c = W.cpu[i];
     if (!c.len) continue;
-    const Genotype &G = W.gt[c.gid];
-    cnt[G.hue * 127 / 256][G.parasite ? 1 : 0]++;
+    const uint8_t v = W.gview[c.gid];
+    cnt[(v & 0x7F) * 127 / 128][v >> 7]++;
     pop++;
   }
   if (W.mcols == MCOLS) {  // full: keep every other column and sample half as often
@@ -700,8 +765,8 @@ inline void compute_stats() {
     const Cpu &c = W.cpu[i];
     if (!c.len) continue;
     pop++;
-    len_sum += c.len, gen_sum += c.generation;
-    if (W.gt[c.gid].parasite) par++;
+    len_sum += c.len, gen_sum += W.cold[i].generation;
+    if (W.gview[c.gid] & 0x80) par++;
     if (c.tasks_prev)
       for (int k = 0; k < NTASK; k++)
         if (c.tasks_prev & (1 << k)) tc[k]++;
@@ -750,7 +815,7 @@ inline void compute_stats() {
 
 // One update: every organism gets on average SLICE instructions, in proportion to its merit.
 // Returns false when the world is empty (the caller reseeds it).
-inline bool step() {
+EVO_HOT bool step() {
   double total = 0;
   int alive = 0;
   for (int i = 0; i < W.n; i++)
@@ -783,3 +848,7 @@ inline bool step() {
 }
 
 }  // namespace evo
+
+#ifdef ESP_PLATFORM
+#pragma GCC pop_options
+#endif

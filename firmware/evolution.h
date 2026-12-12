@@ -24,7 +24,19 @@ inline void *evo_calloc(size_t n) {
   if (p) memset(p, 0, n);
   return p;
 }
+// Small arrays read all the time (genotype colours, hash buckets) go in internal RAM when there is room.
+inline void *evo_calloc_fast(size_t n) {
+#ifdef ESP_PLATFORM
+  void *p = heap_caps_malloc(n, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+  if (p) {
+    memset(p, 0, n);
+    return p;
+  }
+#endif
+  return evo_calloc(n);
+}
 #define EVO_ALLOC(n) evo_calloc(n)
+#define EVO_ALLOC_FAST(n) evo_calloc_fast(n)
 #include "evolution_core.h"
 
 #ifdef ESP_PLATFORM
@@ -183,7 +195,7 @@ inline void one_update() {
     evo::add_event("EXTINCTION", 3);
   }
   uint32_t now = esphome::millis();
-  if (now - last_stats_ms >= 100) {
+  if (now - last_stats_ms >= 500) {
     last_stats_ms = now;
     evo::compute_stats();
   }
@@ -205,7 +217,7 @@ inline void sim_task(void *) {
     service();
     uint32_t t0 = esphome::micros();
     int ups = SPEED_UPS[speed];
-    while (esphome::micros() - t0 < 25000) {
+    while (esphome::micros() - t0 < 200000) {
       if (ups) {
         if ((int32_t) (esphome::micros() - next_due) < 0) break;
         next_due += 1000000u / ups;
@@ -213,7 +225,9 @@ inline void sim_task(void *) {
       }
       one_update();
     }
-    vTaskDelay(ups ? pdMS_TO_TICKS(10) : 1);  // let the idle task (and its watchdog) run
+    // Higher-priority tasks on core 0 (Wi-Fi, network) preempt this one anyway; the short pause lets
+    // the idle task run now and then. The idle watchdog isn't enabled in this build.
+    vTaskDelay(ups ? pdMS_TO_TICKS(10) : 1);
   }
 }
 #endif
@@ -225,6 +239,7 @@ inline bool resize_pending = false;
 // card: a snapshot of one organism
 struct Card {
   evo::Cpu c;
+  evo::Cold o;
   uint8_t g[evo::MAXLEN];
   int cell;
   uint16_t gid;
@@ -247,39 +262,92 @@ inline void fmt_int(char *out, size_t n, uint32_t v) {
   if (v >= 10000000) snprintf(out, n, "%uM", (unsigned) (v / 1000000));
   else snprintf(out, n, "%u", (unsigned) v);
 }
-inline uint16_t cell_colour(const evo::Cpu &c) {
-  const evo::Genotype &G = evo::W.gt[c.gid];
+inline uint16_t cell_colour(const evo::Cpu &c, uint8_t gv) {
   switch (view) {
     case TASKS: {
       int t = evo::best_task(c.tasks_prev);
       return t < 0 ? C_NOTASK : task_col[t];
     }
     case LENGTH: return len_col[c.len];
-    case PARASITES: return G.parasite ? C_PARA : C_HOST;
-    default: return hue_col[G.hue];
+    case PARASITES: return (gv & 0x80) ? C_PARA : C_HOST;
+    default: return hue_col[(gv & 0x7F) << 1];
   }
 }
 
+// The map is drawn incrementally: only squares whose colour changed are painted, and only the panel
+// rows they touch are sent (present_main), so the display core reads and writes as little PSRAM as
+// possible and leaves the memory bus to the simulation.
+inline uint16_t *cell_key = nullptr;  // what each square shows; the lowest bit is the parasite dot
+inline bool map_dirty[evo::MAXH];
+inline bool map_full = true;  // repaint every square (after a page, view or size change)
+inline bool map_full_ribbon = true;
+inline int drawn_w = 0;
 inline void draw_map() {
   const int cs = SIZES[wsize][2], w = evo::W.w, h = evo::W.h;
   if (w != SIZES[wsize][0]) {  // a resize is on its way
     rect(0, MAP_Y, 480, MAP_H, C_EMPTY);
+    for (int y = 0; y < evo::MAXH; y++) map_dirty[y] = y * cs < MAP_H;
+    map_full = true;
     return;
   }
-  const int dot = cs >= 6 ? 2 : 2, d0 = (cs - dot) / 2;
+  if (w != drawn_w) drawn_w = w, map_full = true;
+  const int dot = 2, d0 = (cs - dot) / 2;
+  const uint16_t empty_key = C_EMPTY & ~1;
   for (int y = 0; y < h; y++) {
+    bool changed = false;
     for (int x = 0; x < w; x++) {
-      const evo::Cpu &c = evo::W.cpu[y * w + x];
-      int px0 = x * cs, py0 = MAP_Y + y * cs;
-      if (!c.len) {
-        rect(px0, py0, cs, cs, C_EMPTY);
-        continue;
+      const int i = y * w + x;
+      const evo::Cpu &c = evo::W.cpu[i];
+      uint16_t col = C_EMPTY, key = empty_key;
+      bool para = false;
+      if (c.len) {
+        uint8_t gv = evo::W.gview[c.gid];
+        col = cell_colour(c, gv);
+        para = view != PARASITES && (gv & 0x80);
+        key = (uint16_t) ((col & ~1) | (para ? 1 : 0));
       }
-      uint16_t col = cell_colour(c);
+      if (!map_full && cell_key[i] == key) continue;
+      cell_key[i] = key;
+      changed = true;
+      int px0 = x * cs, py0 = MAP_Y + y * cs;
       rect(px0, py0, cs, cs, col);
-      if (view != PARASITES && evo::W.gt[c.gid].parasite) rect(px0 + d0, py0 + d0, dot, dot, half(half(col)));
+      if (para) rect(px0 + d0, py0 + d0, dot, dot, half(half(col)));
     }
+    map_dirty[y] = changed;
   }
+  map_full = false;
+}
+// Sends rows y0..y1-1 of the frame to the panel in one call.
+inline void push_rows(int y0, int y1) {
+  static uint16_t band[480 * 8];
+  while (y0 < y1) {
+    int n = std::min(8, y1 - y0);
+    const uint16_t *src = buf + y0 * 480;
+    for (int k = 0; k < n * 480; k++) band[k] = (uint16_t) ((src[k] >> 8) | (src[k] << 8));
+    panel->draw_pixels_at(0, y0, 480, n, (const uint8_t *) band, esphome::display::COLOR_BITNESS_565, true);
+    y0 += n;
+  }
+}
+// Rows outside the map: compared with what the panel shows, as px::present does.
+inline void present_rows_compared(int y0, int y1) {
+  for (int y = y0; y < y1; y++) {
+    const uint16_t *row = buf + y * 480;
+    if (memcmp(row, prev + y * 480, 960) == 0) continue;
+    memcpy(prev + y * 480, row, 960);
+    push_rows(y, y + 1);
+  }
+}
+inline void present_main(bool ribbon) {
+  present_rows_compared(0, MAP_Y);
+  const int cs = SIZES[wsize][2];
+  for (int y = 0; y < evo::MAXH && y * cs < MAP_H; y++) {
+    if (!map_dirty[y]) continue;
+    int y1 = y;
+    while (y1 + 1 < evo::MAXH && (y1 + 1) * cs < MAP_H && map_dirty[y1 + 1]) y1++;
+    push_rows(MAP_Y + y * cs, MAP_Y + (y1 + 1) * cs);
+    y = y1;
+  }
+  present_rows_compared(MAP_Y + MAP_H, ribbon ? 480 : RIB_Y);
 }
 inline uint16_t mull_colour(uint8_t v) {
   if (!v) return C_EMPTY;
@@ -367,11 +435,19 @@ inline void draw_stats() {
     kv(x2, y2, "MUT", MUT_PCT[mut]);
   }
 }
-inline void draw_main() {
+// Returns whether the ribbon was redrawn (it changes only with a new history sample).
+inline bool draw_main() {
+  static int last_cols = -1;
+  static uint32_t last_interval = 0;
   draw_header();
   draw_map();
   draw_stats();
-  draw_history(RIB_Y, RIB_H);
+  bool ribbon = map_full_ribbon || evo::W.mcols != last_cols || evo::W.m_interval != last_interval;
+  if (ribbon) {
+    last_cols = evo::W.mcols, last_interval = evo::W.m_interval, map_full_ribbon = false;
+    draw_history(RIB_Y, RIB_H);
+  }
+  return ribbon;
 }
 
 // Full page: the species history, event marks and the latest events.
@@ -422,6 +498,7 @@ inline void open_card(int cell) {
   const evo::Cpu &c = evo::W.cpu[cell];
   if (!c.len) return;
   card.c = c;
+  card.o = evo::W.cold[cell];
   card.cell = cell;
   memcpy(card.g, evo::mem_of(cell), c.len);
   card.gid = c.gid;
@@ -468,11 +545,11 @@ inline void draw_card() {
   } else kv(12, y, "PARENT", "NONE");
   y += 24;
   snprintf(a, sizeof a, "%u", (unsigned) (evo::W.update - c.birth));
-  snprintf(b, sizeof b, "%u", (unsigned) c.offspring);
+  snprintf(b, sizeof b, "%u", (unsigned) card.o.offspring);
   x = kv(12, y, "AGE", a);
   kv(x, y, "OFFSPRING", b);
   y += 24;
-  snprintf(a, sizeof a, "%u", (unsigned) c.generation);
+  snprintf(a, sizeof a, "%u", (unsigned) card.o.generation);
   snprintf(b, sizeof b, "%u", (unsigned) G.born);
   x = kv(12, y, "GENERATION", a);
   kv(x, y, "FIRST SEEN", b);
@@ -648,13 +725,26 @@ inline void frame() {
   }
   if (now - last_save_ms > 20u * 60u * 1000u) last_save_ms = now, save_lineage();
   if ((page == CARD || page == HISTORY || page == MENU) && now - page_ms > 120000 && !pressing()) page = MAIN;
-  switch (page) {
-    case CARD: draw_card(); break;
-    case HISTORY: draw_history_page(); break;
-    case MENU: draw_menu(); break;
-    default: draw_main(); break;
+  // On a page change the map rows of `prev` no longer say what the panel shows: other pages are sent
+  // with px::present (which compares against prev), the main page with present_main.
+  static Page last_page = MAIN;
+  static int last_view = -1;
+  if (page != last_page) {
+    if (page == MAIN) map_full = map_full_ribbon = true;
+    else memset(prev + MAP_Y * 480, 0xA5, MAP_H * 480 * 2);
+    last_page = page;
   }
-  present();
+  if (view != last_view) map_full = true, last_view = view;
+  switch (page) {
+    case CARD: draw_card(); present(); break;
+    case HISTORY: draw_history_page(); present(); break;
+    case MENU: draw_menu(); present(); break;
+    default: {
+      bool ribbon = draw_main();
+      present_main(ribbon);
+      break;
+    }
+  }
 }
 
 // PC previews only: "advance N" runs N updates at once, "seed N" reseeds the random numbers.
@@ -690,6 +780,7 @@ inline std::string report() {
 
 inline void init() {
   build_colours();
+  cell_key = (uint16_t *) evo_calloc(evo::MAXN * 2);
   pref = esphome::global_preferences->make_preference<Settings>(MAGIC, true);
   lpref = esphome::global_preferences->make_preference<Lineage>(LMAGIC, true);
   load_settings();
