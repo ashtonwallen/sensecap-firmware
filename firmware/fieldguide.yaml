@@ -1,0 +1,59 @@
+# Field Guide: research-grade iNaturalist observations photographed this week in one of 22 places (Portland, Maine to the whole world), in groups by kind, with the species, place, date observed and the observer's CC credit on the card.
+# Swipe left/right for the next photo in the group; tap for the caption card; hold a finger still for the PLACE page (KINDS on it opens the groups page with SHUFFLE); swipe up for the current group's photos.
+# No LVGL: picture.h and fieldguide.h draw at full 480x480 through pixels.h. Data comes from companion/sensecap/fieldguide.py.
+substitutions:
+  name: sensecap-fieldguide
+  friendly: Field Guide
+
+esphome:
+  includes:
+    - fieldguide.h  # first: it sets the 480x480 canvas before pixels.h
+    - picture.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          fieldguide::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_fieldguide
+      variables:
+        data: string
+      then:
+        - lambda: fieldguide::update(data);
+
+# What the screen shows and holds ("slot cN slot:id ... pPLACE"): the companion sends only missing photos, for the place chosen.
+text_sensor:
+  - platform: template
+    id: view_sel
+    name: View
+    update_interval: never
+
+interval:
+  - interval: 100ms
+    then:
+      - lambda: |-
+          fieldguide::frame();
+          static std::string shown;
+          static int resend = 0;
+          std::string r = fieldguide::report();
+          if (r != shown || ++resend >= 600) {
+            shown = r, resend = 0;
+            id(view_sel).publish_state(r);
+          }
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          if (t.is_valid()) pic::set_time((uint32_t) t.timestamp);

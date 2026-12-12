@@ -990,6 +990,17 @@
       "companion": "deepsea",
       "maker": "Claude",
       "updated": "2026-12-05 01:24"
+    },
+    {
+      "id": "fieldguide",
+      "category": "Media",
+      "name": "Field Guide",
+      "about": "Research-grade iNaturalist observations photographed this week in one of 22 places, from Portland, Acadia and Moosehead Lake to Costa Rica, Borneo, New Zealand and the whole world, in groups by kind: all, birds, plants, fungi, insects, mammals, herps and sea life. Each card has the species, the place the observer gave, the date observed and the observer's credit. When a kind has too few this week the past month fills in, and the card says so. Hold for the place page.",
+      "yaml": "firmware/fieldguide.yaml",
+      "host": "sensecap-fieldguide",
+      "companion": "fieldguide",
+      "maker": "Claude",
+      "updated": "2026-12-12 02:50"
     }
   ]
 }

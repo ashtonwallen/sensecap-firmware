@@ -5884,5 +5884,70 @@
         ]
       ]
     }
+  ],
+  "fieldguide": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Swipe left / right",
+          "Next photo in the group."
+        ],
+        [
+          "Tap",
+          "Caption card; tap again to close."
+        ],
+        [
+          "Hold",
+          "The place page: tap a place to go there. Swipe sideways for the second page; CLOSE, a swipe down or another hold goes back."
+        ],
+        [
+          "KINDS",
+          "Top right of the place page: the groups (all, birds, plants...) and SHUFFLE."
+        ],
+        [
+          "SHUFFLE",
+          "Last cell on the groups page. Each tap steps OFF, every 60 s, 30 s, 15 s. Random photos from the place, each once before any repeats; picking a photo turns it off."
+        ],
+        [
+          "Swipe up",
+          "The photos in this group; tap one to go there. GROUPS at the bottom left lists the kinds."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Photos",
+          "Research-grade, wild iNaturalist observations with a photo under a Creative Commons licence (CC0, CC BY, CC BY-SA, CC BY-NC or CC BY-NC-SA), the most faved first, one per species and at most two per observer. The photo on screen moves on to the next in its group every 10 minutes."
+        ],
+        [
+          "Places",
+          "Portland and Casco Bay, Maine, Acadia, Moosehead Lake, Boston, New York City, Cape Cod, the Great Smokies, Yellowstone, the Everglades, Hawaii, Costa Rica, the Galapagos, the Amazon (Ecuador and Peru), Borneo, Madagascar, South Africa, Queensland, New Zealand, the United Kingdom, Japan and the whole world. The place is kept across restarts."
+        ],
+        [
+          "Groups",
+          "All (the kinds in turn), birds, plants, fungi and lichens, insects, mammals, herps (reptiles and amphibians) and sea life (fish, sharks and rays, corals and jellies, sea stars, octopus, clams, crabs, sea slugs, sponges and seals)."
+        ],
+        [
+          "Strip",
+          "The species' common name and the date it was observed."
+        ],
+        [
+          "Card",
+          "Common and scientific name, the place the observer gave, the date and local time observed, the place and time window (THIS WEEK, PAST MONTH or PAST YEAR when a week has too few), the observation number, and the observer's name and licence."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Asks iNaturalist's public API for the chosen place every three hours (one request a second at most, 8 to 24 requests a place) and downloads each photo once; everything is kept on the PC. No key needed."
+        ]
+      ]
+    }
   ]
 }

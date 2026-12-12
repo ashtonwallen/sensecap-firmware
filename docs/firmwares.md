@@ -95,6 +95,7 @@ Everything the flasher offers, from `flasher/catalog.json`. How to use each one 
 | **Museum** | Public-domain paintings from the Met, the Art Institute of Chicago and the Rijksmuseum, one at a time; the one on screen changes every 20 minutes. | yes |
 | **Snowflakes** | Wilson Bentley's photographs of single snow crystals from the Smithsonian Institution Archives, 55 of them in three groups by crystal kind, each on black with its number. The flake changes every 15 minutes, or every 3 while it is snowing in Portland. Hold for the picker, which also has SHUFFLE. | yes |
 | **Deep Sea** | Still images from NOAA Ocean Exploration's recent expeditions, mostly ROV dive frames, in five groups (fish, creatures, corals and sponges, vents and geology, shipwrecks), each with its expedition, dive, depth and NOAA's caption. Hold for the picker, which also has SHUFFLE. | yes |
+| **Field Guide** | Research-grade iNaturalist observations photographed this week in one of 22 places (Portland and Maine to Costa Rica, Borneo, New Zealand and the whole world), in groups by kind, with the species, place, date observed and the observer's CC credit; thin weeks widen to the past month. Hold for the place page. | yes |
 
 ## Pets
 
