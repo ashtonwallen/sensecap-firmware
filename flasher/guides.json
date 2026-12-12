@@ -6411,7 +6411,7 @@
         ],
         [
           "Swipe up / down",
-          "Faster / slower: from one step every four frames to four steps a frame."
+          "Faster / slower: 2, 5, 10, 15, 20 (the default), 40 or 80 steps a second wanted; the screen does as many as it can, shown top right."
         ],
         [
           "Hold",

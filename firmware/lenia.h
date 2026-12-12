@@ -27,6 +27,21 @@
 #include <cmath>
 #include <cstdio>
 
+// Speed on the ESP32: ESPHome builds with -Os and runs code from flash through a cache shared with the display,
+// so this file is compiled -O2 and the FFT and the step are kept in IRAM (as evolution_core.h does).
+#ifdef ESP_PLATFORM
+#include "esp_attr.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "freertos/semphr.h"
+#include "esp_memory_utils.h"
+#define LENIA_HOT IRAM_ATTR __attribute__((noinline))
+#pragma GCC push_options
+#pragma GCC optimize("O2")
+#else
+#define LENIA_HOT inline
+#endif
+
 namespace lenia {
 using namespace px;
 static const double LPI = 3.14159265358979323846;
@@ -37,12 +52,16 @@ inline void *slow_alloc(size_t n) {
   if (p) memset(p, 0, n);
   return p;
 }
-inline void *fast_alloc(size_t n) {  // internal RAM when there is room: the FFT scratch is hit hardest
-#ifdef MALLOC_CAP_INTERNAL
-  void *p = heap_caps_malloc(n, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
-  if (p) {
-    memset(p, 0, n);
-    return p;
+inline void *fast_alloc(size_t n) {
+  // Internal RAM when there is room, keeping a reserve for Wi-Fi and the API: the FFT scratch, the kernel
+  // spectrum and the growth table are read on every step, and PSRAM goes through a cache shared with the display.
+#ifdef ESP_PLATFORM
+  if (heap_caps_get_free_size(MALLOC_CAP_INTERNAL) > n + 90000) {
+    void *p = heap_caps_malloc(n, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    if (p) {
+      memset(p, 0, n);
+      return p;
+    }
   }
 #endif
   return slow_alloc(n);
@@ -71,17 +90,23 @@ inline void fft_init(Fft &f, int n) {
   }
   for (int k = 0; k < n / 2; k++) f.tw[k] = {(float) cos(2 * LPI * k / n), (float) -sin(2 * LPI * k / n)};
 }
-// In place, unscaled. inv: the conjugate twiddles.
-inline void fft(const Fft &f, Cpx *a, bool inv) {
+// In place, unscaled, on input already in bit-reversed order (the callers scatter it there as they load it).
+// inv: the conjugate twiddles. The first two stages need no multiplies and are done together.
+LENIA_HOT void fft_br(const Fft &f, Cpx *a, bool inv) {
   const int n = f.n;
-  for (int i = 0; i < n; i++) {
-    int j = f.rev[i];
-    if (j > i) std::swap(a[i], a[j]);
+  const float sg = inv ? 1.0f : -1.0f;  // the len-4 twiddle is -i forward, +i inverse
+  for (int i = 0; i < n; i += 4) {
+    Cpx a0 = a[i], a1 = a[i + 1], a2 = a[i + 2], a3 = a[i + 3];
+    Cpx b0 = {a0.r + a1.r, a0.i + a1.i}, b1 = {a0.r - a1.r, a0.i - a1.i};
+    Cpx b2 = {a2.r + a3.r, a2.i + a3.i}, b3 = {a2.r - a3.r, a2.i - a3.i};
+    Cpx t3 = {-sg * b3.i, sg * b3.r};  // b3 times the twiddle
+    a[i] = {b0.r + b2.r, b0.i + b2.i}, a[i + 2] = {b0.r - b2.r, b0.i - b2.i};
+    a[i + 1] = {b1.r + t3.r, b1.i + t3.i}, a[i + 3] = {b1.r - t3.r, b1.i - t3.i};
   }
-  for (int len = 2, st = n / 2; len <= n; len <<= 1, st >>= 1) {
+  for (int len = 8, st = n / 8; len <= n; len <<= 1, st >>= 1) {
     const int h = len >> 1;
     for (int j = 0; j < h; j++) {
-      float wr = f.tw[j * st].r, wi = inv ? -f.tw[j * st].i : f.tw[j * st].i;
+      const float wr = f.tw[j * st].r, wi = inv ? -f.tw[j * st].i : f.tw[j * st].i;
       for (int i = j; i < n; i += len) {
         Cpx &u = a[i], &v = a[i + h];
         float tr = v.r * wr - v.i * wi, ti = v.r * wi + v.i * wr;
@@ -90,6 +115,14 @@ inline void fft(const Fft &f, Cpx *a, bool inv) {
       }
     }
   }
+}
+// The same on input in natural order (used only when building kernels).
+inline void fft(const Fft &f, Cpx *a, bool inv) {
+  for (int i = 0; i < f.n; i++) {
+    int j = f.rev[i];
+    if (j > i) std::swap(a[i], a[j]);
+  }
+  fft_br(f, a, inv);
 }
 
 // ---- worlds ----------------------------------------------------------------------------------------------
@@ -109,7 +142,7 @@ struct World {
   float mass = 0;
 };
 inline Fft F128, F64;
-inline Cpx *S = nullptr, *zrow = nullptr;  // spectrum scratch (128 x 65) and one row
+inline Cpx *S = nullptr, *zrow = nullptr, *zrow2 = nullptr;  // spectrum scratch (128 x 65) and two rows
 inline float *kbuf = nullptr;                // 128 x 128 real scratch for building kernels
 inline float *cosn = nullptr, *sinn = nullptr;  // for torus centroids, per size
 
@@ -118,16 +151,17 @@ inline void world_alloc(World &w, int n) {
   w.f = n == 128 ? &F128 : &F64;
   w.A = (float *) slow_alloc(n * n * 4);
   w.khat = (float *) fast_alloc(n * (n / 2 + 1) * 4);
-  w.lut = (float *) slow_alloc(LUT * 4);
+  w.lut = (float *) (n == 128 ? fast_alloc(LUT * 4) : slow_alloc(LUT * 4));
 }
 
 // Forward half spectrum of a real n x n array into S (rows of n / 2 + 1).
-inline void rows_forward(const World &w, const float *src) {
+LENIA_HOT void rows_forward(const World &w, const float *src) {
   const int n = w.n, H = n / 2 + 1;
+  const uint16_t *rev = w.f->rev;
   for (int r = 0; r < n; r += 2) {
     const float *a0 = src + r * n, *a1 = a0 + n;
-    for (int x = 0; x < n; x++) zrow[x] = {a0[x], a1[x]};
-    fft(*w.f, zrow, false);
+    for (int x = 0; x < n; x++) zrow[rev[x]] = {a0[x], a1[x]};
+    fft_br(*w.f, zrow, false);
     Cpx *s0 = S + r * H, *s1 = s0 + H;
     for (int k = 0; k <= n / 2; k++) {
       Cpx zk = zrow[k], zn = zrow[(n - k) & (n - 1)];
@@ -180,31 +214,32 @@ inline void set_params(World &w, const Params &p) {
 }
 
 // One step: U = K * A by FFT, A += G(U) / T, clipped to 0..1.
-inline void step(World &w) {
+LENIA_HOT void step(World &w) {
   const int n = w.n, H = n / 2 + 1, half = n / 2;
+  const uint16_t *rev = w.f->rev;
   rows_forward(w, w.A);
   for (int k = 0; k < H; k++) {
-    for (int y = 0; y < n; y++) zrow[y] = S[y * H + k];
-    fft(*w.f, zrow, false);
+    for (int y = 0; y < n; y++) zrow[rev[y]] = S[y * H + k];
+    fft_br(*w.f, zrow, false);
     const float *kh = w.khat + k;
     for (int y = 0; y < n; y++) {
       float g = kh[y * H];
-      zrow[y].r *= g, zrow[y].i *= g;
+      zrow2[rev[y]] = {zrow[y].r * g, zrow[y].i * g};
     }
-    fft(*w.f, zrow, true);
-    for (int y = 0; y < n; y++) S[y * H + k] = zrow[y];
+    fft_br(*w.f, zrow2, true);
+    for (int y = 0; y < n; y++) S[y * H + k] = zrow2[y];
   }
   const float scale = 1.0f / (n * n) * (LUT - 1);
   const float *lut = w.lut;
   float mass = 0;
   for (int r = 0; r < n; r += 2) {
     const Cpx *s0 = S + r * H, *s1 = s0 + H;
-    for (int k = 0; k <= half; k++) zrow[k] = {s0[k].r - s1[k].i, s0[k].i + s1[k].r};
+    for (int k = 0; k <= half; k++) zrow[rev[k]] = {s0[k].r - s1[k].i, s0[k].i + s1[k].r};
     for (int k = half + 1; k < n; k++) {
       const Cpx a = s0[n - k], b = s1[n - k];
-      zrow[k] = {a.r + b.i, b.r - a.i};
+      zrow[rev[k]] = {a.r + b.i, b.r - a.i};
     }
-    fft(*w.f, zrow, true);
+    fft_br(*w.f, zrow, true);
     float *a0 = w.A + r * n, *a1 = a0 + n;
     for (int x = 0; x < n; x++) {
       int i0 = (int) (zrow[x].r * scale + 0.5f), i1 = (int) (zrow[x].i * scale + 0.5f);
@@ -221,7 +256,7 @@ inline void step(World &w) {
 }
 
 // Torus-aware centre of mass (circular mean), in cells.
-inline void centroid(const World &w, float &cx, float &cy) {
+LENIA_HOT void centroid(const World &w, float &cx, float &cy) {
   const int n = w.n;
   const float *cs = cosn + (n == 128 ? 0 : 128), *sn = sinn + (n == 128 ? 0 : 128);
   float xc = 0, xs = 0, yc = 0, ys = 0;
@@ -538,12 +573,12 @@ struct EvoSave {
   uint8_t next_letter, nhall, pad[2];
   uint32_t births, deaths;
 };
-static const uint32_t MAGIC = 0x1E41A001u, EVO_MAGIC = 0x1E41A102u;
+static const uint32_t MAGIC = 0x1E41A002u, EVO_MAGIC = 0x1E41A102u;
 inline esphome::ESPPreferenceObject pref, evo_pref;
 inline Mode mode = GALLERY;
-inline int palette = 0, gal = 0, soup_sp = 0, school_sp = 0, spd = 2;
-static const int SPEEDS[] = {-4, -2, 1, 2, 3, 4};  // < 0: frames per step
-static const int NSPEED = 6;
+inline int palette = 0, gal = 0, soup_sp = 0, school_sp = 0, spd = 4;
+static const int SPEEDS[] = {2, 5, 10, 15, 20, 40, 80};  // steps a second wanted (the ESP32 tops out lower)
+static const int NSPEED = 7;
 inline World G;  // the 128 x 128 world of GALLERY, SOUP and SCHOOL
 inline uint32_t g_steps = 0, dead_since = 0, slow = 0, frame_no = 0;
 inline float g_travel = 0, g_lx = 0, g_ly = 0;
@@ -554,7 +589,9 @@ inline int evo_page = 0;  // 0 arenas, 1 ranking
 inline uint32_t last_evo_save = 0;
 inline uint32_t rate_ms = 0, rate_steps = 0, steps_total = 0;
 inline float rate = 0;
-inline uint8_t *img = nullptr, *blur = nullptr, *comb_buf = nullptr;  // 128 x 128 display values, glow, both
+// 128 x 128 display values: img is written by the simulation after each step, view is the display's copy;
+// then the glow and the two added together
+inline uint8_t *img = nullptr, *view = nullptr, *blur = nullptr, *comb_buf = nullptr;
 inline uint16_t *glow_tmp = nullptr;
 inline int soup_list[16], nsoup = 0, school_list[16], nschool = 0;
 
@@ -691,7 +728,7 @@ inline void make_glow() {
   uint16_t *tmp = glow_tmp;
   const int n = 128, r = 4, win = 2 * r + 1;
   for (int y = 0; y < n; y++) {
-    const uint8_t *row = img + y * n;
+    const uint8_t *row = view + y * n;
     int s = 0;
     for (int k = -r; k <= r; k++) s += row[(k + n) & 127];
     for (int x = 0; x < n; x++) {
@@ -708,12 +745,13 @@ inline void make_glow() {
     }
   }
 }
-// The 128 x 128 image, with glow, scaled up to the full screen with bilinear filtering.
-inline void draw_field() {
+// The 128 x 128 view, with glow, scaled up to the full screen with bilinear filtering. Each source row is
+// interpolated across once (into one of two cached rows); each screen row then blends two of them.
+LENIA_HOT void draw_field() {
   make_glow();
   uint8_t *comb = comb_buf;
   for (int i = 0; i < 128 * 128; i++) {
-    int v = img[i] + blur[i] * 9 / 8;
+    int v = view[i] + blur[i] * 9 / 8;
     comb[i] = (uint8_t) (v > 255 ? 255 : v);
   }
   static int16_t x0[480];
@@ -727,16 +765,28 @@ inline void draw_field() {
     }
     tab = true;
   }
+  static uint16_t hr[2][480];
+  int tag[2] = {-1, -1};
+  auto across = [&](int j) -> const uint16_t * {
+    j &= 127;
+    uint16_t *h = hr[j & 1];
+    if (tag[j & 1] != j) {
+      tag[j & 1] = j;
+      const uint8_t *r = comb + j * 128;
+      for (int x = 0; x < 480; x++) {
+        int i = (x0[x] + 128) & 127, i1 = (x0[x] + 1) & 127, f = fx[x];
+        h[x] = (uint16_t) (r[i] * (256 - f) + r[i1] * f);
+      }
+    }
+    return h;
+  };
   for (int y = 0; y < 480; y++) {
     float s = (y + 0.5f) * 128 / 480 - 0.5f;
     int j = (int) floorf(s), fy = (int) ((s - j) * 256);
-    const uint8_t *r0 = comb + ((j + 128) & 127) * 128, *r1 = comb + ((j + 1) & 127) * 128;
+    const uint16_t *h0 = across(j + 128), *h1 = across(j + 1);
     uint16_t *out = buf + y * 480;
-    for (int x = 0; x < 480; x++) {
-      int i = (x0[x] + 128) & 127, i1 = (x0[x] + 1) & 127, f = fx[x];
-      int a = r0[i] * (256 - f) + r0[i1] * f, b = r1[i] * (256 - f) + r1[i1] * f;
-      out[x] = pal[(a * (256 - fy) + b * fy) >> 16];
-    }
+    const int gy = 256 - fy;
+    for (int x = 0; x < 480; x++) out[x] = pal[(h0[x] * gy + h1[x] * fy) >> 16];
   }
 }
 inline void shade(int x, int y, int w, int h) {
@@ -914,10 +964,77 @@ inline void draw_menu() {
   }
 }
 
+// ---- simulation driver -------------------------------------------------------------------------------------
+// On the ESP32 the simulation runs in its own task on core 0 and the display (this loop, core 1) draws the latest
+// step it finished. A mutex guards the worlds; the display takes it only to copy the 16 KB view and to act on a
+// touch. On the PC (fw_sim) frame() runs the steps itself.
+inline volatile bool fresh = false, ui_wants = false;
+inline bool ui_dirty = true;
+inline uint32_t step_us = 0, draw_us = 0, rank_ms = 0;
+#ifdef ESP_PLATFORM
+inline SemaphoreHandle_t mtx = nullptr;
+struct Lock {
+  Lock() {
+    ui_wants = true;
+    xSemaphoreTake(mtx, portMAX_DELAY);
+  }
+  ~Lock() {
+    xSemaphoreGive(mtx);
+    ui_wants = false;
+  }
+};
+#else
+struct Lock {};
+#endif
+
+inline void sim_once() {
+  uint32_t t0 = esphome::micros();
+  if (mode == EVOLVE) {
+    evo_step();
+    compose_arenas();
+  } else {
+    g_step();
+    g_check();
+    compose_world();
+  }
+  steps_total++;
+  fresh = true;
+  step_us = (step_us * 7 + (esphome::micros() - t0)) / 8;
+}
+
+#ifdef ESP_PLATFORM
+inline void sim_task(void *) {
+  uint32_t due = esphome::micros(), yielded = due;
+  for (;;) {
+    uint32_t now = esphome::micros();
+    if (ui_wants || (int32_t) (now - due) < 0) {
+      vTaskDelay(1);
+      continue;
+    }
+    due += 1000000u / SPEEDS[spd];
+    if ((int32_t) (now - due) > 300000) due = now;  // running behind: don't try to catch up
+    xSemaphoreTake(mtx, portMAX_DELAY);
+    sim_once();
+    xSemaphoreGive(mtx);
+    // Wi-Fi and the network run above this on core 0 anyway; a short pause now and then lets idle run too.
+    if (esphome::micros() - yielded > 100000) vTaskDelay(1), yielded = esphome::micros();
+  }
+}
+#else
+inline float owed = 0;
+inline void advance() {
+  owed += SPEEDS[spd] * 0.05f;  // fw_sim runs frame() every 50 ms
+  for (int n = 0; owed >= 1 && n < 8; n++) sim_once(), owed -= 1;
+  if (owed > 1) owed = 1;
+}
+#endif
+
 // ---- main loop -----------------------------------------------------------------------------------------------
 inline void handle_touch() {
   Event e = poll();
   if (e == NONE) return;
+  Lock lock;
+  ui_dirty = true;
   if (menu) {
     if (e == TAP) {
       int i = (event_y - 76) / 66;
@@ -932,6 +1049,7 @@ inline void handle_touch() {
         save();
       } else menu = false;
     } else if (e == HOLD || e == SWIPE_DOWN || e == SWIPE_UP) menu = false;
+    if (!menu) fresh = false;  // wait for a step of the (maybe new) scene
     return;
   }
   switch (e) {
@@ -941,27 +1059,13 @@ inline void handle_touch() {
         if (evo_page == 1) evo_page = 0;
         else if (card >= 0) card = -1;
         else card = (event_x >= 240 ? 1 : 0) + (event_y >= 240 ? 2 : 0), card_ms = esphome::millis();
-      } else start_scene();
+      } else start_scene(), fresh = false;
       break;
-    case SWIPE_LEFT: next(1), save(); break;
-    case SWIPE_RIGHT: next(-1), save(); break;
+    case SWIPE_LEFT: next(1), save(), fresh = false; break;
+    case SWIPE_RIGHT: next(-1), save(), fresh = false; break;
     case SWIPE_UP: spd = std::min(NSPEED - 1, spd + 1), save(); break;
     case SWIPE_DOWN: spd = std::max(0, spd - 1), save(); break;
     default: break;
-  }
-}
-inline void advance() {
-  int v = SPEEDS[spd], n = 1;
-  if (v < 0) {
-    if ((int) ++slow < -v) return;
-    slow = 0;
-  } else n = v;
-  uint32_t t0 = esphome::micros();
-  for (int i = 0; i < n; i++) {
-    if (mode == EVOLVE) evo_step();
-    else g_step();
-    steps_total++;
-    if (esphome::micros() - t0 > 60000) break;  // keep a frame's stepping under about 60 ms
   }
 }
 inline void frame() {
@@ -973,32 +1077,51 @@ inline void frame() {
     rate_ms = now, rate_steps = steps_total;
 #ifdef ESP_PLATFORM
     static uint32_t log_ms = 0;
-    if (now - log_ms >= 60000) log_ms = now, ESP_LOGI("lenia", "mode %d, %.1f steps/s", (int) mode, rate);
+    if (now - log_ms >= 60000) {
+      log_ms = now, ESP_LOGI("lenia", "mode %d, %.1f steps/s", (int) mode, rate);
+      ESP_LOGI("lenia", "step %.1f ms, draw %.1f ms, target %d/s, internal free %u", step_us / 1000.0f,
+               draw_us / 1000.0f, SPEEDS[spd], (unsigned) heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
+    }
 #endif
   }
   if (menu) {
-    draw_menu();
-    present();
+    if (ui_dirty) draw_menu(), present(), ui_dirty = false;
     return;
   }
+#ifndef ESP_PLATFORM
   advance();
+#endif
   if (mode == EVOLVE) {
-    if (evo_dirty && now - last_evo_save > 600000) save_evo();
-    if (card >= 0 && now - card_ms > 30000) card = -1;
-    if (evo_page == 1) draw_ranking();
-    else {
-      compose_arenas();
-      draw_field();
-      draw_arenas();
-      if (card >= 0) draw_card();
+    if (evo_dirty && now - last_evo_save > 600000) {
+      Lock lock;
+      save_evo();
     }
-  } else {
-    g_check();
-    compose_world();
-    draw_field();
-    draw_world_bands();
+    if (card >= 0 && now - card_ms > 30000) card = -1, ui_dirty = true;
+    if (evo_page == 1) {
+      if (ui_dirty || now - rank_ms >= 1000) {
+        Lock lock;
+        draw_ranking();
+        rank_ms = now, ui_dirty = false;
+      }
+      present();
+      return;
+    }
   }
+  if (!fresh && !ui_dirty) return;  // nothing new to show
+  {
+    Lock lock;
+    memcpy(view, img, 128 * 128);
+    fresh = false;
+  }
+  ui_dirty = false;
+  uint32_t t0 = esphome::micros();
+  draw_field();
+  if (mode == EVOLVE) {
+    draw_arenas();
+    if (card >= 0) draw_card();
+  } else draw_world_bands();
   present();
+  draw_us = (draw_us * 7 + (esphome::micros() - t0)) / 8;
 }
 inline void update(const std::string &) {}
 inline std::string report() {
@@ -1021,12 +1144,14 @@ inline void init() {
   fft_init(F64, 64);
   S = (Cpx *) fast_alloc(128 * 65 * sizeof(Cpx));
   zrow = (Cpx *) fast_alloc(128 * sizeof(Cpx));
+  zrow2 = (Cpx *) fast_alloc(128 * sizeof(Cpx));
   kbuf = (float *) slow_alloc(128 * 128 * 4);
   cosn = (float *) fast_alloc(192 * 4);
   sinn = (float *) fast_alloc(192 * 4);
   for (int i = 0; i < 128; i++) cosn[i] = cosf(2 * LPI * i / 128), sinn[i] = sinf(2 * LPI * i / 128);
   for (int i = 0; i < 64; i++) cosn[128 + i] = cosf(2 * LPI * i / 64), sinn[128 + i] = sinf(2 * LPI * i / 64);
   img = (uint8_t *) slow_alloc(128 * 128);
+  view = (uint8_t *) slow_alloc(128 * 128);
   blur = (uint8_t *) slow_alloc(128 * 128);
   comb_buf = (uint8_t *) slow_alloc(128 * 128);
   glow_tmp = (uint16_t *) slow_alloc(128 * 128 * 2);
@@ -1045,6 +1170,19 @@ inline void init() {
   build_palette(palette);
   evo_start(!load_evo());
   start_scene();
+  if (mode == EVOLVE) compose_arenas();
+  else compose_world();
+  fresh = true;
+#ifdef ESP_PLATFORM
+  ESP_LOGI("lenia", "internal RAM: spectrum %d, kernel %d, growth %d; %u bytes left", !esp_ptr_external_ram(S),
+           !esp_ptr_external_ram(G.khat), !esp_ptr_external_ram(G.lut),
+           (unsigned) heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
+  mtx = xSemaphoreCreateMutex();
+  xTaskCreatePinnedToCore(sim_task, "lenia", 8192, nullptr, 1, nullptr, 0);
+#endif
 }
 
 }  // namespace lenia
+#ifdef ESP_PLATFORM
+#pragma GCC pop_options
+#endif
