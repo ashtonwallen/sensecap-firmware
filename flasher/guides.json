@@ -6245,5 +6245,62 @@
         ]
       ]
     }
+  ],
+  "streetwalk": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap",
+          "Skip about 25 frames ahead (into the next route when this one is nearly over)."
+        ],
+        [
+          "Swipe left",
+          "Another route in the same place (somewhere new on RANDOM)."
+        ],
+        [
+          "Swipe right",
+          "The route before, where you left it."
+        ],
+        [
+          "Hold",
+          "The place page: RANDOM and eighteen places. Tap one to go there; CLOSE, a swipe down or another hold goes back. The place is kept across restarts."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Picture",
+          "One frame of a Mapillary image sequence every four seconds, in the order it was taken. Frames are picked by distance (about 6 m apart on foot, 12 m by bike, 25 m by car), so stops are skipped; frames looking sideways or back, very dark or blurry ones, 360 pictures and portrait phone shots are left out."
+        ],
+        [
+          "Route map",
+          "Top right: the whole route on an OpenStreetMap map, the part already travelled in red, a dot with a tick for where the frame is and which way it looks."
+        ],
+        [
+          "Band",
+          "The road (large), the town and region or country, the date the frame was taken, the photographer's Mapillary name and MAPILLARY CC BY-SA."
+        ],
+        [
+          "Routes",
+          "Long sequences taken since 2017 are preferred; when one ends, another near its end follows (a new random one on RANDOM). The PC remembers where each place's route was, so going back to a place picks up there."
+        ],
+        [
+          "LOADING",
+          "Shown after a swipe or a new place until the first frame of the new route arrives (finding a route can take half a minute)."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Runs the companion (python -m sensecap.streetwalk), which reads Mapillary's API with the MAPILLARY_ACCESS_TOKEN key, names roads through OpenStreetMap's Nominatim and draws the route map from OpenStreetMap tiles. It streams each frame as it is shown, so it has to keep running."
+        ]
+      ]
+    }
   ]
 }

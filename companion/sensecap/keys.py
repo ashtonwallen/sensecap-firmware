@@ -9,7 +9,7 @@ import argparse
 import os
 from pathlib import Path
 
-NEEDED = ["PURPLEAIR_API_KEY", "AIRNOW_API_KEY", "GFW_API_TOKEN"]
+NEEDED = ["PURPLEAIR_API_KEY", "AIRNOW_API_KEY", "GFW_API_TOKEN", "MAPILLARY_ACCESS_TOKEN"]
 KEYS_FILE = Path(os.environ.get("SENSECAP_KEYS", Path(__file__).resolve().parents[1] / "keys.env"))
 _file: dict[str, str] | None = None
 

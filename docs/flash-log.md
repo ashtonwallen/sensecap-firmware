@@ -281,3 +281,4 @@
 - 2026-12-12 03:15 test-installed Herbarium (192.168.0.210)
 - 2026-12-12 03:18 test-installed Natural History Plates (192.168.0.210)
 - 2026-12-12 03:20 test-installed NOAA Photo Library (192.168.0.210)
+- 2026-12-12 03:23 test-installed Street Walk (192.168.0.210)

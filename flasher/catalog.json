@@ -1045,6 +1045,17 @@
       "companion": "noaaphotos",
       "maker": "Claude",
       "updated": "2026-12-12 03:15"
+    },
+    {
+      "id": "streetwalk",
+      "category": "Media",
+      "name": "Street Walk",
+      "about": "Street-level photo sequences from Mapillary played as a slow walk, ride or drive, one frame every four seconds, with a small route map in the corner and the road, town, date taken and photographer below. Pick from eighteen places, from the Maine coast, Acadia and Portland to Big Sur, Iceland, the Swiss Alps, Tokyo and New Zealand, or RANDOM for anywhere in the world. Tap to skip ahead, swipe for another route, hold for the places.",
+      "yaml": "firmware/streetwalk.yaml",
+      "host": "sensecap-streetwalk",
+      "companion": "streetwalk",
+      "maker": "Claude",
+      "updated": "2026-12-12 03:23"
     }
   ]
 }
