@@ -119,6 +119,7 @@ Everything the flasher offers, from `flasher/catalog.json`. How to use each one 
 | **River Delta** | A modelled river delta that builds land, floods, jams and finds new channels over the days, with cards for every channel and island. | no |
 | **Elevators** | An eight-storey office building's elevators through a working day: morning rush, lunch, meetings and the evening drain, with cards for every car and floor. | no |
 | **Outpost** | Instrument console for five remote stations: freighter bridge, orbital station, Mars outpost, undersea habitat, Arctic base. Slow voyages over real days, nothing to press. | yes |
+| **Life Lab** | Conway's Game of Life on the screen itself: 24 famous LifeWiki patterns with their discoverers, random soups run to ash and counted, nine other rules, cells coloured by age, and glider guns aimed at each other. Hold for the mode page. | no |
 
 ## Stories
 

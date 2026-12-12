@@ -272,3 +272,6 @@
 - 2026-12-06 01:22 installed Wind (192.168.0.210)
 - 2026-12-06 22:50 test-installed Plane Spotter (192.168.0.210)
 - 2026-12-06 22:54 test-installed Fronts (192.168.0.210)
+- 2026-12-10 15:47 installed Chess (192.168.0.210)
+- 2026-12-10 16:19 installed Live Cams (192.168.0.210)
+- 2026-12-12 02:22 test-installed Life Lab (192.168.0.210)

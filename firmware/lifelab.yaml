@@ -1,0 +1,36 @@
+# Life Lab: Conway's Game of Life and its relatives, run on the ESP32 itself (no companion).
+# Famous patterns from LifeWiki, random soups counted down to their ash, other Life-like rules,
+# cells coloured by age, and glider guns aimed at each other. Tap for the next pattern, swipe
+# left/right to step, swipe up/down for faster/slower, hold for the mode page. The mode is kept
+# across restarts.
+# No LVGL: lifelab.h draws through pixels.h straight to the panel.
+substitutions:
+  name: sensecap-lifelab
+  friendly: Life Lab
+
+esphome:
+  includes:
+    - lifelab.h  # first: it sets the 480x480 canvas before pixels.h
+    - pixels.h
+    - lifelab_patterns.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          lifelab::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  touch_input: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+
+interval:
+  - interval: 50ms
+    then:
+      - lambda: lifelab::frame();

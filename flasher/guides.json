@@ -5798,5 +5798,75 @@
         ]
       ]
     }
+  ],
+  "lifelab": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap",
+          "Next pattern, rule, battle or soup. In Age colours, a fresh soup."
+        ],
+        [
+          "Swipe left / right",
+          "Next / previous. In Age colours, the next colour set."
+        ],
+        [
+          "Swipe up / down",
+          "Faster / slower, from 2 to 640 generations a second."
+        ],
+        [
+          "Hold",
+          "The mode page: Famous patterns, Soup, Other rules, Age colours, Gun battle. Tap one to switch; it is kept across restarts."
+        ]
+      ]
+    },
+    {
+      "title": "Modes",
+      "items": [
+        [
+          "Famous patterns",
+          "One pattern at a time, fitted to the screen: Gosper, Simkin and New gun 1 glider guns, Puffer 1, Blinker puffer 1, Breeder 1, the glider, LWSS, Weekender, Spider, Loafer, Copperhead, Canada goose and Sir Robin, the Pulsar, Pentadecathlon and Queen bee shuttle, the R-pentomino, Acorn, Diehard, Switch engine, Rabbits and Lidka, and the spacefiller Max. Spaceships run on a wrap-around field; everything else on a larger field whose edges absorb whatever flies off. Each moves on when it has run its course."
+        ],
+        [
+          "Soup",
+          "A random soup of 30 to 50 percent on a 240 x 180 torus, run fast until its population repeats. Then each object in the ash is coloured by kind and the commonest kinds are counted along the bottom (block, beehive, blinker, loaf, boat, ship, tub, pond, glider, toad, beacon, barge, long boat, mango, snake); grey is anything else. A new soup follows."
+        ],
+        [
+          "Other rules",
+          "HighLife with its replicator, Day & Night, Seeds, Brian's Brain (three states, dying cells in blue), Maze, Coral, Anneal, Replicator and Morley, each in its own colours and seeded to suit it. The rule is shown as B/S."
+        ],
+        [
+          "Age colours",
+          "Life on a 160 x 120 torus with each cell coloured from newborn to old and fading as it dies. When it settles, a new random patch is dropped in so it keeps going. Three colour sets: Ember, Sea and Moss."
+        ],
+        [
+          "Gun battle",
+          "Pairs of Gosper glider guns aimed at each other: streams that cancel head-on or crosswise, a pair that wreck each other, one where only one gun survives, and Twogun, the period-60 gun built from two Gosper guns."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Top",
+          "The pattern or rule, its discoverer and year (or the rule string)."
+        ],
+        [
+          "Bottom",
+          "Generation, population and speed, and what kind of pattern it is."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "Nothing",
+          "Everything runs on the screen; no PC side."
+        ]
+      ]
+    }
   ]
 }

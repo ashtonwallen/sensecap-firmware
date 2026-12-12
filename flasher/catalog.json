@@ -655,6 +655,17 @@
       "maker": "Claude"
     },
     {
+      "id": "lifelab",
+      "category": "Scenes",
+      "name": "Life Lab",
+      "about": "Conway's Game of Life and its relatives, run on the screen itself. Five modes: 24 famous patterns from LifeWiki (guns, puffers, a breeder, spaceships, oscillators, methuselahs) with discoverer and year; random soups run down to ash, then the still lifes and oscillators counted and named; nine other rules such as HighLife, Day & Night, Brian's Brain and Maze; Life coloured by cell age; and glider guns aimed at each other. Hold for the mode page.",
+      "yaml": "firmware/lifelab.yaml",
+      "host": "sensecap-lifelab",
+      "companion": null,
+      "maker": "Claude",
+      "updated": "2026-12-12 02:22"
+    },
+    {
       "id": "amtrak",
       "category": "Live",
       "name": "Amtrak",
