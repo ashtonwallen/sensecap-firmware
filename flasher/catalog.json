@@ -677,6 +677,17 @@
       "updated": "2026-12-12 03:49"
     },
     {
+      "id": "lenia",
+      "category": "Scenes",
+      "name": "Lenia Creatures",
+      "about": "Lenia, Bert Chan's continuous Game of Life, run on the screen itself: soft creatures that glide, turn and pulse. Four modes: a gallery of known species with their parameters; evolve, where four arenas hold mutating variants and the ones that fade, burst or stop moving are replaced by mutated copies of survivors, with the longest-lived ranked; random soups that sometimes condense into creatures; and a school of gliders let loose together. Four colour maps. Hold for the mode page.",
+      "yaml": "firmware/lenia.yaml",
+      "host": "sensecap-lenia",
+      "companion": null,
+      "maker": "Claude",
+      "updated": "2026-12-12 04:08"
+    },
+    {
       "id": "amtrak",
       "category": "Live",
       "name": "Amtrak",

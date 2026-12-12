@@ -127,6 +127,7 @@ Everything the flasher offers, from `flasher/catalog.json`. How to use each one 
 | **Outpost** | Instrument console for five remote stations: freighter bridge, orbital station, Mars outpost, undersea habitat, Arctic base. Slow voyages over real days, nothing to press. | yes |
 | **Life Lab** | Conway's Game of Life on the screen itself: 24 famous LifeWiki patterns with their discoverers, random soups run to ash and counted, nine other rules, cells coloured by age, and glider guns aimed at each other. Hold for the mode page. | no |
 | **Digital Evolution** | Tierra/Avida-style artificial life on the screen itself: self-copying programs mutate, faster copiers take over, logic tasks evolve for extra CPU time and parasites borrow their neighbours' copy loops. Map coloured by lineage, genome cards, species over time, settings for mutation, world size and speed. | no |
+| **Lenia Creatures** | Bert Chan's Lenia, a continuous Game of Life, on the screen itself: a gallery of known species with their parameters, four arenas of mutating variants with the longest-lived ranked, random soups that sometimes condense into creatures, and a school of gliders. Hold for the mode page. | no |
 
 ## Stories
 

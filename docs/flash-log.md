@@ -283,3 +283,5 @@
 - 2026-12-12 03:20 test-installed NOAA Photo Library (192.168.0.210)
 - 2026-12-12 03:23 test-installed Street Walk (192.168.0.210)
 - 2026-12-12 03:50 test-installed Digital Evolution (192.168.0.210)
+- 2026-12-12 04:09 test-installed Lenia Creatures (192.168.0.210)
+- 2026-12-12 04:13 test-installed Lenia Creatures (192.168.0.210)

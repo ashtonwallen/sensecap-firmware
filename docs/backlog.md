@@ -5,7 +5,7 @@ Approved work, in build order. Updated 2026-12-05.
 ## Paused by owner (2026-11-28)
 
 In the owner's TODO, not in progress: Appalachian Trail, Propagation (ham radio contacts on a globe), Offshore
-Platform, Sun. Also in the TODO since 2026-12-05: Rare Birds (eBird), Street Walk (Mapillary).
+Platform, Sun. Also in the TODO since 2026-12-05: Rare Birds (eBird).
 
 ## Done
 
@@ -19,6 +19,11 @@ Platform, Sun. Also in the TODO since 2026-12-05: Rare Birds (eBird), Street Wal
   `flowfeed.py`); Air Quality; Fishing Fleet; Snowflakes; Deep Sea; Snow Day; Plane Spotter overhead alert; Museum
   change interval; Trail Cam RECENT. Each was flashed and its companion connected with real data; touch and looks
   are not yet checked on the screen.
+- 2026-12-06: Ocean Currents to 32 regions; Plane Spotter window alert from SDR Multitool's plane service.
+- 2026-12-12: Life Lab (five Game of Life modes); Diorama night sky, paper planes and glassblowing (31 scenes);
+  Field Guide (iNaturalist, 22 places); Motus (dated archive while motus.org is offline); Herbarium; Natural
+  History Plates; NOAA Photo Library; Street Walk (Mapillary, 18 places and RANDOM); Digital Evolution
+  (Avida-style); Lenia Creatures. Each was flashed and ran on the screen; touch and looks are not yet checked there.
 
 ## Queue (2026-12-05)
 

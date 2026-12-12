@@ -1,0 +1,36 @@
+# Lenia Creatures: Bert Chan's Lenia, a continuous Game of Life, run on the ESP32 itself (no companion).
+# A gallery of known species, an evolve mode with four arenas of mutating variants, random soups and a
+# school of gliders. Tap to reseed (in evolve: the tapped variant's card), swipe left/right to step,
+# swipe up/down for faster/slower, hold for the mode page and colour maps. The mode and the evolved
+# variants are kept across restarts.
+# No LVGL: lenia.h draws through pixels.h straight to the panel.
+substitutions:
+  name: sensecap-lenia
+  friendly: Lenia Creatures
+
+esphome:
+  includes:
+    - lenia.h  # first: it sets the 480x480 canvas before pixels.h
+    - pixels.h
+    - lenia_seeds.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          lenia::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  touch_input: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+
+interval:
+  - interval: 50ms
+    then:
+      - lambda: lenia::frame();

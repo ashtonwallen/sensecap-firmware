@@ -6396,5 +6396,79 @@
         ]
       ]
     }
+  ],
+  "lenia": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap",
+          "Reseed: a fresh copy of the creature, a new soup or a new school. In Evolve, the card of the variant you tapped; tap again to close it."
+        ],
+        [
+          "Swipe left / right",
+          "Next / previous species. In Evolve, between the four arenas and the ranking."
+        ],
+        [
+          "Swipe up / down",
+          "Faster / slower: from one step every four frames to four steps a frame."
+        ],
+        [
+          "Hold",
+          "The mode page: Gallery, Evolve, Soup, School, and the four colour maps (Deep sea, Ember, Aurora, Ink). Tap a mode to switch, a colour map to pick it. Both are kept across restarts."
+        ]
+      ]
+    },
+    {
+      "title": "Modes",
+      "items": [
+        [
+          "Gallery",
+          "Nine creatures, one at a time, on a 128 x 128 world that wraps around: Orbium, Scutium, Gyrorbium, Synorbium, Hydrogeminium, Paraptera, two Heliciums and Gyropteron, with the name, Latin name and Lenia parameters: kernel radius R, time steps T, growth centre M and width S, and the kernel's ring heights B. If one dies or bursts, a fresh copy follows after a few seconds."
+        ],
+        [
+          "Evolve",
+          "Four 64 x 64 arenas, one variant each, named after its species, lineage letter and number (ORBIUM A-12). A variant dies if it fades away, bursts to more than three times its species' mass, or stops moving. Its arena then gets a mutated copy of a survivor (older survivors are picked more often): M and S change by a few percent, ring heights shift, and now and then R changes by one. Sometimes a new founder of a gliding species arrives instead, with a new lineage letter. Storms (a splash of noise, or a bite taken out of a creature) hit one arena every half minute or so, harder the longer nobody has died, and a slow climate drift shifts every arena's growth centre, so the survivors are the robust ones. A frame flashes around a newborn (blue), a storm (amber) or a bite (red)."
+        ],
+        [
+          "Evolve card",
+          "Name, parent, generation, age in steps, R and T (with the species' R if it has mutated), M and S with the change from the original species in percent, the ring heights and the current mass."
+        ],
+        [
+          "Evolve ranking",
+          "The longest-lived variants, living and dead, with how each ended (faded, burst, still), its parent and its M and S; born and died counts and the climate offset at the top."
+        ],
+        [
+          "Soup",
+          "A few patches of random noise under the Orbium or Synorbium rule. Most fade away, some condense into creatures that swim off, and some spread into a maze of worms; then a new soup follows."
+        ],
+        [
+          "School",
+          "Four to six copies of a gliding species (Orbium, Scutium, Gyrorbium, Synorbium, Paraptera, Helicium) let loose together. They swim, collide, merge and die; if they melt into a maze of worms, a new school follows."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Top",
+          "The species (or mode and species) and its Latin name."
+        ],
+        [
+          "Bottom",
+          "R, T, M, S and B; the step count, the mass, and the measured steps per second."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "Nothing",
+          "Everything runs on the screen; no PC side."
+        ]
+      ]
+    }
   ]
 }
