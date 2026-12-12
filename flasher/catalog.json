@@ -666,6 +666,17 @@
       "updated": "2026-12-12 02:22"
     },
     {
+      "id": "evolution",
+      "category": "Scenes",
+      "name": "Digital Evolution",
+      "about": "Artificial life run on the screen itself, after Tierra and Avida. Small self-copying programs share a grid; copy errors make new genotypes, and over minutes to hours faster copiers take over, logic tasks (NOT up to EQU) evolve because they earn extra CPU time, and parasites appear that borrow their neighbours' copy loops. The map is coloured by lineage, with live numbers and the species over time along the bottom. Tap an organism for its genome; hold for settings.",
+      "yaml": "firmware/evolution.yaml",
+      "host": "sensecap-evolution",
+      "companion": null,
+      "maker": "Claude",
+      "updated": "2026-12-12 03:49"
+    },
+    {
       "id": "amtrak",
       "category": "Live",
       "name": "Amtrak",

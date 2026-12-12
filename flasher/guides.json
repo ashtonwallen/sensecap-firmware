@@ -6302,5 +6302,99 @@
         ]
       ]
     }
+  ],
+  "evolution": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap an organism",
+          "Its card: genotype name (length and a serial, as Avida names them), the genome as an instruction listing, its parent genotype, age in updates, offspring, generation, the logic tasks it does, how many copies are alive, and whether it is a parasite."
+        ],
+        [
+          "Swipe left / right on a card",
+          "The next / previous genotype by abundance."
+        ],
+        [
+          "Tap the card",
+          "Closes it; it also closes after 2 minutes."
+        ],
+        [
+          "Swipe left / right",
+          "The next / previous colouring: Lineage, Tasks, Length, Parasites."
+        ],
+        [
+          "Swipe up, or tap the bottom strip",
+          "The species over time on a full page, with the latest events; swipe down or tap to come back."
+        ],
+        [
+          "Hold",
+          "Settings: mutation rate (low, normal, high), world size (60 x 45, 80 x 60, 120 x 90), speed (slow, normal, full), the ancestor for a new world (short 19 or long 50 instructions), and New world. Kept across restarts."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Map",
+          "One square per organism. In Lineage, each new genotype takes its parent's hue shifted a little, so related organisms look alike and a lineage that sweeps the world shows as a spreading colour; a lineage that gains a new task jumps to a clearly new hue. A dark dot marks a parasite."
+        ],
+        [
+          "Tasks",
+          "Each organism in the colour of the hardest logic task it did in its last copy: NOT, NAND, AND, ORN, OR, ANDN, NOR, XOR, EQU (blue to purple); grey for none."
+        ],
+        [
+          "Length",
+          "Genome length, from yellow (short) to deep blue (long)."
+        ],
+        [
+          "Parasites",
+          "Parasites in orange, everything else in slate."
+        ],
+        [
+          "Top",
+          "The update count, or for a few seconds the latest event: New task, Task lost, Parasites, Parasites gone, Dominant (a new genotype holding a third of the world), Extinction, New world."
+        ],
+        [
+          "Numbers",
+          "Population, genotypes alive, average generation; the most common genotype and its share, tasks in use and the copy mutation rate."
+        ],
+        [
+          "Bottom strip",
+          "Species over time: each column is the population sorted by lineage colour, so a sweep shows as a band that widens. It fills the width over the first hour, then the history is squeezed to keep it all."
+        ]
+      ]
+    },
+    {
+      "title": "How it works",
+      "items": [
+        [
+          "Organisms",
+          "Programs of 8 to 120 instructions from Avida's 26-instruction heads-based set, each with its own little CPU. The ancestor allocates room, finds its own end and its copy loop by templates (runs of nop instructions), copies itself one instruction at a time and divides. Each copy is wrong with the mutation rate (0.25, 0.75 or 2 percent), and a divide may insert or delete an instruction. The child goes to an empty neighbouring square, or replaces the oldest neighbour."
+        ],
+        [
+          "Parasites",
+          "A template search that fails in the organism's own genome carries on into its eight neighbours. An organism that then runs a neighbour's copy loop copies itself with it, as parasites did in Tom Ray's Tierra. They need a host next to them; hosts escape by changing their templates."
+        ],
+        [
+          "Tasks",
+          "Each organism reads three numbers and can output results. Computing one of nine logic functions of them earns more CPU time (NOT and NAND double it, up to EQU at 32 times). Each task draws on a supply in the organism's square that grows back over about 100 updates, so different tasks pay in different places and lineages doing different tasks keep coexisting."
+        ],
+        [
+          "Restarts",
+          "Every 20 minutes the most common genome is saved; after a restart the world grows again from it. New world starts from the chosen ancestor."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "Nothing",
+          "Everything runs on the screen; no PC side. The simulation has its own task on the second core, so drawing stays smooth."
+        ]
+      ]
+    }
   ]
 }

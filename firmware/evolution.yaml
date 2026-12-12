@@ -1,0 +1,39 @@
+# Digital Evolution: Avida/Tierra-style artificial life run on the ESP32 itself (no companion).
+# Self-copying programs share a grid; copy errors make new genotypes, faster copiers and organisms that
+# do logic tasks take over, parasites borrow their neighbours' copy loops. The map is coloured by
+# lineage, with live numbers and the species over time along the bottom.
+# Tap an organism for its genome, swipe left/right for other colourings, swipe up for the species
+# history, hold for settings (mutation rate, world size, speed, ancestor, new world). Settings and the
+# dominant genome are kept across restarts.
+# No LVGL: evolution.h draws through pixels.h straight to the panel; the simulation runs in its own
+# task on core 0.
+substitutions:
+  name: sensecap-evolution
+  friendly: Digital Evolution
+
+esphome:
+  includes:
+    - evolution.h  # first: it sets the 480x480 canvas before pixels.h
+    - pixels.h
+    - evolution_core.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          evolution::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  touch_input: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+
+interval:
+  - interval: 50ms
+    then:
+      - lambda: evolution::frame();
