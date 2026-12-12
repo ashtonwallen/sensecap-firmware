@@ -6034,5 +6034,216 @@
         ]
       ]
     }
+  ],
+  "herbarium": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Swipe left / right",
+          "Next sheet in the group."
+        ],
+        [
+          "Tap",
+          "Caption card; tap again to close."
+        ],
+        [
+          "Hold",
+          "The groups; tap one to see its sheets."
+        ],
+        [
+          "SHUFFLE",
+          "Last cell on the groups page. Each tap steps OFF, every 60 s, 30 s, 15 s. Random sheets, each once before any repeats; picking a sheet turns it off."
+        ],
+        [
+          "Swipe while shuffling",
+          "Left for another random sheet now, right for the one before."
+        ],
+        [
+          "Swipe up",
+          "The sheets in this group; tap one to go there."
+        ],
+        [
+          "In the picker",
+          "Swipe sideways for the next page, down to close."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Sheets",
+          "Dried, pressed plants mounted on paper with the collector's label, gathered in Maine between the 1870s and 1910 and now held by herbaria such as the New England Botanical Club, Harvard, the Smithsonian, the New York Botanical Garden and the University of New Hampshire. Each sheet is cut out of its photograph (rulers and colour charts trimmed off) and laid on cream paper."
+        ],
+        [
+          "Groups",
+          "Wildflowers; orchids and lilies; trees and shrubs; ferns and clubmosses; grasses, sedges and rushes; and seaweeds from the Maine coast. Fourteen sheets to a group, one per species."
+        ],
+        [
+          "Only Maine",
+          "A sheet is used only when every place field agrees it is from Maine: the state, the coordinates when there are any, GBIF's own place lookup, and the locality text."
+        ],
+        [
+          "Changing",
+          "Without SHUFFLE the screen moves on to the next sheet every 10 minutes."
+        ],
+        [
+          "Strip",
+          "The plant's common name (or its scientific name when it has none) and the date it was collected."
+        ],
+        [
+          "Card",
+          "Common name, scientific name, family, date collected, place and county, collector, herbarium, the label's habitat notes, and the rights holder with the licence."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Reads the GBIF lists once a month and downloads each sheet once (1200 px tall, from GBIF's image cache); common names come from iNaturalist. Everything is kept on the PC. No key needed."
+        ]
+      ]
+    }
+  ],
+  "plates": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Swipe left / right",
+          "Next plate in the group."
+        ],
+        [
+          "Tap",
+          "Caption card; tap again to close."
+        ],
+        [
+          "Hold",
+          "The groups; tap one to see its plates."
+        ],
+        [
+          "SHUFFLE",
+          "Last cell on the groups page. Each tap steps OFF, every 60 s, 30 s, 15 s. Random plates, each once before any repeats; picking a plate turns it off."
+        ],
+        [
+          "Swipe while shuffling",
+          "Left for another random plate now, right for the one before."
+        ],
+        [
+          "Swipe up",
+          "The plates in this group; tap one to go there."
+        ],
+        [
+          "In the picker",
+          "Swipe sideways for the next page, down to close."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Plates",
+          "Coloured plates from books of the 1780s to the 1920s, among them Gould's hummingbirds, Hewitson's exotic butterflies, Sowerby's shells, Boudier's fungi and Day's fishes of India. Each page is shown whole on a dark background. Only pages BHL marks as illustrations with a name on them are used, and black-and-white plates and text pages are left out."
+        ],
+        [
+          "Groups",
+          "Birds; butterflies and moths; shells; fungi; fish; and flowers. Fourteen plates to a group, one per subject, no more than three from one book until the others run out. Each plate's group is checked against GBIF's taxonomy."
+        ],
+        [
+          "Changing",
+          "Without SHUFFLE the screen moves on to the next plate every 10 minutes."
+        ],
+        [
+          "Strip",
+          "The subject's common name (or its scientific name when it has none) and the book's year."
+        ],
+        [
+          "Card",
+          "Subject, scientific name, plate number and volume, book, year, illustrator (or the author when no known artist is listed), other names BHL found on the plate, and the credit line."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Searches Wikimedia Commons' copies of BHL's plates once a month, checks names with GBIF and iNaturalist, and downloads each plate once. Everything is kept on the PC. No key needed."
+        ]
+      ]
+    }
+  ],
+  "noaaphotos": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Swipe left / right",
+          "Next photograph in the group."
+        ],
+        [
+          "Tap",
+          "Caption card; tap again to close."
+        ],
+        [
+          "Hold",
+          "The groups; tap one to see its photographs."
+        ],
+        [
+          "SHUFFLE",
+          "Last cell on the groups page. Each tap steps OFF, every 60 s, 30 s, 15 s. Random photographs, each once before any repeats; picking a photograph turns it off."
+        ],
+        [
+          "Swipe while shuffling",
+          "Left for another random photograph now, right for the one before."
+        ],
+        [
+          "Swipe up",
+          "The photographs in this group; tap one to go there."
+        ],
+        [
+          "In the picker",
+          "Swipe sideways for the next page, down to close."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Photographs",
+          "The NOAA Photo Library's pictures as copied to Wikimedia Commons: the Coast and Geodetic Survey's history from the 1880s on, NOAA's ships, weather and severe storms, reefs and sea animals, polar expeditions and lighthouses. All are works of the US government."
+        ],
+        [
+          "Groups",
+          "Survey ships (before 1980, or any Coast and Geodetic Survey ship); survey crews (parties, camps, towers and instruments before 1970); storms and weather; sea life; polar regions (Arctic and Antarctic); lighthouses. Up to fourteen to a group; the ship group has fewer because only nine old ship photographs on Commons pass the checks."
+        ],
+        [
+          "Changing",
+          "Without SHUFFLE the screen moves on to the next photograph every 10 minutes."
+        ],
+        [
+          "Strip",
+          "The start of NOAA's caption, and the date (or the place when there is no date)."
+        ],
+        [
+          "Card",
+          "NOAA's caption, the place, the date, the photographer, NOAA's image number (such as THEB1692) and the licence."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Reads the Commons category once a month (about 130 requests, one a second) and downloads each photograph once. Everything is kept on the PC. No key needed."
+        ]
+      ]
+    }
   ]
 }

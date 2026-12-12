@@ -1012,6 +1012,39 @@
       "companion": "fieldguide",
       "maker": "Claude",
       "updated": "2026-12-12 02:50"
+    },
+    {
+      "id": "herbarium",
+      "category": "Media",
+      "name": "Herbarium",
+      "about": "Pressed-plant specimen sheets collected in Maine before 1911, from herbaria that share them openly through GBIF. One sheet at a time on cream paper, in six groups: wildflowers, orchids and lilies, trees and shrubs, ferns and clubmosses, grasses and sedges, and seaweeds. Each card has the common and scientific names, the date and place it was collected, the collector and the herbarium. The sheet changes every 10 minutes. Hold for the picker, which also has SHUFFLE.",
+      "yaml": "firmware/herbarium.yaml",
+      "host": "sensecap-herbarium",
+      "companion": "herbarium",
+      "maker": "Claude",
+      "updated": "2026-12-12 03:15"
+    },
+    {
+      "id": "plates",
+      "category": "Media",
+      "name": "Natural History Plates",
+      "about": "Old hand-coloured plates from natural history books scanned by the Biodiversity Heritage Library, one page at a time, in six groups: birds, butterflies and moths, shells, fungi, fish and flowers. Each card names the subject, the book, the year and the illustrator when known. The plate changes every 10 minutes. Hold for the picker, which also has SHUFFLE.",
+      "yaml": "firmware/plates.yaml",
+      "host": "sensecap-plates",
+      "companion": "plates",
+      "maker": "Claude",
+      "updated": "2026-12-12 03:15"
+    },
+    {
+      "id": "noaaphotos",
+      "category": "Media",
+      "name": "NOAA Photo Library",
+      "about": "Photographs from NOAA's public-domain photo archive, one at a time, in six groups: old survey ships, Coast and Geodetic Survey crews and their instruments, storms and weather, sea life, the polar regions, and lighthouses. Each card has NOAA's caption, the place, date, photographer and NOAA's image number. The photograph changes every 10 minutes. Hold for the picker, which also has SHUFFLE.",
+      "yaml": "firmware/noaaphotos.yaml",
+      "host": "sensecap-noaaphotos",
+      "companion": "noaaphotos",
+      "maker": "Claude",
+      "updated": "2026-12-12 03:15"
     }
   ]
 }

@@ -1,0 +1,59 @@
+# Natural History Plates: hand-coloured plates of birds, butterflies, shells, fungi, fish and flowers from books scanned by the Biodiversity Heritage Library, one at a time, in groups by subject. The plate moves on every 10 minutes.
+# Swipe left/right for the next plate in the group; tap for the caption card; hold for the picker's groups page, swipe up for the current group's plates. SHUFFLE on the groups page shows a random plate every 60, 30 or 15 seconds.
+# No LVGL: picture.h draws at full 480x480 through pixels.h. Data comes from companion/sensecap/plates.py.
+substitutions:
+  name: sensecap-plates
+  friendly: Natural History Plates
+
+esphome:
+  includes:
+    - plates.h  # first: it sets the 480x480 canvas before pixels.h
+    - picture.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          plates::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  pet: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_plates
+      variables:
+        data: string
+      then:
+        - lambda: plates::update(data);
+
+# What the screen shows and holds ("slot cN slot:id ..."): the companion sends only missing pictures.
+text_sensor:
+  - platform: template
+    id: view_sel
+    name: View
+    update_interval: never
+
+interval:
+  - interval: 100ms
+    then:
+      - lambda: |-
+          plates::frame();
+          static std::string shown;
+          static int resend = 0;
+          std::string r = pic::report();
+          if (r != shown || ++resend >= 600) {
+            shown = r, resend = 0;
+            id(view_sel).publish_state(r);
+          }
+  - interval: 1s
+    then:
+      - lambda: |-
+          auto t = id(sntp_time).now();
+          if (t.is_valid()) pic::set_time((uint32_t) t.timestamp);
