@@ -877,6 +877,17 @@
       "updated": "2026-12-12 02:54"
     },
     {
+      "id": "stormflow",
+      "category": "Live",
+      "name": "Storm Flow",
+      "about": "Real 10 m wind as flowing particle streams carrying the rain and snow, so a storm band shows as bright, dense streams sweeping across the map while the dry air stays a dim drift. Snow runs icy blue to white, rain green to red like radar, mix and freezing rain pink. Southern Maine to the US East, plus a STORM view that follows the deepest low. Hold for the region list; steps to +12 h.",
+      "yaml": "firmware/stormflow.yaml",
+      "host": "sensecap-stormflow",
+      "companion": "stormflow",
+      "maker": "Claude",
+      "updated": "2026-12-16 21:35"
+    },
+    {
       "id": "deepsky",
       "category": "Media",
       "name": "Deep Sky",

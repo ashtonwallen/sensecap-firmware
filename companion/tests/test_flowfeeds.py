@@ -5,9 +5,9 @@ import httpx
 import numpy as np
 import pytest
 
-from sensecap import currents, flowfeed as ff, fronts, jetstream, smoke, swell
+from sensecap import currents, flowfeed as ff, fronts, jetstream, smoke, stormflow, swell
 
-FEEDS = [currents.FEED, jetstream.FEED, fronts.FEED, swell.FEED, smoke.FEED]
+FEEDS = [currents.FEED, jetstream.FEED, fronts.FEED, swell.FEED, smoke.FEED, stormflow.FEED]
 
 
 def _fake(feed, values: dict[str, float]) -> dict:

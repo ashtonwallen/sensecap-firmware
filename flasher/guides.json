@@ -6470,5 +6470,58 @@
         ]
       ]
     }
+  ],
+  "stormflow": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap anywhere",
+          "Next region: Southern Maine, Maine, New England, Northeast, US East, Storm."
+        ],
+        [
+          "Hold",
+          "Region list. Tap a region to show it, or anywhere else to close the list."
+        ],
+        [
+          "Swipe left",
+          "Later forecast step: now, +1, +2, +4, +6, +9, +12 hours."
+        ],
+        [
+          "Swipe right",
+          "Earlier forecast step."
+        ],
+        [
+          "Swipe up or down",
+          "Back to now. It also returns by itself after 3 minutes."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Streams",
+          "Each particle rides the real 10 m wind. Where rain or snow is falling the streams are dense and coloured by type and rate: snow icy blue (under 0.3 in/h), pale blue (0.3 to 1) and white (over 1 inch an hour); rain green, yellow and red (under 0.1, 0.1 to 0.3, over 0.3 in/h); pink for mix and freezing rain. Dry air is a sparse grey drift."
+        ],
+        [
+          "Storm",
+          "Re-centred at every refresh on the lowest sea-level pressure over eastern North America and the western Atlantic."
+        ],
+        [
+          "Bottom lines",
+          "Precipitation type, rate and gust at the region's marked city; then the heaviest precipitation in view and where, or on Storm the low's pressure and where it is."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Fetches precipitation, snowfall, pressure and wind from Open-Meteo for the region on screen: every hour while anything is falling in view, every 3 hours when dry, and every 90 minutes on Storm."
+        ]
+      ]
+    }
   ]
 }
