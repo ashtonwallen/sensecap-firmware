@@ -19,12 +19,14 @@ import argparse
 import asyncio
 import collections
 import io
+import json
 import logging
 import math
 import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from typing import NamedTuple
 
 from PIL import Image
@@ -49,7 +51,6 @@ CAMS = [
     Cam("MONTEREY BAY", "OPEN SEA", "n_GpVsz4nHU", "MONTEREY BAY AQUARIUM"),
     Cam("MONTEREY BAY", "SHARKS", "tEtg5Kg3voQ", "MONTEREY BAY AQUARIUM"),
     Cam("MONTEREY BAY", "SEA OTTERS", "abbR-Ttd-cA", "MONTEREY BAY AQUARIUM"),
-    Cam("MONTEREY BAY", "CORAL REEF", "1VBPxAkaNDU", "MONTEREY BAY AQUARIUM"),
     Cam("MONTEREY BAY", "SPIDER CRABS", "dzmJXWmA2EM", "MONTEREY BAY AQUARIUM"),
     Cam("MONTEREY BAY", "PENGUINS", "QWGYS9IOqYc", "MONTEREY BAY AQUARIUM"),
     Cam("MONTEREY BAY", "AVIARY", "AWJi0LgyA28", "MONTEREY BAY AQUARIUM"),
@@ -103,7 +104,6 @@ CAMS = [
     Cam("AFRICA", "HWANGE WATERHOLE", "ljLeMq_KXpY", "AFRICAM"),
     Cam("POLAR BEARS", "BUGGY ONE", "8MoaBHl8U3A", "EXPLORE.ORG"),
     Cam("POLAR BEARS", "LODGE SOUTH", "3aA44Sy_l2o", "EXPLORE.ORG"),
-    Cam("POLAR BEARS", "LODGE NORTH", "muO2i8ShZrY", "EXPLORE.ORG"),
     Cam("POLAR BEARS", "CAPE EAST", "Bq0jBJ4GPQQ", "EXPLORE.ORG"),
     Cam("POLAR BEARS", "CAPE SOUTH", "dF6frKSZZU8", "EXPLORE.ORG"),
     Cam("POLAR BEARS", "ALASKA ZOO", "hWbt2eVCEe8", "THE ALASKA ZOO"),
@@ -142,7 +142,7 @@ CAMS = [
     Cam("SPACE", "AURORA SODANKYLA", "dnlQtDad6Dk", "STARLAPLAND"),
     Cam("PORTLAND", "PORTLAND HEAD LIGHT", "rArvNLNmhOo", "PORTLAND HEAD LIGHT AND FORT WILLIAMS PARK"),
     Cam("PORTLAND", "MONUMENT SQUARE", "NxuzhLeRuyQ", "PORTLAND DOWNTOWN"),
-    Cam("PORTLAND", "WHARF STREET", "uwbQFaQo4A8", "WHARFSTCAM"),
+    Cam("PORTLAND", "WHARF STREET", "q3Q94xSAAIo", "WHARFSTCAM"),
     Cam("PORTLAND", "THOMPSONS POINT RINK", "L5PXjssNFqc", "BOSTON AND MAINE LIVE"),
     Cam("PORTLAND", "FALMOUTH LANDING", "3NjeXF2dvBM", "FALMOUTH MAINE"),
     Cam("PORTLAND", "HIGGINS BEACH", "CNjJze-S_R4", "HIGGINS BEACH"),
@@ -199,7 +199,7 @@ CAMS = [
     Cam("MAINE MTNS", "SUGARLOAF SKYLINE", "4yNO6-W-n2A", "SUGARLOAF"),
     Cam("MAINE MTNS", "SUNDAY RIVER PEAK", "J98tW5YX4Z8", "SUNDAY RIVER"),
     Cam("MAINE MTNS", "SUNDAY RIVER GOLF", "Hstis9bupws", "SUNDAY RIVER"),
-    Cam("MAINE MTNS", "RANGELEY LAKE", "4IM7GIZ3fHw", "LIVE STREAM MAINE"),
+    Cam("MAINE MTNS", "RANGELEY LAKE", "ihyYMkboyHE", "LIVE STREAM MAINE"),
     Cam("MAINE MTNS", "MOOSELOOKMEGUNTIC", "MOBWD8WBiD4", "BOSTON AND MAINE LIVE"),
     Cam("MAINE MTNS", "FLAGSTAFF LAKE", "YlAtgGTbm4M", "EUSTISME"),
     Cam("MAINE MTNS", "EUSTIS WILDLIFE", "-n3HQQB3ykM", "EUSTISME"),
@@ -208,7 +208,6 @@ CAMS = [
     Cam("NH", "MT WASHINGTON DECK", "XLP41GH-amE", "MWOBS"),
     Cam("NH", "MT WASHINGTON TOWER", "WBif_Ysrjw8", "MWOBS"),
     Cam("NH", "MT WASHINGTON NORTH", "r8MBx9PY2h4", "MWOBS"),
-    Cam("NH", "COG RAILWAY", "bzq4bf0-em0", "COG RAILWAY"),
     Cam("NH", "BRETTON WOODS", "kI754xml6aM", "MWOBS"),
     Cam("NH", "CANNON MOUNTAIN", "Al8DjPO4gbU", "MWOBS"),
     Cam("NH", "PORTSMOUTH TUGBOATS", "BEG9zonwEQ4", "BOSTON AND MAINE LIVE"),
@@ -216,7 +215,7 @@ CAMS = [
     Cam("NH", "PORTSMOUTH SQUARE", "u_Rui4z-f2A", "BOSTON AND MAINE LIVE"),
     Cam("NH", "CONWAY SCENIC RR", "3w3tepBwtRI", "BOSTON AND MAINE LIVE"),
     Cam("NH", "NORTH CONWAY", "H8bFFw-0ZQE", "BOSTON AND MAINE LIVE"),
-    Cam("NH", "CHOCORUA LAKE", "NQIT9OOHaQs", "BOSTON AND MAINE LIVE"),
+    Cam("NH", "CHOCORUA LAKE", "01GHOjGK7TI", "BOSTON AND MAINE LIVE"),
     Cam("NH", "KANCAMAGUS", "RTobggJdBhQ", "BOSTON AND MAINE LIVE"),
     Cam("NH", "LOON MOUNTAIN", "bFd_YvT6Xrw", "BOSTON AND MAINE LIVE"),
     Cam("NH", "MT MONADNOCK", "yGLI83HgsMw", "BOSTON AND MAINE LIVE"),
@@ -245,7 +244,7 @@ CAMS = [
     Cam("NEW YORK", "BRYANT PARK RINK", "huYIgYbYQgM", "BRYANT PARK NYC"),
     Cam("NEW YORK", "WORLD TRADE CENTER", "5C9oM7C2Q9k", "EARTHCAM"),
     Cam("NEW YORK", "SUMMIT VANDERBILT", "2_PDaUJbfuI", "EARTHCAM"),
-    Cam("NEW YORK", "GEORGE WASHINGTON BR", "sY3H5aTsSiA", "GWB LIVE TRAFFIC CAM"),
+    Cam("NEW YORK", "GEORGE WASHINGTON BR", "pW_SagxMXVs", "GWB LIVE TRAFFIC CAM"),
     Cam("NEW YORK", "HUDSON AMTRAK", "zVpqX-Y-264", "EIGHTYSGUY"),
     Cam("NEW YORK", "HUDSON 17TH STREET", "kE_N1WY7UAY", "CRAIG NEVILL-MANNING"),
     Cam("NEW YORK", "CONEY ISLAND", "H67j7H-7QD0", "EARTHCAM"),
@@ -286,7 +285,7 @@ CAMS = [
     Cam("PLACES", "SHIBUYA CROSSING", "dfVK7ld38Ys", "FNN"),
     Cam("PLACES", "NIAGARA FALLS", "qx7gry390YA", "EARTHCAM"),
     Cam("PLACES", "ILULISSAT ICEBERGS", "VVa_nZtUofE", "AFARTV"),
-    Cam("PLACES", "JACKSON TOWN SQUARE", "1EiC9bvVGnk", "SEE JACKSON HOLE"),
+    Cam("PLACES", "JACKSON TOWN SQUARE", "J05gAbj2eBQ", "SEE JACKSON HOLE"),
     Cam("PLACES", "ABBEY ROAD", "zMCea32gpmg", "EARTHCAM"),
     Cam("PLACES", "SYDNEY HARBOUR", "5uZa3-RMFos", "WEBCAMSYDNEY"),
     Cam("PLACES", "DUBLIN", "3nyPER2kzqk", "EARTHCAM"),
@@ -409,32 +408,108 @@ def expires(url: str) -> float:
     return float(m.group(1)) if m else time.time() + URL_KEEP
 
 
+MOVED = Path(__file__).resolve().parents[2] / "logs" / "livecam_moved.json"   # listed id -> current stream id
+SEARCH_EVERY = 3 * 3600     # look for a dead camera's new stream at most this often
+_searched: dict[str, float] = {}
+
+
+def _load_moved() -> dict[str, str]:
+    try:
+        return json.loads(MOVED.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+_moved = _load_moved()
+
+
+def _gone(exc: Exception) -> bool:
+    """True when YouTube says the stream itself is over (channels restart their streams every few weeks)."""
+    msg = str(exc).lower()
+    return any(s in msg for s in ("not available", "offline", "has ended", "private video", "unavailable",
+                                  "removed", "does not exist"))
+
+
+def _norm(text: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", text.lower())
+
+
+def relocate(video_id: str) -> str | None:
+    """Finds the camera's current live stream by searching YouTube for its name: a live result whose title or
+    channel holds every word of the name, preferring one from the same channel as before."""
+    cam = next((c for c in CAMS if c.video == video_id), None)
+    if not cam or time.time() - _searched.get(video_id, 0) < SEARCH_EVERY:
+        return None
+    _searched[video_id] = time.time()
+    import yt_dlp
+    words = [w for w in re.findall(r"[a-z0-9]+", cam.name.lower()) if len(w) > 2]
+    try:
+        with yt_dlp.YoutubeDL({"quiet": True, "no_warnings": True, "extract_flat": True}) as y:
+            found = y.extract_info(f"ytsearch15:{cam.name.title()} live cam", download=False)["entries"]
+    except Exception as exc:
+        log.info("search for %s failed: %s", cam.name, str(exc)[:120])
+        return None
+    best = None
+    for e in found:
+        if e.get("live_status") != "is_live" or e.get("id") in (video_id, _moved.get(video_id)):
+            continue
+        text = f"{e.get('title') or ''} {e.get('channel') or ''}".lower()
+        if not all(w in text for w in words):
+            continue
+        same = _norm(cam.credit) and _norm(cam.credit) in _norm(e.get("channel") or "")
+        if best is None or same:
+            best = e["id"]
+            if same:
+                break
+    if best:
+        log.info("%s moved to a new stream: %s", cam.name, best)
+        _moved[video_id] = best
+        try:
+            MOVED.write_text(json.dumps(_moved, indent=1), encoding="utf-8")
+        except OSError:
+            pass
+    else:
+        log.info("%s: no live stream found", cam.name)
+    return best
+
+
 def stream_url(video_id: str, fresh: bool = False) -> str:
+    """The HLS address for a listed camera. video_id is the id in CAMS; if that stream has ended, the camera's
+    new stream is looked up and used in its place."""
     hit = _urls.get(video_id)
     if hit and not fresh and time.time() < hit[0] - URL_MARGIN:
         return hit[1]
     import yt_dlp
     opts = {"quiet": True, "no_warnings": True, "format": "bestvideo[height<=720]/best[height<=720]",
             "js_runtimes": {"node": {}}}
-    try:
+
+    def extract(vid: str):
         with yt_dlp.YoutubeDL(opts) as y:
-            info = y.extract_info(f"https://www.youtube.com/watch?v={video_id}", download=False)
-    except Exception:
+            return y.extract_info(f"https://www.youtube.com/watch?v={vid}", download=False)
+    try:
+        info = extract(_moved.get(video_id, video_id))
+    except Exception as exc:
         if hit and time.time() < hit[0]:  # YouTube refused the lookup (it limits how many it answers)
             return hit[1]
-        raise
+        new = relocate(video_id) if _gone(exc) else None
+        if not new:
+            raise
+        info = extract(new)
     _urls[video_id] = (expires(info["url"]), info["url"])
     return info["url"]
 
 
 _lookups = ThreadPoolExecutor(1, thread_name_prefix="lookup")
 _pending: set[str] = set()
+_failed: dict[str, float] = {}   # video id -> when its last background lookup failed
+FAIL_WAIT = 10 * 60              # don't look a failed stream up again in the background for this long
 
 
 def prefetch(video_id: str):
     """Looks a stream's address up in the background, so switching to it skips that step."""
     hit = _urls.get(video_id)
-    if video_id in _pending or (hit and time.time() < hit[0] - URL_MARGIN - 600):
+    if video_id in _pending or (hit and time.time() < hit[0] - URL_MARGIN - 600) \
+            or time.time() - _failed.get(video_id, 0) < FAIL_WAIT:
         return
     _pending.add(video_id)
 
@@ -442,6 +517,7 @@ def prefetch(video_id: str):
         try:
             stream_url(video_id, fresh=True)
         except Exception as exc:
+            _failed[video_id] = time.time()
             log.info("lookup failed (%s): %s", video_id, str(exc)[:120])
         finally:
             _pending.discard(video_id)
