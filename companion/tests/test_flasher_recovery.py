@@ -23,6 +23,10 @@ class FlasherRecovery(unittest.TestCase):
         with patch.object(flasher, "LOCK_PORT", port):
             self.assertFalse(flasher.service_running())
 
+    def test_build_steps_ignore_the_nested_bootloader_build(self):
+        self.assertIsNone(flasher.build_steps("INFO Reading configuration\n"))
+        self.assertEqual(flasher.build_steps("[0/2] x\n[900/1062] x\n[122/123] boot\n"), (900, 1062))
+
     def test_remembered_ip_precedes_mdns_and_uses_actual_name(self):
         client = MagicMock()
         client.connect = AsyncMock()

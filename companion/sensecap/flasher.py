@@ -279,7 +279,7 @@ def stale(fw: dict, pc: str) -> bool:
         return True
 
 
-def run(cmd: list[str], cwd: Path, say, timeout=1800) -> None:
+def run(cmd: list[str], cwd: Path, say, timeout=1800, on_line=None) -> None:
     say("$ " + " ".join(Path(c).name if i == 0 else c for i, c in enumerate(cmd)))
     p = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                          creationflags=NO_WINDOW, text=True, encoding="utf-8", errors="replace",
@@ -288,6 +288,8 @@ def run(cmd: list[str], cwd: Path, say, timeout=1800) -> None:
     start = time.time()
     for line in p.stdout:
         for part in line.replace("\r", "\n").splitlines():
+            if on_line:
+                on_line(part)
             if any(k in part for k in keep):
                 say("  " + part.strip()[:160])
         if time.time() - start > timeout:
@@ -295,6 +297,54 @@ def run(cmd: list[str], cwd: Path, say, timeout=1800) -> None:
             raise RuntimeError("timed out")
     if p.wait() != 0:
         raise RuntimeError(f"{Path(cmd[0]).name} failed (exit {p.returncode})")
+
+
+def build_steps(text: str) -> tuple[int, int] | None:
+    """Latest (done, total) from ninja's [n/total] lines. The bootloader is a smaller build
+    nested inside the main one, so only the largest total counts."""
+    steps = [(int(n), int(total)) for n, total in re.findall(r"^\[(\d+)/(\d+)\]", text, re.M)]
+    if not steps:
+        return None
+    total = max(t for _, t in steps)
+    return max(n for n, t in steps if t == total), total
+
+
+def build(fw: dict, pc: str, say, progress) -> None:
+    """Runs build.ps1 and reports compile steps from the log it writes."""
+    y = yaml_path(fw)
+    log = ROOT / "firmware" / f".build-{y.stem}.log"
+    started, finished = time.time(), threading.Event()
+    waiting = {"on": False}
+
+    def on_line(line):
+        waiting["on"] = "Waiting for another firmware build" in line
+
+    def watch():
+        while not finished.wait(1):
+            try:
+                # Until the compiler starts, the log on disk is the previous build's.
+                fresh = log.stat().st_mtime >= started
+                steps = build_steps(log.read_text(encoding="utf-8", errors="replace")) if fresh else None
+            except OSError:
+                fresh, steps = False, None
+            if steps:
+                progress(f"Compiling, step {steps[0]} of {steps[1]}", steps[0] / max(1, steps[1]))
+            elif waiting["on"] and not fresh:
+                progress("Waiting for another firmware build to finish", None)
+            else:
+                progress("Preparing the build", None)
+
+    progress("Preparing the build", None)
+    watcher = threading.Thread(target=watch, daemon=True)
+    watcher.start()
+    shell = shutil.which("pwsh") or "powershell.exe"
+    script = ROOT / "firmware" / "build.ps1"
+    try:
+        run([shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script),
+             "-Yaml", str(y.resolve()), "-PcHost", pc], y.parent, say, timeout=7200, on_line=on_line)
+    finally:
+        finished.set()
+        watcher.join()
 
 
 def service_running() -> bool:
@@ -369,19 +419,18 @@ def set_brightness(pct: int, ip: str | None = None) -> None:
     asyncio.run(go())
 
 
-def install(fw: dict, say, test: bool = False) -> None:
-    """test=True is a check flash: it doesn't count as an install, so NEW and UPDATED stay."""
+def install(fw: dict, say, test: bool = False, progress=lambda text, fraction: None) -> None:
+    """test=True is a check flash: it doesn't count as an install, so NEW and UPDATED stay.
+    progress(text, fraction) is called as it goes; fraction is None when there's nothing to count."""
     pc = pc_address()
     y = yaml_path(fw)
     say(f"Installing {fw['name']}")
     if stale(fw, pc):
-        say("Building (first build of a firmware takes ~10 min, later ones ~1 min)...")
-        shell = shutil.which("pwsh") or "powershell.exe"
-        script = ROOT / "firmware" / "build.ps1"
-        run([shell, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script),
-             "-Yaml", str(y.resolve()), "-PcHost", pc], y.parent, say, timeout=7200)
+        say("Building. A full build takes 4 to 10 minutes, a small change about 1.")
+        build(fw, pc, say, progress)
     else:
         say("Build is up to date.")
+    progress("Finding the screen", None)
     ip, on_screen = find_screen()
     if ip:
         say(f"Screen found at {ip}" + (f" (running {on_screen})" if on_screen else ""))
@@ -398,11 +447,19 @@ def install(fw: dict, say, test: bool = False) -> None:
     known_ip = ip or load_state().get("last_ip")
     save_state(active=None, last_ip=known_ip)  # stop the old companion during the upload
     upload_error = None
+
+    def on_upload(line):
+        pct = re.search(r"(\d{1,3})(?:\.\d+)?\s?%", line)
+        if pct and ("Uploading" in line or "Writing" in line):
+            progress(f"Uploading to the screen, {pct[1]}%", int(pct[1]) / 100)
+
+    progress("Uploading to the screen", None)
     try:
-        run([esphome(), "upload", y.name, "--device", target], y.parent, say, timeout=600)
+        run([esphome(), "upload", y.name, "--device", target], y.parent, say, timeout=600, on_line=on_upload)
     except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
         upload_error = exc
     say("Checking which firmware is running...")
+    progress("Waiting for the screen to restart", None)
     ip, running = find_screen(last_ip=known_ip, expected=fw["id"], timeout=12 if upload_error else 90)
     if upload_error or running != fw["id"]:
         if running:
@@ -544,6 +601,8 @@ def app():
     style.configure("TEntry", fieldbackground=PANEL, foreground=FG, insertcolor=FG, bordercolor=PANEL,
                     lightcolor=PANEL, darkcolor=PANEL, padding=5)
     style.configure("Horizontal.TScale", background=BG, troughcolor=PANEL, bordercolor=BG, lightcolor=ACC, darkcolor=ACC)
+    style.configure("Horizontal.TProgressbar", background=ACC, troughcolor=PANEL, bordercolor=PANEL,
+                    lightcolor=ACC, darkcolor=ACC, thickness=8)
     style.configure("Vertical.TScrollbar", background="#34343c", troughcolor=PANEL, arrowcolor=DIM, borderwidth=0,
                     bordercolor=PANEL, lightcolor="#34343c", darkcolor="#34343c", gripcount=0, arrowsize=12)
     style.map("Vertical.TScrollbar", background=[("active", "#44444e")])
@@ -553,7 +612,7 @@ def app():
     style.layout("Treeview", [("Treeview.treearea", {"sticky": "nswe"})])
 
     msgs: queue.Queue = queue.Queue()
-    busy = {"on": False}
+    busy = {"on": False, "name": "", "text": "", "since": 0.0}
     fws = firmwares()
     by_id = {fw["id"]: fw for fw in fws}
     done = installed_dates()
@@ -611,6 +670,11 @@ def app():
     fav_btn = ttk.Button(btn_row, text="☆ Favorite")
     fav_btn.pack(side="left", padx=8)
     favs = set(load_state().get("favorites", []))
+    prog_box = tk.Frame(right, bg=BG)   # packed under the buttons while an install runs, and for its result
+    prog_text = tk.Label(prog_box, text="", bg=BG, fg=FG, anchor="w", justify="left")
+    prog_text.pack(fill="x", pady=(0, 5))
+    prog = ttk.Progressbar(prog_box, mode="indeterminate", maximum=100)
+    prog_box.bind("<Configure>", lambda e: prog_text.config(wraplength=max(200, e.width - 4)))
     guide_box = tk.Frame(right, bg=BG)
     guide_box.pack(fill="both", expand=True)
     about = tk.Text(guide_box, bg=BG, fg=FG, wrap="word", borderwidth=0, highlightthickness=0, height=10,
@@ -760,25 +824,61 @@ def app():
         fw = chosen()
         if not fw or busy["on"]:
             return
-        busy["on"] = True
+        busy.update(on=True, name=fw["name"], text="Starting", since=time.time())
         btn.state(["disabled"])
+        prog_box.pack(fill="x", pady=(0, 10), before=guide_box)
+        prog.pack(fill="x")
+        show_progress("Starting", None)
+        tick()
 
         def work():
+            result = f"{fw['name']} is on the screen."
             try:
-                install(fw, say)
+                install(fw, say, progress=lambda text, fraction: msgs.put((text, fraction)))
             except Exception as exc:
+                result = f"{fw['name']} was not installed: {exc}"
                 say(f"Stopped: {exc}")
                 log_line(f"failed to install {fw['name']}: {exc}")
             finally:
-                busy["on"] = False
+                busy.update(on=False, text=result)
                 msgs.put(None)
 
         threading.Thread(target=work, daemon=True).start()
 
+    def show_progress(text, fraction):
+        busy["text"] = text
+        if fraction is None:
+            if str(prog.cget("mode")) != "indeterminate" or not prog_running["on"]:
+                prog.config(mode="indeterminate")
+                prog.start(15)
+                prog_running["on"] = True
+        else:
+            if prog_running["on"]:
+                prog.stop()
+                prog_running["on"] = False
+            prog.config(mode="determinate", value=100 * fraction)
+
+    prog_running = {"on": False}
+
+    def tick():
+        """Once a second while installing, so the clock moves even when the step doesn't."""
+        if busy["on"]:
+            secs = int(time.time() - busy["since"])
+            prog_text.config(text=f"{busy['name']}: {busy['text']}   \u00b7   {secs // 60}:{secs % 60:02d}")
+            root.after(1000, tick)
+
     def pump():
         while not msgs.empty():
             m = msgs.get()
+            if isinstance(m, tuple):
+                if busy["on"]:
+                    show_progress(*m)
+                continue
             if m is None:
+                prog.stop()
+                prog_running["on"] = False
+                prog.pack_forget()
+                prog_text.config(text=busy["text"])
                 btn.state(["!disabled"])
                 done.clear()
                 done.update(installed_dates())
