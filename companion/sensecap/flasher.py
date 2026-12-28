@@ -288,8 +288,9 @@ def run(cmd: list[str], cwd: Path, say, timeout=1800, on_line=None) -> None:
     start = time.time()
     for line in p.stdout:
         for part in line.replace("\r", "\n").splitlines():
-            if on_line:
-                on_line(part)
+            part = re.sub(r"(?:\x1b|\\033)\[[0-9;]*m", "", part)
+            if on_line and on_line(part):   # True: shown as progress, keep it out of the log
+                continue
             if any(k in part for k in keep):
                 say("  " + part.strip()[:160])
         if time.time() - start > timeout:
@@ -452,10 +453,13 @@ def install(fw: dict, say, test: bool = False, progress=lambda text, fraction: N
         pct = re.search(r"(\d{1,3})(?:\.\d+)?\s?%", line)
         if pct and ("Uploading" in line or "Writing" in line):
             progress(f"Uploading to the screen, {pct[1]}%", int(pct[1]) / 100)
+            return True
+        return False
 
     progress("Uploading to the screen", None)
     try:
-        run([esphome(), "upload", y.name, "--device", target], y.parent, say, timeout=600, on_line=on_upload)
+        # --dashboard: without it esphome prints no upload percentage into a pipe
+        run([esphome(), "--dashboard", "upload", y.name, "--device", target], y.parent, say, timeout=600, on_line=on_upload)
     except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
         upload_error = exc
     say("Checking which firmware is running...")
