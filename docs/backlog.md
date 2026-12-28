@@ -24,6 +24,8 @@ Platform, Sun. Also in the TODO since 2026-12-05: Rare Birds (eBird).
   Field Guide (iNaturalist, 22 places); Motus (dated archive while motus.org is offline); Herbarium; Natural
   History Plates; NOAA Photo Library; Street Walk (Mapillary, 18 places and RANDOM); Digital Evolution
   (Avida-style); Lenia Creatures. Each was flashed and ran on the screen; touch and looks are not yet checked there.
+- 2026-12-27: Ink Tank (coloured ink in water, nine presets, eight of which run by themselves). Flashed and measured on
+  the screen at about 15 frames a second, less in Marbling; touch and looks are not yet checked there.
 
 ## Queue (2026-12-05)
 

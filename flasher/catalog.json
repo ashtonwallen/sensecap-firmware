@@ -688,6 +688,17 @@
       "updated": "2026-12-12 04:08"
     },
     {
+      "id": "inktank",
+      "category": "Scenes",
+      "name": "Ink Tank",
+      "about": "Coloured ink in water, simulated on the screen itself. Nine presets: still water to stir by hand, falling drops, rising plumes, jets, spirals, sliding layers, the eddies behind a post, convection between a warm floor and a cool ceiling, and paper marbling. All but the first keep going untouched. Drag to stir, tap for a drop of ink. Five sets of colours on dark water or paper, and a shuffle timer. Hold for the preset page.",
+      "yaml": "firmware/inktank.yaml",
+      "host": "sensecap-inktank",
+      "companion": null,
+      "maker": "Claude",
+      "updated": "2026-12-27 21:38"
+    },
+    {
       "id": "amtrak",
       "category": "Live",
       "name": "Amtrak",

@@ -1,0 +1,40 @@
+# Ink Tank: coloured ink in water, simulated on the ESP32 itself (no companion).
+# Nine presets, most of which keep going untouched. Drag to stir, tap for a drop of ink, hold for the preset
+# page with the colours and the shuffle timer. The choices are kept across restarts.
+# No LVGL: inktank.h draws through pixels.h straight to the panel.
+substitutions:
+  name: sensecap-inktank
+  friendly: Ink Tank
+
+esphome:
+  includes:
+    - inktank.h  # first: it sets the 480x480 canvas before pixels.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          inktank::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  touch_input: !include pet_common.yaml
+
+# The ink and the panel's picture live in PSRAM and are read straight through: longer cache lines suit that.
+esp32:
+  framework:
+    sdkconfig_options:
+      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: y
+      CONFIG_ESP32S3_DATA_CACHE_LINE_32B: n
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+
+interval:
+  - interval: 30ms
+    then:
+      - lambda: inktank::frame();

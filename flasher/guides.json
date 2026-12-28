@@ -6523,5 +6523,87 @@
         ]
       ]
     }
+  ],
+  "inktank": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Drag",
+          "Stir the water and leave a trail of ink. In Wake it moves the post; in Marbling it drags a stylus across the sheet."
+        ],
+        [
+          "Tap",
+          "A drop of the next ink where you tapped. In Wake, the post moves there."
+        ],
+        [
+          "Hold",
+          "The preset page: the nine presets, five sets of colours and the shuffle timer. Hold again or swipe to close it. All three are kept across restarts."
+        ]
+      ]
+    },
+    {
+      "title": "Presets",
+      "items": [
+        [
+          "Stir",
+          "Still water with a few drops to start from. Nothing happens until you stir, and the ink slowly fades."
+        ],
+        [
+          "Drops",
+          "Heavy ink falls in from the top, curls into mushrooms and settles."
+        ],
+        [
+          "Plumes",
+          "Light ink rises from three swaying sources at the bottom."
+        ],
+        [
+          "Jets",
+          "Four nozzles in the corners swing about and shoot ink at each other."
+        ],
+        [
+          "Spirals",
+          "Unseen stirrers wander through the tank and wind fresh drops into spirals."
+        ],
+        [
+          "Layers",
+          "Coloured bands slide past each other and their edges roll up into waves."
+        ],
+        [
+          "Wake",
+          "Streaks of ink flow past a round post, which sheds eddies to either side by turns."
+        ],
+        [
+          "Convection",
+          "Warm ink rises from the floor and cool ink sinks from the ceiling."
+        ],
+        [
+          "Marbling",
+          "A sheet of paper marbling is made step by step: drops, then combs, waves or swirls, in one of four styles. The finished sheet stays for 25 seconds before clear water pushes it away. If you join in, it waits 15 seconds after your last touch before carrying on."
+        ]
+      ]
+    },
+    {
+      "title": "Settings",
+      "items": [
+        [
+          "Colours",
+          "Neon, Ember and Reef glow on dark water. Paper and Sumi are inks on a pale ground. Changing colours starts the preset again, except in Marbling."
+        ],
+        [
+          "Shuffle",
+          "Off, or a different self-running preset every 2, 5 or 15 minutes."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "Nothing",
+          "Everything runs on the screen; no PC side."
+        ]
+      ]
+    }
   ]
 }
