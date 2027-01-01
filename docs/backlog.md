@@ -45,9 +45,10 @@ Platform, Sun. Also in the TODO since 2026-12-05: Rare Birds (eBird).
 
 1. Deep Sky expanded into groups (APOD, ESA/Webb, ESA/Hubble and other open galleries) with shuffle.
 
-## Waiting for a decision (2027-01-01)
+## Not in this repo (2027-01-01)
 
-- Dawn Chorus: built, waiting for the owner's decision on BirdWeather's terms.
+- Dawn Chorus: built, but left out because BirdWeather's terms may not allow it. Publish it only if BirdWeather says
+  its public API can be used this way.
 
 Polish means bringing a Codex firmware up to the Plane Spotter standard: views, touch, real data, art.
 
