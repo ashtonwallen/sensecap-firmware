@@ -40,6 +40,7 @@ Platform, Sun. Also in the TODO since 2026-12-05: Rare Birds (eBird).
 - 2027-01-01: Galaxy Collisions (40 real pairs, star by star), Black Hole (real light paths, six views), Slime Mold (veins
   between real cities beside the real railways). Each ran on the screen; touch and looks are not yet checked there by the
   owner.
+- 2027-01-01: Diorama's snowman scene (32 scenes): small animals roll the balls, build it and dance.
 
 ## Queue (2026-12-05)
 

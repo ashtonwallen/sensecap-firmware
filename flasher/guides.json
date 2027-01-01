@@ -451,6 +451,10 @@
         [
           "Paper planes and glassblowing",
           "The day's best throw and the filled shelves are kept while another scene is on screen (until a restart)."
+        ],
+        [
+          "Snowman",
+          "Keeps its own day and night. It carries on where it was when you come back to it, and the last five snowmen stay on the hill until a restart."
         ]
       ]
     },
@@ -580,6 +584,10 @@
         [
           "GLASSBLOWING",
           "A gaffer gathers glass from the furnace, marvers, adds colour, blows and shapes it at the bench between reheats; it glows and cools to its own colour. Finished pieces go through the annealer onto the shelves, which fill over the session; now and then one shatters and gets swept up. Tap opens the furnace door for a flare and starts the next gather."
+        ],
+        [
+          "SNOWMAN",
+          "Seven animals come out of a cabin and roll a snowball round the clearing until it is big, with the mouse riding on top, then two more. They lift them up, fetch sticks, coal, a scarf, a carrot and a hat, climb on each other to reach the head, dance, and go in at dusk. At night the snowman hops up the hill to join the last ones. A round takes three to four minutes. Tap throws a snowball there; whoever it hits falls over, and somebody throws one back at the glass."
         ]
       ]
     }
