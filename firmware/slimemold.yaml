@@ -1,0 +1,46 @@
+# Slime Mold: Physarum growing between real cities on the ESP32 itself (no companion), then set beside the real railways.
+# Ten maps and an open plate. Tap to drop food, swipe for the next map, hold for the menu.
+# No LVGL: slimemold.h draws through pixels.h straight to the panel, with both cores.
+substitutions:
+  name: sensecap-slimemold
+  friendly: Slime Mold
+
+esphome:
+  includes:
+    - slimemold.h  # first: it sets the 480x480 canvas before pixels.h
+    - slimemold_data.h
+    - slimemold_font.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::panel = id(screen);  // without px::begin: its second picture isn't needed
+          slimemold::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  touch_input: !include pet_common.yaml
+
+# The agents, the slime's thickness and the panel's picture live in PSRAM and are read straight through: longer cache
+# lines suit that. Wi-Fi here only carries updates and the log, so its code runs from flash and it gets fewer buffers,
+# which leaves the trail map and both cores' drawing rows room in internal RAM.
+esp32:
+  framework:
+    sdkconfig_options:
+      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: y
+      CONFIG_ESP32S3_DATA_CACHE_LINE_32B: n
+      CONFIG_ESP_WIFI_IRAM_OPT: n
+      CONFIG_ESP_WIFI_RX_IRAM_OPT: n
+      CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM: "6"
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+
+interval:
+  - interval: 30ms
+    then:
+      - lambda: slimemold::frame();
