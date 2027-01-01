@@ -1,0 +1,44 @@
+# Black Hole: a hole with a bright disk turning round it, as light really bends there, and M87* and Sagittarius A* as the
+# Event Horizon Telescope sees them. No companion: the light paths were followed on a PC once and are in the firmware.
+# Tap for the next view; swipe left/right for views, up/down for the look; drag slowly up or down to tilt the disk; hold
+# for the menu. The choices are kept across restarts.
+# No LVGL: blackhole.h draws through pixels.h straight to the panel, with both cores.
+substitutions:
+  name: sensecap-blackhole
+  friendly: Black Hole
+
+esphome:
+  includes:
+    - blackhole.h  # first: it sets the 480x480 canvas before pixels.h
+    - blackhole_data.h
+    - blackhole_font.h
+    - pixels.h
+    - blackhole    # a folder: blackhole.bin, the light paths, the disk's pattern, the stars and two photographs
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::panel = id(screen);  // without px::begin: its second picture isn't needed, and the memory is
+          blackhole::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  touch_input: !include pet_common.yaml
+
+# The light paths and the panel's picture live in PSRAM and are read straight through: longer cache lines suit that.
+esp32:
+  framework:
+    sdkconfig_options:
+      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: y
+      CONFIG_ESP32S3_DATA_CACHE_LINE_32B: n
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+
+interval:
+  - interval: 30ms
+    then:
+      - lambda: blackhole::frame();
