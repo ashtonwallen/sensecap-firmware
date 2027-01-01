@@ -1,0 +1,78 @@
+# Solar Corona: the Sun's outer atmosphere over the last day or two as a smooth loop, from GOES-19 and SOHO, with
+# eruptions in amber. Tap for the next look (eruptions, corona, change), swipe left/right for another camera,
+# up/down for the list of flares and eruptions, hold for the menu; drag along the bottom for any time.
+# No LVGL: corona.h decodes the pictures with Espressif's esp_new_jpeg and draws straight to the panel, from its own
+# tasks. Data comes from companion/sensecap/corona.py.
+substitutions:
+  name: sensecap-corona
+  friendly: Solar Corona
+
+esphome:
+  includes:
+    - corona.h  # first: it sets the 480x480 canvas before pixels.h
+    - pixels.h
+    - corona_art.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          corona::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  touch_input: !include pet_common.yaml
+
+esp32:
+  framework:
+    # Espressif's JPEG decoder (SIMD on the S3), several times faster than the ROM one.
+    components:
+      - name: espressif/esp_new_jpeg
+        ref: 1.0.2
+    sdkconfig_options:
+      # The pictures live in PSRAM and are read straight through: longer cache lines suit that.
+      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: y
+      CONFIG_ESP32S3_DATA_CACHE_LINE_32B: n
+      # A loop is about 3 MB: a wide TCP window brings it in faster.
+      CONFIG_LWIP_TCP_WND_DEFAULT: "65534"
+      CONFIG_LWIP_TCP_RECVMBOX_SIZE: "64"
+      CONFIG_LWIP_TCPIP_RECVMBOX_SIZE: "64"
+
+# no modem sleep: it holds incoming packets for up to a beacon interval
+wifi:
+  power_save_mode: none
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_corona
+      variables:
+        data: string
+      then:
+        - lambda: |-
+            corona::update(data.empty() ? std::string_view() : std::string_view(data.c_str(), data.size()));
+
+# Camera, days and the pictures held ("c0 d1 r5 m4000 bff0f"): the companion sends what is missing.
+text_sensor:
+  - platform: template
+    id: view_sel
+    name: View
+    update_interval: never
+
+interval:
+  - interval: 33ms
+    then:
+      - lambda: |-
+          corona::frame();
+          static std::string shown;
+          static uint32_t at = 0;
+          const uint32_t now = millis();
+          if (now - at < 250) return;
+          std::string r = corona::report();
+          if (r != shown || now - at > 60000) {
+            shown = r, at = now;
+            id(view_sel).publish_state(r);
+          }
