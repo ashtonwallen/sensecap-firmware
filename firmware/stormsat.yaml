@@ -1,0 +1,81 @@
+# Storm Satellite: loops of the last hours from weather satellites, starting with the small sectors NOAA photographs
+# every minute because the weather there is dangerous. Tap for the facts, swipe left/right for another place, up/down for
+# color or infrared, drag along the bottom for any moment, hold for the places and settings.
+# No LVGL: stormsat.h keeps about 145 pictures as JPEG in PSRAM and decodes them with Espressif's esp_new_jpeg, half a
+# picture on each core, straight to the panel. Pictures come from companion/sensecap/stormsat.py.
+substitutions:
+  name: sensecap-stormsat
+  friendly: Storm Satellite
+
+esphome:
+  includes:
+    - stormsat.h  # first: it sets the 480x480 canvas before pixels.h
+    - stormsat_font.h
+    - pixels.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          stormsat::init();
+
+esp32:
+  framework:
+    components:
+      - name: espressif/esp_new_jpeg  # SIMD on the S3, several times faster than the ROM's decoder
+        ref: 1.0.2
+    sdkconfig_options:
+      # the pictures and the panel's memory are read straight through: longer cache lines suit that
+      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: y
+      CONFIG_ESP32S3_DATA_CACHE_LINE_32B: n
+      # a larger TCP window than the default 5 KB, so a new loop arrives in a minute; larger still fills the internal RAM
+      CONFIG_LWIP_TCP_WND_DEFAULT: "32768"
+      CONFIG_LWIP_TCP_RECVMBOX_SIZE: "32"
+      CONFIG_LWIP_TCPIP_RECVMBOX_SIZE: "48"
+      CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM: "10"
+      CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM: "32"
+      CONFIG_ESP_WIFI_RX_BA_WIN: "12"
+      CONFIG_LWIP_IRAM_OPTIMIZATION: y
+
+# no modem sleep: it holds incoming packets for up to a beacon interval
+wifi:
+  power_save_mode: none
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  touch_input: !include pet_common.yaml
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  batch_delay: 0ms  # the View report goes out at once: the PC paces the pictures on it
+  actions:
+    - action: set_stormsat
+      variables:
+        data: string
+      then:
+        - lambda: |-
+            stormsat::update(data.empty() ? std::string_view() : std::string_view(data.c_str(), data.size()));
+
+# What the screen wants and holds ("v0 b0 n0 k<boot> c145 l<loop> g<pictures> a<received>"): the PC sends by it.
+text_sensor:
+  - platform: template
+    id: view_sel
+    name: View
+    update_interval: never
+
+interval:
+  - interval: 20ms
+    then:
+      - lambda: |-
+          stormsat::frame();
+          static std::string sent;
+          static uint32_t at = 0;
+          std::string r = stormsat::report();
+          uint32_t now = millis();
+          if (r != sent || now - at > 60000) {
+            sent = r, at = now;
+            id(view_sel).publish_state(r);
+          }
