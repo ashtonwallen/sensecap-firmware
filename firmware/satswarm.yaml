@@ -1,0 +1,49 @@
+# Satellite Swarm: every satellite in use round the Earth, about 17,000, each moving along its own orbit, over an Earth
+# with day, night and city lights. Tap a satellite for its name, launch year, height and speed; tap elsewhere for the
+# next view; swipe left/right for views, up/down for the speed; drag slowly to turn the globe; hold for the menu.
+# No LVGL: satswarm.h draws through pixels.h straight to the panel, with both cores. Orbits come from
+# companion/sensecap/satswarm.py once; the screen moves the satellites itself and goes on if the PC goes away.
+substitutions:
+  name: sensecap-satswarm
+  friendly: Satellite Swarm
+
+esphome:
+  includes:
+    - satswarm.h  # first: it sets the 480x480 canvas before pixels.h
+    - satswarm_font.h
+    - pixels.h
+    - satswarm    # a folder: satswarm.bin, the Earth by day and by night
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::panel = id(screen);  // without px::begin: its second picture isn't needed, and the memory is
+          satswarm::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  touch_input: !include pet_common.yaml
+
+# The orbits and the panel's picture live in PSRAM and are read straight through: longer cache lines suit that.
+esp32:
+  framework:
+    sdkconfig_options:
+      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: y
+      CONFIG_ESP32S3_DATA_CACHE_LINE_32B: n
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_satswarm
+      variables:
+        data: string
+      then:
+        - lambda: satswarm::update(data);
+
+interval:
+  - interval: 30ms
+    then:
+      - lambda: satswarm::frame();
