@@ -7700,7 +7700,7 @@
       "items": [
         [
           "Tap",
-          "The next view: photograph, window, map, flight plan, transcript. It goes back to choosing by itself after three minutes."
+          "The next view: photograph, spacecraft, window, map, flight plan, transcript. It goes back to choosing by itself after three minutes."
         ],
         [
           "Swipe left or right",
@@ -7721,27 +7721,27 @@
       "items": [
         [
           "Clock",
-          "Mission time in hours, minutes and seconds from liftoff; a minus sign means before it. On the right are what the crew were doing, and the date and time in Houston."
+          "Mission time in hours, minutes and seconds from liftoff; a minus sign means before it. Under it are what the crew were doing, and the date and time in Houston. A photograph has its own caption there, and the time it was taken if that is more than half an hour off."
         ],
         [
           "Words",
-          "Who is speaking and what they say, when they said it. When the radio has been quiet for a while, the next thing in the flight plan takes their place, or the time until Apollo 11 comes out from behind the Moon. While Eagle is on the Moon, that is the time until Columbia does."
+          "Who is speaking and what they say, when they said it: the crew in gold, Houston in blue. When the radio has been quiet for a while, the next thing in the flight plan takes their place, or the time until Apollo 11 comes out from behind the Moon. While Eagle is on the Moon, that is the time until Columbia does."
         ],
         [
           "Bottom row",
-          "Height above the Earth and the Moon in miles, and speed. As in Mission Control, speed is measured from the Earth until the Moon's pull takes over at 61:39:58, then from the Moon until 148:07:23. During the climb and the return it is measured from the ground. While Eagle and Columbia are apart, the row is for Columbia."
+          "Height above the Earth and the Moon in miles, and speed. As in Mission Control, speed is measured from the Earth until the Moon's pull takes over at 61:39:58, then from the Moon until 148:07:23. During the climb and the return it is measured from the ground. While Eagle and Columbia are apart, the row is for Columbia, so it is left off the drawings of Eagle."
+        ],
+        [
+          "Spacecraft",
+          "Line drawings of what the ships were doing at that second: the Saturn V dropping its stages, the turn to fetch Eagle, the slow roll, every engine firing with the time left, the landing, the docking and the parachutes. On the way down it gives Eagle's height as it was called out, and the program alarms."
         ],
         [
           "Window",
-          "On the way: the Earth and the Moon as they looked from the ship, both at the same scale, with how wide each was in degrees. Around the Moon: the view ahead from 70 miles up."
+          "Near the Earth: the globe below and the way they have come. On the way: the Earth and the Moon as they looked from the ship, both at the same scale, with how wide each was in degrees. Around the Moon: the view ahead from 70 miles up."
         ],
         [
           "Map",
-          "The flight to scale. Gold is the part flown. The dots are radio, moving at the speed of light: orange from the crew, blue from Houston, grey when nobody is talking. Around the Earth and the Moon it shows the orbit."
-        ],
-        [
-          "Landing",
-          "Eagle's height during the descent, as it was called out."
+          "The flight, with distances to scale and the Earth and the Moon drawn larger. The dashed line is the part flown. The dots are radio, moving at the speed of light: gold from the crew, blue from Houston, grey when nobody is talking. Around the Earth and the Moon it shows the orbit from above, farther out than it was, with the sunlit side filled in."
         ]
       ]
     },
@@ -7750,7 +7750,7 @@
       "items": [
         [
           "View",
-          "Automatic changes between the window, the map and the last photograph, and shows each new photograph when it was taken. The others stay on one view."
+          "Automatic shows each new photograph when it was taken, goes to the drawings when something happens, and changes between the views the rest of the time. The others stay on one view."
         ],
         [
           "Silences",
@@ -7779,7 +7779,11 @@
         ],
         [
           "Flight path",
-          "Worked out from the positions and speeds in NASA's Mission Report. Of 79 distances read out during the flight, 66 match to the minute they were given for and 76 are within 1 percent. The times the radio was lost behind the Moon that could be compared match to about a minute."
+          "Worked out from the positions and speeds in NASA's Mission Report. Of 79 distances read out during the flight, 66 match to the minute they were given for and 76 are within 1 percent. The times the radio was lost behind the Moon that could be compared match to about a minute. The climb follows NASA's table of heights and speeds at the engine cutoffs."
+        ],
+        [
+          "Drawings",
+          "Engine firings, separations and dockings are at the times NASA recorded, and the slow roll runs when the crew said it did, drawn fifty times faster than it turned. The ships are in proportion, but the Saturn V is drawn a third wider than it was. How they move between those times, and where the astronauts walk, is made up."
         ],
         [
           "Flight plan",

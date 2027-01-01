@@ -113,7 +113,7 @@ Everything the flasher offers, from `flasher/catalog.json`. How to use each one 
 | **Natural History Plates** | Old hand-coloured plates from books scanned by the Biodiversity Heritage Library, in six groups (birds, butterflies and moths, shells, fungi, fish, flowers), each with its subject, book, year and illustrator. The plate changes every 10 minutes. Hold for the picker, which also has SHUFFLE. | yes |
 | **NOAA Photo Library** | Public-domain photographs from NOAA's archive via Wikimedia Commons, in six groups (old survey ships, survey crews and instruments, storms and weather, sea life, polar regions, lighthouses), each with NOAA's caption, place, date, photographer and image number. The photograph changes every 10 minutes. Hold for the picker, which also has SHUFFLE. | yes |
 | **Street Walk** | Mapillary street-level sequences played as a slow walk, ride or drive, one frame every four seconds, with a route map and the road, town, date and photographer. RANDOM or eighteen places from the Maine coast to New Zealand; tap to skip ahead, swipe for another route, hold for the places. | yes |
-| **Apollo 11** | The whole mission replayed second by second: NASA's typed radio transcript, 64 photographs at about the times they were taken, the Earth and Moon from the ship's window, the Moon's surface going by, and the flight on a map | no |
+| **Apollo 11** | The whole mission replayed second by second in the style of the 2019 film: NASA's typed radio transcript, 64 photographs at about the times they were taken, line drawings of what the spacecraft were doing, the Earth and Moon from the ship's window, the Moon's surface going by, and the flight on a map | no |
 
 ## Pets
 

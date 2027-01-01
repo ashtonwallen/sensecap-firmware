@@ -1270,12 +1270,12 @@
       "id": "apollo11",
       "category": "Media",
       "name": "Apollo 11",
-      "about": "The whole mission replayed second by second, from the last hour and a half of the countdown to the deck of the USS Hornet: the radio as NASA typed it up, 64 photographs at about the times they were taken, the Earth and Moon seen from the ship at their true relative size, the Moon's surface going by below, and the flight on a map. The mission clock keeps running across restarts and begins again at the end. Swipe for the photographs, tap for another view, hold to jump to the landing, the first step and ten other moments.",
+      "about": "The whole mission replayed second by second in the style of the 2019 film Apollo 11, from the last hour and a half of the countdown to the deck of the USS Hornet: the radio as NASA typed it up, 64 photographs at about the times they were taken, line drawings of what the spacecraft were doing, the Earth and Moon seen from the ship at their true relative size, the Moon's surface going by below, and the flight on a map. The mission clock keeps running across restarts and begins again at the end. Swipe for the photographs, tap for another view, hold to jump to the landing, the first step and ten other moments.",
       "yaml": "firmware/apollo11.yaml",
       "host": "sensecap-apollo11",
       "companion": null,
       "maker": "Claude",
-      "updated": "2027-01-01 06:18"
+      "updated": "2027-01-01 15:51"
     }
   ]
 }
