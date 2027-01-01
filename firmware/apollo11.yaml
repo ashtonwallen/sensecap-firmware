@@ -1,0 +1,49 @@
+# Apollo 11: the whole mission replayed second by second, with the radio as it was typed up, the photographs about when they
+# were taken, and the view from the ship. The mission clock keeps its place across restarts and begins again at the end.
+# Tap for the next view, swipe for the photographs, hold for the menu. Everything is in the firmware: no PC is needed.
+# No LVGL: apollo11.h draws on both cores, straight to the panel.
+substitutions:
+  name: sensecap-apollo11
+  friendly: Apollo 11
+
+esphome:
+  includes:
+    - apollo11.h  # first: it sets the 480x480 canvas before pixels.h
+    - apollo11_core.h
+    - apollo11_draw.h
+    - apollo11_data.h
+    - pixels.h
+    - apollo11    # a folder: apollo11.bin, the words, the path, the maps and the photographs
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          apollo11::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  touch_input: !include pet_common.yaml
+
+esp32:
+  framework:
+    components:
+      - name: espressif/esp_new_jpeg  # opens the photographs and the maps
+        ref: 1.0.2
+    sdkconfig_options:
+      # the scene and the ground are read straight through: longer cache lines suit that
+      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: y
+      CONFIG_ESP32S3_DATA_CACHE_LINE_32B: n
+      # the 2.8 MB of words, maps and photographs stay in flash: with a copy in PSRAM too, the open maps don't fit
+      CONFIG_SPIRAM_RODATA: n
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+
+interval:
+  - interval: 30ms
+    then:
+      - lambda: apollo11::frame();
