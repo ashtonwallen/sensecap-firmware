@@ -7346,5 +7346,267 @@
         ]
       ]
     }
+  ],
+  "dungeontv": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap",
+          "The character's details and a map of the level, with the player as a white square. Tap again to close."
+        ],
+        [
+          "Swipe left",
+          "Another game."
+        ],
+        [
+          "Swipe right",
+          "The game before."
+        ],
+        [
+          "Hold",
+          "The games being played, best first, and the settings. Tap a game to watch it. Swipe to close."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Top left",
+          "The player's name on the server, then the character's level, species and job."
+        ],
+        [
+          "Top right",
+          "Where they are, and Live or how long the player has paused."
+        ],
+        [
+          "Names",
+          "Up to three of the nearest enemies. White is an ordinary fight, yellow is tough and red is dangerous, by the game's own rating."
+        ],
+        [
+          "Bars over the level",
+          "Health. The player always has one, others only when hurt. The game tells spectators an enemy's health in fifths, so those bars move in steps."
+        ],
+        [
+          "Red or green number",
+          "Health the player just lost or won back."
+        ],
+        [
+          "Bottom",
+          "Health and magic, then the game's latest messages in its own colours. Brown in the health bar is what poison will take."
+        ],
+        [
+          "Darker squares",
+          "Seen before but out of sight now. Anything drawn there may have moved."
+        ]
+      ]
+    },
+    {
+      "title": "Settings",
+      "items": [
+        [
+          "Pick",
+          "Best game going goes back to automatic after you have chosen a game yourself."
+        ],
+        [
+          "View",
+          "Hold still moves the view only when the player nears its edge. Follow the player keeps them in the middle."
+        ],
+        [
+          "Stay",
+          "Until it ends, or move to another game every 10 or 30 minutes."
+        ]
+      ]
+    },
+    {
+      "title": "How it works",
+      "items": [
+        [
+          "Picking",
+          "Every game on four public servers is scored by the character's level, how deep they are, how many people are watching and how recently the player moved. A game is left after 45 seconds without a move, or 3 minutes if you chose it."
+        ],
+        [
+          "Watching",
+          "It joins as an anonymous spectator, as the servers' web pages do. It never logs in, plays or chats. Players who have turned spectators off are skipped."
+        ],
+        [
+          "Timing",
+          "Glides and the speed of spells are added here. Everything else is as the server sends it, a moment behind when a lot happens at once."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC",
+          "The companion program and an internet connection. No account or key."
+        ]
+      ]
+    }
+  ],
+  "citypulse": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap a vehicle",
+          "Its card: kind and line, where it is going, how fast, and in Helsinki how late it is. The ring follows it for 30 seconds."
+        ],
+        [
+          "Swipe left or right",
+          "Next or previous city."
+        ],
+        [
+          "Swipe up",
+          "Now: the last twelve hours drawn quickly, then the vehicles in real time."
+        ],
+        [
+          "Swipe down",
+          "The replay from its start."
+        ],
+        [
+          "Drag along the graph",
+          "Look back to that time. The replay goes on from there when you let go."
+        ],
+        [
+          "Hold",
+          "The cities with their local time and the vehicles out now, the length of the replay (off, 3, 12 or 24 hours), and whether the city changes by itself after each replay. Kept across restarts."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Trails",
+          "Every vehicle leaves a line of light in the colour of its kind. No map is drawn underneath: a street shows because something drove along it, and is bright because much does. Fresh light fades in about half an hour of city time. A faint web stays for the rest of the day, so the city is still there at night."
+        ],
+        [
+          "Points",
+          "The vehicles. In real time they move slowly on a map this size."
+        ],
+        [
+          "Small rings",
+          "Helsinki, live: a vehicle has opened its doors at a stop."
+        ],
+        [
+          "Short flashes",
+          "Helsinki, live: a vehicle has asked a traffic light for green."
+        ],
+        [
+          "Clock",
+          "White for now, orange in the replay, in the city's own time. The word beside it says how old the live picture is when that is more than a minute and a half."
+        ],
+        [
+          "Graph",
+          "Vehicles out over the time of the replay. Dotted lines mark hours that were not recorded."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Records all the cities while this firmware is on the screen and keeps the last 24 recorded hours of each. Until there are two hours, the replay starts with a stretch recorded on 1 January 2027."
+        ],
+        [
+          "Data use",
+          "Helsinki sends every movement: about 170 MB an hour on a holiday and more on a working day while it is on the screen, and about 30 MB an hour for all the cities together when it is not."
+        ],
+        [
+          "What is estimated",
+          "The way between two positions. Helsinki's come every few seconds. The other cities' come every 15 to 60 seconds, and a curve between them can cut a corner."
+        ],
+        [
+          "What is missing",
+          "Toronto and Tokyo show the vehicles of one operator each: TTC buses and streetcars, and Toei buses. Their subways send no positions."
+        ]
+      ]
+    }
+  ],
+  "satswarm": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap a satellite",
+          "Its name, what it is, launch year, height and speed, with its orbit drawn. Tap the card or an empty place to close it; it also closes after a minute."
+        ],
+        [
+          "Tap an empty place",
+          "Next view."
+        ],
+        [
+          "Swipe left or right",
+          "Next or previous view: All Orbits, Low Orbit, North Pole, Full Scale."
+        ],
+        [
+          "Swipe up or down",
+          "Faster or slower: real time, 10, 60 or 200 times real speed."
+        ],
+        [
+          "Drag slowly",
+          "Turns the globe. It turns back at the next change of view."
+        ],
+        [
+          "Hold",
+          "The menu: view, speed, which groups to show, automatic view changes, tour, and miles or kilometres. The choices are kept across restarts."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Points",
+          "One for every satellite in use that is published. Ice blue is Starlink, violet the other internet networks (OneWeb, Amazon's Kuiper, Qianfan and Guowang), gold the geostationary ring, green navigation (GPS, Galileo, GLONASS, BeiDou and others), pale the rest, red debris. Those behind the Earth are hidden. Those in the Earth's shadow are dim."
+        ],
+        [
+          "Debris",
+          "What is still tracked from two events: China's missile test on the Fengyun-1C weather satellite in 2007, and the collision of Iridium 33 and Cosmos 2251 in 2009. Other debris isn't shown."
+        ],
+        [
+          "Earth",
+          "Lit as it is at the time shown, seen from a quarter turn away from the Sun. The camera stands still and the Earth turns below it. The pictures of land and city lights are NASA maps, not today's weather."
+        ],
+        [
+          "All Orbits",
+          "Heights are squeezed so that the low orbits and the ring at 22,000 miles fit on one screen. The other views are to scale; Full Scale shows how far out the ring really is."
+        ],
+        [
+          "Time",
+          "Top left is the time of the picture. Faster than real time it runs up to a day ahead, then starts again from now."
+        ],
+        [
+          "Tour",
+          "About once a minute one well-known satellite is shown with its orbit."
+        ]
+      ]
+    },
+    {
+      "title": "How exact it is",
+      "items": [
+        [
+          "Positions",
+          "Worked out on the screen from each satellite's published orbit, with the drift caused by the Earth's bulge. Within about 15 miles for nine in ten, which is less than a pixel. Satellites that have changed course since the orbit was published, or are about to fall back to Earth, can be hundreds or thousands of miles off."
+        ],
+        [
+          "Age",
+          "Orbits are fetched once a day. The menu says how old they are; after two days the main screen does too."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Fetches the orbits from CelesTrak, once a day at most, and sends them in a few seconds. After that the screen runs without the PC."
+        ]
+      ]
+    }
   ]
 }

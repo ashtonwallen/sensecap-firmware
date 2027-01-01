@@ -78,6 +78,9 @@ Everything the flasher offers, from `flasher/catalog.json`. How to use each one 
 | **Solar Corona** | The Sun's outer atmosphere over the last day or two as a smooth loop from GOES-19 and SOHO, with eruptions in amber, a 45-minute difference view, the real Sun on the disc, named planets, and solar X-rays, flares and eruptions along the bottom | yes |
 | **Night Lights** | Last night's Earth from orbit at fifty places: city lights, moonlit cloud, fishing fleets, gas flares and borders, the last seven nights dissolving into each other, with the moon as it stood and NASA's map without cloud to compare | yes |
 | **Webb Now** | What the James Webb Space Telescope is looking at: a survey photo of that piece of sky with the instrument's field drawn on it, the time left, what comes next, and the week's targets on a map of the sky. Visible and infrared light. | yes |
+| **Dungeon TV** | Strangers' live games of Dungeon Crawl Stone Soup in the game's own tiles: gliding figures, health bars, hits and spells, the game's messages, a details page with the level's map, and a list of games to pick from | yes |
+| **City Pulse** | A city's buses, trams, trains, metros and ferries as moving lights whose trails draw the street map, live and as a replay of up to 24 hours; Helsinki, Toronto, Tokyo, Brisbane and Boston. | yes |
+| **Satellite Swarm** | Every satellite in use, about 17,000, as points moving round an Earth with day, night and city lights: Starlink's shells, the geostationary ring, navigation satellites and debris, each in a colour. Four views, real time to 200 times faster; tap one for its name, launch year, height and speed. | yes |
 
 ## Media
 

@@ -32,6 +32,9 @@ Platform, Sun. Also in the TODO since 2026-12-05: Rare Birds (eBird).
 - 2027-01-01: Storm Satellite (GOES one-minute storm sectors and fourteen fixed views), Solar Corona (GOES-19 and SOHO
   loops), Webb Now (this week's targets on survey photos), Night Lights (NASA's night pictures of fifty places). Each ran
   on the screen; touch and looks are not yet checked there by the owner.
+- 2027-01-01: Dungeon TV (live Dungeon Crawl games in their own tiles), City Pulse (transit of five cities as light
+  trails), Satellite Swarm (17,000 satellites on their own orbits). Each ran on the screen; touch and looks are not yet
+  checked there by the owner.
 
 ## Queue (2026-12-05)
 
@@ -41,8 +44,8 @@ Platform, Sun. Also in the TODO since 2026-12-05: Rare Birds (eBird).
 
 Built in batches of three or four; each moves to Done once it has run on the screen.
 
-- Batch 3: Dungeon TV, Dawn Chorus, City Pulse.
-- Batch 4: Satellite Swarm, Apollo 11, Jupiter.
+- Dawn Chorus: built, waiting for the owner's decision on BirdWeather's terms.
+- Batch 4: Apollo 11, Jupiter.
 - Batch 5: Galaxy Collisions, Black Hole, Slime Mold.
 
 Polish means bringing a Codex firmware up to the Plane Spotter standard: views, touch, real data, art.

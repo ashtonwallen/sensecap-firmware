@@ -987,6 +987,39 @@
       "updated": "2027-01-01 04:19"
     },
     {
+      "id": "dungeontv",
+      "category": "Live",
+      "name": "Dungeon TV",
+      "about": "Strangers' live games of Dungeon Crawl Stone Soup, drawn with the game's own tiles. It follows the best game going and moves on when the character dies or the player stops. Figures glide from square to square, hits flash, spells fly, and the game's messages run along the bottom. Tap for the character's details and a map of the level, swipe for another game, hold for the list.",
+      "yaml": "firmware/dungeontv.yaml",
+      "host": "sensecap-dungeontv",
+      "companion": "dungeontv",
+      "maker": "Claude",
+      "updated": "2027-01-01 04:50"
+    },
+    {
+      "id": "citypulse",
+      "category": "Live",
+      "name": "City Pulse",
+      "about": "A city's buses, trams, trains, metros and ferries as moving lights whose trails draw its street map. Shows the vehicles as they drive now, then replays up to the last 24 hours in about five minutes. Helsinki, its centre, Toronto, Tokyo, Brisbane and Boston.",
+      "yaml": "firmware/citypulse.yaml",
+      "host": "sensecap-citypulse",
+      "companion": "citypulse",
+      "maker": "Claude",
+      "updated": "2027-01-01 05:00"
+    },
+    {
+      "id": "satswarm",
+      "category": "Live",
+      "name": "Satellite Swarm",
+      "about": "Every satellite in use round the Earth, about 17,000, each a point of light moving along its own orbit, over an Earth with day, night and city lights. Starlink's shells, the geostationary ring, navigation satellites and debris each have a colour. Four views, real time or up to 200 times faster. Tap a satellite for its name, launch year, height and speed. Hold for the menu.",
+      "yaml": "firmware/satswarm.yaml",
+      "host": "sensecap-satswarm",
+      "companion": "satswarm",
+      "maker": "Claude",
+      "updated": "2027-01-01 05:03"
+    },
+    {
       "id": "deepsky",
       "category": "Media",
       "name": "Deep Sky",
