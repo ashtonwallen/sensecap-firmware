@@ -1,8 +1,11 @@
-// Apollo 11: drawing. The screen is made of two layers: the scene (a photograph, a globe, a map or the ground going by)
-// and the ink on top of it (lettering and lines, one byte a pixel). Rows that changed are put together in internal RAM,
+// Apollo 11: drawing. The screen is made of two layers: the scene (a photograph, a globe or the ground going by) and the
+// ink on top of it (lettering and line drawings, one byte a pixel). Rows that changed are put together in internal RAM,
 // half of them on each core, and sent straight to the panel.
 #pragma once
 #include "apollo11_core.h"
+#ifdef ESP_PLATFORM
+#include "installing.h"
+#endif
 #include <atomic>
 #ifdef ESP_PLATFORM
 #include "freertos/FreeRTOS.h"
@@ -44,9 +47,10 @@ inline void share(Work w, int n) {
 }
 
 // ---- ink ------------------------------------------------------------------------------------------------------------
-enum Ink : uint8_t { CLEAR, WHITE, GREY, DIM, CREW, HOUSTON, PRESS, SHIPS, GOLD, RULE, PANEL, BAR, GREEN, NINKS };
-static const uint32_t INK_RGB[NINKS] = {0, 0xFFFFFF, 0xC4CCD6, 0x8A94A2, 0xFFC466, 0x8FCBFF, 0xCFD8C0, 0x9FE3C6,
-                                        0xFFD891, 0x566070, 0x12161D, 0x273140, 0x7FE08A};
+// The colours of the drawings in Moonwalk One, NASA's film of 1970: chalk white, cyan for the Earth, gold for the Moon, red
+// for an engine that is burning. The crew speak in gold and Houston in cyan.
+enum Ink : uint8_t { CLEAR, WHITE, GREY, DIM, CHALK, EARTH, MOON, FIRE, RULE, NINKS };
+static const uint32_t INK_RGB[NINKS] = {0, 0xF6F6EC, 0xBCC0B6, 0x858A82, 0xE6F2E6, 0x8FDCE2, 0xF0CC7A, 0xF4664C, 0x4A4E48};
 inline uint16_t ink_565[16];
 inline uint8_t *ink = nullptr;       // strength in the high four bits, colour in the low four
 inline uint16_t *scene = nullptr;
@@ -71,13 +75,14 @@ inline void wipe(int y0, int y1) {
 
 struct Glyph { int8_t x, y; uint8_t w, h, advance, spare; uint16_t at; };
 struct Type {
-  uint8_t line, ascent, figure, spare;
+  uint8_t line, ascent, figure, space;
   Glyph glyph[NLETTER];
   const uint8_t *rows() const { return (const uint8_t *) (glyph + NLETTER); }
 };
 inline const Type &type(Face f) { return *(const Type *) (part(P_LETTERS) + ((const uint32_t *) part(P_LETTERS))[f]); }
 inline const Glyph &glyph(const Type &t, char ch) {
-  const uint8_t c = ch;
+  uint8_t c = ch;
+  if (c >= 'a' && c <= 'z' && !t.glyph[c - 32].advance) c -= 32;  // a face with capitals only
   return t.glyph[c >= 32 && c < 127 ? c - 32 : c == 0xA2 ? 95 : c == 0xB0 ? 96 : c == 0xB7 ? 97 : c == 0xE9 ? 98 : 0];
 }
 inline int step_of(const Type &t, char c, bool even) { return even && c >= '0' && c <= '9' ? t.figure : glyph(t, c).advance; }
@@ -85,7 +90,7 @@ inline int width(Face f, const char *s, int n = -1, bool even = false) {
   const Type &t = type(f);
   int w = 0;
   for (int i = 0; n < 0 ? s[i] != 0 : i < n; i++) w += step_of(t, s[i], even);
-  return w;
+  return w ? w - t.space : 0;
 }
 // Writes s with the top of its line at y; align 0 left, 1 centre, 2 right. even: figures all take the same room, so
 // counting numbers stand still.
@@ -132,13 +137,97 @@ inline int wrap(Face f, const char *s, int n, int w, Line *out, int most) {
   return lines;
 }
 
-// A flat panel under lettering goes in the scene, so the letters keep their soft edges.
-inline void panel(int x, int y, int w, int h, uint32_t rgb) {
-  const uint16_t c = px::hex(rgb);
-  for (int j = std::max(0, y); j < std::min(H, y + h); j++) {
-    for (int i = std::max(0, x); i < std::min(W, x + w); i++) scene[j * W + i] = c;
-    dirty[j] = 1;
+// ---- lines in ink -----------------------------------------------------------------------------------------------------
+// Drawings are lines of one width with a faint glow beside them, as on a cel lit from behind.
+inline int clip0 = 0, clip1 = 480;   // rows the lines may use
+static constexpr float GLOW = 3.6f;
+A11_HOT void stroke(float x0, float y0, float x1, float y1, int c, float wide = 2.6f, float glow = 1) {
+  const float dx = x1 - x0, dy = y1 - y0, l2 = dx * dx + dy * dy, l = sqrtf(l2), il2 = l2 > 1e-6f ? 1 / l2 : 0;
+  const float core = wide * 0.5f + 0.5f, reach = core + (glow > 0 ? GLOW : 0), full = std::max(0.0f, core - 1), r2 = reach * reach;
+  const int ya = std::max(clip0, (int) floorf(std::min(y0, y1) - reach)), yb = std::min(clip1 - 1, (int) ceilf(std::max(y0, y1) + reach));
+  for (int y = ya; y <= yb; y++) {
+    const float py = y + 0.5f - y0;
+    float a = std::min(0.0f, dx) - reach, b = std::max(0.0f, dx) + reach;
+    if (fabsf(dy) > 0.01f) {
+      const float m = py * dx / dy, h = reach * l / fabsf(dy);
+      a = std::max(a, m - h), b = std::min(b, m + h);
+    }
+    const int xa = std::max(0, (int) floorf(x0 + a)), xb = std::min(W - 1, (int) ceilf(x0 + b));
+    if (xb < xa) continue;
+    uint8_t *o = ink + y * W;
+    for (int x = xa; x <= xb; x++) {
+      const float px = x + 0.5f - x0, t = std::max(0.0f, std::min(1.0f, (px * dx + py * dy) * il2));
+      const float ex = px - t * dx, ey = py - t * dy, d2 = ex * ex + ey * ey;
+      if (d2 >= r2) continue;
+      int k = 15;
+      if (d2 > full * full) {
+        const float d = sqrtf(d2), g = (reach - d) * (1 / GLOW);
+        k = d < core ? (int) (15 * std::min(1.0f, core - d) + 0.5f) : 0;
+        if (glow > 0) k = std::max(k, (int) (3.4f * glow * g * g));
+      }
+      if (!c) { if (k > 7) o[x] = 0; }
+      else if (k > o[x] >> 4) o[x] = k << 4 | c;
+    }
+    inked[y] = dirty[y] = 1;
   }
+}
+// A line of dashes along a path that is given point by point; the dashes run on across the corners.
+struct Dashes {
+  float on, off;
+  int c;
+  float wide, glow, x = 0, y = 0, at = 0;
+  bool begun = false;
+  void to(float nx, float ny) {
+    if (!begun) {
+      x = nx, y = ny, begun = true;
+      return;
+    }
+    const float dx = nx - x, dy = ny - y, l = sqrtf(dx * dx + dy * dy);
+    for (float s = 0; s < l;) {
+      const float left = (at < on ? on : on + off) - at, e = std::min(l, s + left);
+      if (at < on) stroke(x + dx * s / l, y + dy * s / l, x + dx * e / l, y + dy * e / l, c, wide, glow);
+      at += e - s + 1e-4f, s = e + 1e-4f;
+      if (at >= on + off) at = 0;
+    }
+    x = nx, y = ny;
+  }
+};
+inline void ring(float cx, float cy, float r, int c, float wide = 2.6f, float a0 = 0, float a1 = 360, float glow = 1) {
+  const int n = std::max(6, (int) (r * fabsf(a1 - a0) / 360));
+  for (int i = 0; i < n; i++) {
+    const float a = (a0 + (a1 - a0) * i / n) / DEG, b = (a0 + (a1 - a0) * (i + 1) / n) / DEG;
+    stroke(cx + r * cosf(a), cy - r * sinf(a), cx + r * cosf(b), cy - r * sinf(b), c, wide, glow);
+  }
+}
+// Fills a closed shape: with black to hide what is behind it, or with a colour.
+struct P2 { float x, y; };
+inline void fill(const P2 *p, int n, int c) {
+  float lo = 1e9f, hi = -1e9f;
+  for (int i = 0; i < n; i++) lo = std::min(lo, p[i].y), hi = std::max(hi, p[i].y);
+  for (int y = std::max(clip0, (int) ceilf(lo - 0.5f)); y <= std::min(clip1 - 1, (int) floorf(hi - 0.5f)); y++) {
+    float x[16];
+    int k = 0;
+    for (int i = 0; i < n && k < 16; i++) {
+      const P2 a = p[i], b = p[(i + 1) % n];
+      if ((a.y <= y + 0.5f) != (b.y <= y + 0.5f)) x[k++] = a.x + (b.x - a.x) * (y + 0.5f - a.y) / (b.y - a.y);
+    }
+    std::sort(x, x + k);
+    for (int i = 0; i + 1 < k; i += 2) {
+      const int a = std::max(0, (int) ceilf(x[i] - 0.5f)), b = std::min(W - 1, (int) floorf(x[i + 1] - 0.5f));
+      if (b >= a) memset(ink + y * W + a, c ? 0xF0 | c : 0, b - a + 1), inked[y] = dirty[y] = 1;
+    }
+  }
+}
+// A body seen from above its pole or its orbit: an outline, filled where the Sun shines on it.
+inline void half_lit(float cx, float cy, float r, V3 sun, int c) {
+  ring(cx, cy, r, c, 2.2f);
+  for (int y = (int) (cy - r); y <= (int) (cy + r); y++)
+    for (int x = (int) (cx - r); x <= (int) (cx + r); x++) {
+      const float dx = (x + 0.5f - cx) / r, dy = (cy - y - 0.5f) / r, q = 1 - dx * dx - dy * dy;
+      if (q <= 0 || x < 0 || x >= W || y < clip0 || y >= clip1) continue;
+      const float k = (dx * sun.x + dy * sun.y + sqrtf(q) * sun.z) * r;
+      if (k > 0) ink[y * W + x] = std::max(ink[y * W + x] >> 4, (int) std::min(15.0f, 15 * k)) << 4 | c, inked[y] = dirty[y] = 1;
+    }
 }
 
 // ---- small lights over the scene: the ships, and radio on its way ------------------------------------------------------
@@ -397,6 +486,7 @@ inline uint8_t strip_rows[H / STRIP];
 inline uint32_t pushed = 0;
 A11_HOT void flush(int y, int rows, uint16_t *s) {
 #ifdef ESP_PLATFORM
+  if (px::installing) return;
   for (uint32_t *p = (uint32_t *) s, *end = p + W * rows / 2; p < end; p++) *p = (*p >> 8 & 0x00FF00FF) | (*p & 0x00FF00FF) << 8;
   px::panel->draw_pixels_at(0, y, W, rows, (const uint8_t *) s, esphome::display::COLOR_BITNESS_565, true);
 #else
@@ -421,19 +511,19 @@ A11_HOT void paint_strip(int lane, int i) {
           o[x] = m | m >> 16;
         }
       }
-      for (int q = 0; q < nsparks; q++) {
-        const Spark &p = sparks[q];
-        const float dy = y + 0.5f - p.y;
-        if (fabsf(dy) >= p.r) continue;
-        const int a = std::max(0, (int) (p.x - p.r)), b = std::min(W - 1, (int) (p.x + p.r) + 1);
-        for (int x = a; x <= b; x++) {
-          const float dx = x + 0.5f - p.x, d = 1 - (dx * dx + dy * dy) / (p.r * p.r);
-          if (d <= 0) continue;
-          const int w = (int) (256 * p.strength * d * d);
-          int r, g, bl;
-          px::unpack(o[x], r, g, bl);
-          o[x] = px::rgb(std::min(255, r + (p.red * w >> 8)), std::min(255, g + (p.green * w >> 8)), std::min(255, bl + (p.blue * w >> 8)));
-        }
+    }
+    for (int q = 0; q < nsparks; q++) {
+      const Spark &p = sparks[q];
+      const float dy = y + 0.5f - p.y;
+      if (fabsf(dy) >= p.r) continue;
+      const int a = std::max(0, (int) (p.x - p.r)), b = std::min(W - 1, (int) (p.x + p.r) + 1);
+      for (int x = a; x <= b; x++) {
+        const float dx = x + 0.5f - p.x, d = 1 - (dx * dx + dy * dy) / (p.r * p.r);
+        if (d <= 0) continue;
+        const int w = (int) (256 * p.strength * d * d);
+        int r, g, bl;
+        px::unpack(o[x], r, g, bl);
+        o[x] = px::rgb(std::min(255, r + (p.red * w >> 8)), std::min(255, g + (p.green * w >> 8)), std::min(255, bl + (p.blue * w >> 8)));
       }
     }
     if (!inked[y]) continue;
@@ -572,7 +662,7 @@ inline void draw_discs(int y0, int y1) {
   touch_rows(y0, y1);
 }
 
-// ---- lines on the scene ----------------------------------------------------------------------------------------------------
+// ---- dots on the scene ----------------------------------------------------------------------------------------------------
 inline void blend(int x, int y, uint32_t c, float a) {
   if (x < 0 || y < 0 || x >= W || y >= H || a <= 0) return;
   int r, g, b;
@@ -580,15 +670,6 @@ inline void blend(int x, int y, uint32_t c, float a) {
   px::unpack(o, r, g, b);
   a = std::min(1.0f, a);
   o = px::rgb(r + (int) (((int) (c >> 16) - r) * a), g + (int) (((int) (c >> 8 & 255) - g) * a), b + (int) (((int) (c & 255) - b) * a));
-}
-inline void thin(float x0, float y0, float x1, float y1, uint32_t c, float a, float wide = 1.2f) {
-  const float dx = x1 - x0, dy = y1 - y0, l2 = std::max(1e-6f, dx * dx + dy * dy), m = wide / 2 + 0.6f;
-  for (int y = std::max(0, (int) (std::min(y0, y1) - m)); y <= std::min(H - 1, (int) (std::max(y0, y1) + m + 1)); y++)
-    for (int x = std::max(0, (int) (std::min(x0, x1) - m)); x <= std::min(W - 1, (int) (std::max(x0, x1) + m + 1)); x++) {
-      const float px = x + 0.5f - x0, py = y + 0.5f - y0, t = std::max(0.0f, std::min(1.0f, (px * dx + py * dy) / l2));
-      const float ex = px - t * dx, ey = py - t * dy;
-      blend(x, y, c, a * std::min(1.0f, m - sqrtf(ex * ex + ey * ey)));
-    }
 }
 inline void dot_at(float x, float y, float r, uint32_t c, float a = 1) {
   for (int j = (int) (y - r - 1); j <= (int) (y + r + 1); j++)

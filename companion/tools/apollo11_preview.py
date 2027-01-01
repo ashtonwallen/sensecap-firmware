@@ -2,7 +2,7 @@
 Usage, from companion/:
   uv run python tools/apollo11_preview.py OUT.png [TIME[/VIEW] ...]     mission times, such as 109:42:30 or 20:00/2
   uv run python tools/apollo11_preview.py OUT.png --script "at 20:00; run 500; snap; tap 240 200; snap; ..."
-VIEW is 1 photographs, 2 window, 3 map, 4 flight plan, 5 transcript; without one the firmware picks."""
+VIEW is 1 photographs, 2 window, 3 map, 4 flight plan, 5 transcript, 6 spacecraft; without one the firmware picks."""
 import io
 import os
 import re

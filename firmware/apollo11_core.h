@@ -335,7 +335,8 @@ inline Now now_at(double t) {
   n.t = t, n.sky = sky_at(t);
   place(t, n.sky, n.r, n.v);
   n.turn = round_moon(t) ? over_moon(t) : Turn{0, 0, 0};
-  n.earth_mi = t <= 0 || t >= SPLASH ? 0 : std::max(0.0f, len(n.r) - R_EARTH) / MILE;
+  const float far_ = len(n.r), z = n.r.z / far_;  // the Earth is 21 km thinner through the poles
+  n.earth_mi = t <= 0 || t >= SPLASH ? 0 : std::max(0.0f, far_ - 6378.1f * (1 - z * z / 298.3f)) / MILE;
   n.moon_mi = (round_moon(t) ? n.turn.alt : std::max(0.0f, len(n.r - n.sky.moon) - R_MOON)) / MILE;
   V3 v = n.v;
   if (t < INSERTION || t >= ENTRY) v = v - cross({0, 0, (float) EARTH_TURN}, n.r);  // against the ground below

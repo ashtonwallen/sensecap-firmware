@@ -1,5 +1,6 @@
 # Apollo 11: the whole mission replayed second by second, with the radio as it was typed up, the photographs about when they
-# were taken, and the view from the ship. The mission clock keeps its place across restarts and begins again at the end.
+# were taken, the view from the ship, and line drawings of what the spacecraft was doing, in the manner of the film of 2019.
+# The mission clock keeps its place across restarts and begins again at the end.
 # Tap for the next view, swipe for the photographs, hold for the menu. Everything is in the firmware: no PC is needed.
 # No LVGL: apollo11.h draws on both cores, straight to the panel.
 substitutions:
@@ -11,8 +12,10 @@ esphome:
     - apollo11.h  # first: it sets the 480x480 canvas before pixels.h
     - apollo11_core.h
     - apollo11_draw.h
+    - apollo11_ship.h
     - apollo11_data.h
     - pixels.h
+    - installing.h
     - apollo11    # a folder: apollo11.bin, the words, the path, the maps and the photographs
   on_boot:
     priority: -100
@@ -25,6 +28,14 @@ packages:
   common: !include common.yaml
   hardware: !include hardware.yaml
   touch_input: !include pet_common.yaml
+  installing: !include installing.yaml
+
+ota:
+  - id: !extend updater
+    on_error:
+      - lambda: |-  # the install failed: draw the picture again
+          px::installing = false;
+          apollo11::again = true;
 
 esp32:
   framework:

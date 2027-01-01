@@ -183,10 +183,10 @@ int main(int argc, char **argv) {
     return 0;
   }
   if (what == "widths") {
-    for (const auto &p : PHOTOS) printf("photo %d %s\n", width(LABEL, p.caption), p.caption);
-    for (const auto &p : PLAN) printf("plan %d %s\n", width(BODY, p.name), p.name);
-    for (const auto &p : MOMENTS) printf("moment %d %s\n", width(LABEL, p.name), p.name);
-    for (const auto &p : VOICES) printf("voice %d %s\n", width(LABEL, p.name), p.name);
+    for (const auto &p : PHOTOS) printf("photo %d %s\n", width(SMALL, p.caption), p.caption);
+    for (const auto &p : PLAN) printf("plan %d %s\n", width(CAPTION, p.name), p.name), printf("typed %d %s\n", width(TYPED, p.name), p.name);
+    for (const auto &p : MOMENTS) printf("moment%d %d %s\n", (int) (&p - MOMENTS) % 2, width(SMALL, p.name), p.name);
+    for (const auto &p : VOICES) printf("voice %d %s\n", width(SMALL, p.name), p.name);
     return 0;
   }
   while (std::getline(std::cin, line)) {
@@ -202,6 +202,11 @@ int main(int argc, char **argv) {
     if (c == "swipe" && sscanf(line.c_str(), "swipe %d %d", &a, &b)) swipe(a, b);
     if (c == "drag" && sscanf(line.c_str(), "drag %d %d", &a, &b)) drag(a, b);
     if (c == "view" && sscanf(line.c_str(), "view %d", &a)) hand_view = (View) a, hand_until = now_ms + 600000;
+    if (c == "ink" && sscanf(line.c_str(), "ink %d %d", &a, &b)) {  // how many pixels are drawn on in some rows
+      int n = 0;
+      for (int i = a * 480; i < b * 480; i++) n += ink[i] >> 4 > 7;
+      printf("ink=%d\n", n);
+    }
     if (c == "ground" && sscanf(line.c_str(), "ground %d", &a)) {  // frames that had to stop for a whole piece of ground
       int stalls = 0, pieces = 0;
       for (int ms = 0; ms < a; ms += 33) {
@@ -296,7 +301,7 @@ def test_damaged_words_do_no_harm(board):
 def test_every_name_fits_the_screen(board):
     for line in board(args=("widths",)):
         kind, w, text = line.split(" ", 2)
-        assert 0 < int(w) <= {"photo": 448, "plan": 290, "moment": 210, "voice": 400}[kind], text
+        assert 0 < int(w) <= {"photo": 472, "plan": 456, "typed": 350, "moment0": 204, "moment1": 224, "voice": 440}[kind], text
 
 
 def test_path_agrees_with_what_was_read_out(board):
@@ -312,6 +317,16 @@ def test_path_agrees_with_what_was_read_out(board):
         assert abs(float(board(f"path {t if isinstance(t, int) else s(t)}")[0]["mph"]) * 5280 / 3600 - fps) < off
     pad, sea = board("path -600", f"path {s('196:00')}")
     assert float(pad["earth"]) == float(pad["mph"]) == float(sea["earth"]) == float(sea["mph"]) == 0
+
+
+def test_climb_goes_as_it_was_measured(board):
+    # SP-4029, ascent data: height in feet at the speed of sound and at the greatest pressure, then speed over the ground at the cutoffs
+    sound, pressure, first, second = board("path 66.3", "path 83", "path 162", "path 548.5")
+    assert abs(float(sound["earth"]) * 5280 - 25_736) < 1500 and 600 < float(sound["mph"]) < 860
+    assert abs(float(pressure["earth"]) * 5280 - 44_512) < 1500
+    assert abs(float(first["mph"]) * 5280 / 3600 / 7883 - 1) < 0.05 and abs(float(second["mph"]) * 5280 / 3600 / 21_377 - 1) < 0.05
+    slow = [float(x["mph"]) for x in board(*[f"path {t}" for t in range(2, 162, 4)])]
+    assert slow[2] < 120 and all(b > a * 0.97 for a, b in zip(slow, slow[1:]))      # it was slow off the pad, and only gained
 
 
 def test_radio_goes_when_houston_said():
@@ -341,8 +356,35 @@ def test_begins_again_at_the_end(board):
 
 
 def test_tap_goes_through_the_views(board):
-    r = board(f"at {s('40:00')}", "view 1", "run 100", "?", *["tap 240 200", "?"] * 5)
-    assert [x["view"] for x in r] == ["1", "2", "3", "4", "5", "1"]
+    r = board(f"at {s('40:00')}", "view 1", "run 100", "?", *["tap 240 200", "?"] * 6)
+    assert [x["view"] for x in r] == ["1", "6", "2", "3", "4", "5", "1"]
+
+
+def test_a_card_comes_first_and_any_touch_ends_it(board):
+    title, _, photo = board("run 1500", "ink 190 260", "?", "swipe 400 100", "ink 190 260")
+    assert int(title["ink"]) > 1500 and int(photo["ink"]) == 0                       # APOLLO 11, then the photograph
+    date, _, after = board("run 200", "hold 240 240", f"tap 100 {58 + 2 * 42 + 20}", "run 300", "ink 96 289", "?", "run 3000", "ink 96 289")
+    assert 100 < int(date["ink"]) < 1500 < int(after["ink"])
+
+
+def test_ships_are_drawn_at_every_moment(board):
+    """Every quarter of an hour, and around each event: something is drawn, and the lettering keeps to its own rows."""
+    times = set(range(lists.START + 5, lists.END - 5, 900)) | {t + d for t, _ in lists.PLAN for d in (-3, 3, 40)}
+    times |= set(range(-20, 720, 9)) | set(range(s("102:32"), s("102:47"), 11)) | set(range(s("195:03"), s("195:33"), 17))
+    times = sorted(t for t in times if lists.START <= t < lists.END - 5)
+    got = board(*[c for t in times for c in (f"at {t}", "view 6", "run 66", "ink 96 289")])
+    thin = [(t, g["ink"]) for t, g in zip(times, got) if int(g["ink"]) < 400]
+    assert len(got) == len(times) and not thin, thin[:10]
+
+
+def test_engines_burn_when_the_plan_says():
+    ship = (FIRMWARE / "apollo11_ship.h").read_text(encoding="utf-8")
+    on = [s(f"{h}:{int(m):02d}:{int(float(x)):02d}") for h, m, x in re.findall(r"\{at\((\d+), (\d+), ([\d.]+)\), at\(", ship)]
+    plan = {n: t for t, n in lists.PLAN}
+    for name in ("Translunar injection", "Evasive maneuver", "Lunar orbit insertion", "Second orbit burn", "Separation maneuver",
+                 "Descent orbit insertion", "Powered descent", "Lunar liftoff", "Transearth injection"):
+        assert any(abs(t - plan[name]) <= 2 for t in on), name
+    assert on == sorted(on)
 
 
 def test_swipe_shows_only_photographs_already_taken(board):
@@ -355,7 +397,7 @@ def test_swipe_shows_only_photographs_already_taken(board):
 def test_menu_jumps_and_settings(board):
     opened, landed = board("run 200", "hold 240 240", "?", f"tap 100 {58 + 2 * 42 + 20}", "run 200", "?")
     assert opened["menu"] == "1" and landed["menu"] == "0"
-    assert abs(float(landed["t"]) - s("102:32")) < 2 and landed["view"] == "6"      # the descent
+    assert abs(float(landed["t"]) - s("102:32")) < 2 and landed["view"] == "6"      # the drawing of the descent
     a, b, c = board("run 200", "hold 240 240", "tap 400 345", "?", "tap 400 395", "?", "tap 400 445", "?")
     assert (a["choice"], b["skip"], c["press"]) == ("1", "1", "0") and c["menu"] == "1"
     closed, = board("run 200", "hold 240 240", "tap 440 20", "?")
@@ -394,12 +436,12 @@ def test_keeps_its_place_across_a_restart(board):
     assert abs(float(c["t"]) - s("102:32")) < 60 or abs(float(c["t"]) - float(b["t"])) < 60
 
 
-@pytest.mark.parametrize("when, view", [("20:00", 0), ("20:00", 2), ("98:30", 2), ("98:30", 3), ("150:00", 3)])
+@pytest.mark.parametrize("when, view", [("20:00", 0), ("20:00", 2), ("98:30", 2), ("98:30", 3), ("150:00", 3), ("102:40", 6)])
 def test_restart_in_any_view(board, when, view):
     """The first picture after a start comes before the maps are open, whatever view was left on."""
     (board.work / "again").unlink(missing_ok=True)
     now = 1_800_000_000
-    picks = ["tap 400 345"] * view
+    picks = ["tap 400 345"] * [0, 1, 6, 2, 3, 4, 5].index(view)                   # the order the menu goes through them
     board("run 200", "hold 240 240", *picks, "tap 440 20", f"at {s(when)}", "run 400", prefs="again", unix=now)
     a, = board("run 400", "?", prefs="again", unix=now + 60)
     assert abs(float(a["t"]) - s(when) - 60) < 5 and a["broken"] == "0" and a["choice"] == str(view)

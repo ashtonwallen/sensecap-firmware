@@ -19,6 +19,7 @@ improv_serial:
 
 ota:
   - platform: esphome
+    id: updater
     password: !secret ota_password
 
 time:

@@ -1,4 +1,5 @@
-// Apollo 11: the whole mission, second by second. The mission clock runs from a start time kept across restarts, so the
+// Apollo 11: the whole mission, second by second, in the style of the film Apollo 11 (Todd Douglas Miller, 2019): spaced
+// capitals and wide square figures on black, and chalk-line animation of the ships. The mission clock runs from a start time kept across restarts, so the
 // flight goes on while the screen is off, and begins again when it ends. On the clock hang the words (NASA's typed
 // transcripts), the photographs, the flight plan and the place of the ship between Earth and Moon.
 //
@@ -6,7 +7,8 @@
 // Touch: tap = the next view; swipe = earlier and later photographs; drag = scroll the plan and the log; hold = menu.
 //
 // Two tasks draw: `player` on core 0 works out each frame and `helper` on core 1 takes half of the pixels. The main loop
-// only keeps the choices. See apollo11_core.h for the data and apollo11_draw.h for the drawing.
+// only keeps the choices. See apollo11_core.h for the data, apollo11_draw.h for the drawing and apollo11_ship.h for the
+// ships.
 #pragma once
 #define PX_W 480
 #define PX_H 480
@@ -14,6 +16,7 @@
 #include "pixels.h"
 #include "apollo11_core.h"
 #include "apollo11_draw.h"
+#include "apollo11_ship.h"
 #include "esphome/core/preferences.h"
 #ifdef ESP_PLATFORM
 #include <sys/time.h>
@@ -22,8 +25,9 @@
 namespace apollo11 {
 
 // ---- the mission clock and the choices ------------------------------------------------------------------------------
-enum View : uint8_t { AUTO, PHOTO, WINDOW, MAP, PLANS, LOG, DESCENDING };
-static const char *const VIEW_NAMES[] = {"Automatic", "Photographs", "Window", "Map", "Flight plan", "Transcript"};
+enum View : uint8_t { AUTO, PHOTO, WINDOW, MAP, PLANS, LOG, SHIP };
+static const char *const VIEW_NAMES[] = {"Automatic", "Photographs", "Window", "Map", "Flight plan", "Transcript", "Spacecraft"};
+static const View NEXT[] = {PHOTO, SHIP, MAP, PLANS, LOG, PHOTO, WINDOW};  // what a tap goes to from each
 static const double LENGTH = END - START;
 struct Save {
   uint32_t magic;
@@ -39,6 +43,13 @@ inline uint8_t view_choice = AUTO, skip = 0, no_press = 0;
 inline volatile bool want_save = false;
 inline bool clock_set = false;
 inline float pace = 1;
+inline uint32_t now_ms = 0;
+enum Card : uint8_t { TITLE, DATE };
+inline Card card = TITLE;             // a black card, as between the scenes of the film
+inline uint32_t card_from = 0, card_until = 0;
+inline const char *card_line = "";
+inline void show_card(Card c, int ms, const char *line = "") { card = c, card_from = now_ms, card_until = now_ms + ms, card_line = line; }
+inline bool carded() { return (int32_t) (card_until - now_ms) > 0; }
 
 #ifndef ESP_PLATFORM
 inline int64_t pc_unix = 0;  // the tests set this; the preview leaves it at 0
@@ -60,7 +71,7 @@ inline void set_time(double t) {
   t_now = in_loop(t);
   const int64_t u = unix_ms();
   zero = u ? u - (int64_t) (t_now * 1000) : 0;
-  want_save = true;
+  want_save = true, card_until = now_ms;
 }
 inline void run_clock(float dt) {
   const int64_t u = unix_ms();
@@ -73,13 +84,13 @@ inline void run_clock(float dt) {
     const double right = in_loop((u - zero) / 1000.0);
     if (fabs(right - t_now) > 0.4 && fabs(right - t_now) < LENGTH / 2) t_now = right;  // millis drifts a little
   }
-  if (t_now >= END || t_now < START) set_time(t_now);
+  if (t_now >= END || t_now < START) set_time(t_now), show_card(TITLE, 5000);
   else if (u && pace != 1) zero = u - (int64_t) (t_now * 1000);
 }
 
 // ---- what is being said ------------------------------------------------------------------------------------------------
 static constexpr float SPEAKING = 14.5f, LINGER = 9;  // characters a second; seconds the last words stay up
-static const int LEFT = 16, RIGHT = 464, WORDS_TOP = 290, WORDS_END = 434, LINE = 30, NAME = 24;
+static const int LEFT = 16, RIGHT = 464, HEAD_END = 95, WORDS_TOP = 290, LINE = 31, NAME = 28;
 inline bool shown(const Call &c) { return !(no_press && VOICES[c.voice].side == 2); }
 inline int seek(int i, int step) {  // from i, the nearest call in that direction that is shown
   while (i >= 0 && i < words.calls && !shown(words.get(i))) i += step;
@@ -108,7 +119,7 @@ inline void listen() {
   }
   speech = s;
 }
-static const uint8_t SIDE_INK[] = {CREW, HOUSTON, PRESS, SHIPS};
+static const uint8_t SIDE_INK[] = {MOON, EARTH, GREY, GREY};
 
 // ---- small text helpers ---------------------------------------------------------------------------------------------------
 inline void stamp(char *out, size_t n, double t, bool seconds = true) {  // 109:24:48, with a minus before liftoff
@@ -116,7 +127,7 @@ inline void stamp(char *out, size_t n, double t, bool seconds = true) {  // 109:
   if (seconds) snprintf(out, n, "%s%d:%02d:%02d", a < 0 ? "-" : "", (int) (s / 3600), (int) (s / 60 % 60), (int) (s % 60));
   else snprintf(out, n, "%s%d:%02d", a < 0 ? "-" : "", (int) (s / 3600), (int) (s / 60 % 60));
 }
-inline void commas(char *out, size_t n, float v, const char *unit) {
+inline void commas(char *out, size_t n, float v, const char *unit = "") {
   const int x = (int) lroundf(v);
   if (x >= 1000000) snprintf(out, n, "%d,%03d,%03d%s", x / 1000000, x / 1000 % 1000, x % 1000, unit);
   else if (x >= 1000) snprintf(out, n, "%d,%03d%s", x / 1000, x % 1000, unit);
@@ -128,7 +139,22 @@ inline void ahead(char *out, size_t n, double s, const char *lead) {  // "in 2 h
   else if (m < 60) snprintf(out, n, "%s%d min", lead, m);
   else snprintf(out, n, m % 60 ? "%s%d h %d min" : "%s%d h", lead, m / 60, m % 60);
 }
+// Houston's own calendar and clock: liftoff was at 8:32 in the morning there, on Wednesday 16 July.
+inline int32_t houston(double t) { return (int32_t) floor(t) + 16 * 86400 + 8 * 3600 + 32 * 60; }
+inline void date_of(char *out, size_t n, double t, bool clock) {
+  const int32_t s = houston(t);
+  const int h = s / 3600 % 24, k = snprintf(out, n, "July %d, 1969", (int) (s / 86400));
+  if (clock) snprintf(out + k, n - k, "   %d:%02d %s", h % 12 ? h % 12 : 12, (int) (s / 60 % 60), h < 12 ? "AM" : "PM");
+}
 inline bool filler(const char *s) { return !strncmp(s, "Coasting", 8) || !strcmp(s, "Lunar orbit"); }
+// Writes with the letters standing on y.
+inline int put(Face f, int x, int y, const char *s, int c, int align = 1, int n = -1, bool even = false) {
+  return write(f, x, y - type(f).ascent, s, c, align, n, even);
+}
+inline void upper(char *s) {
+  for (; *s; s++)
+    if (*s >= 'a' && *s <= 'z') *s -= 32;
+}
 
 // ---- which view -----------------------------------------------------------------------------------------------------------
 inline View view = PHOTO;
@@ -136,15 +162,16 @@ inline uint32_t hand_until = 0;      // a view or photograph picked by hand stay
 inline View hand_view = PHOTO;
 inline int browse = -1;              // photograph picked by swiping, or -1 for the latest
 inline bool menu = false;
-inline uint32_t now_ms = 0;
 inline float scroll = 0;
 inline int photo_on = -1;            // the one in the scene
+inline uint32_t photo_at = 0;        // when it came up
 inline bool fresh = true;            // the view has just been opened: draw all of it
+inline volatile bool again = false;  // the same, asked for from the main loop
 inline Now now;
 
 inline int latest_photo() { return std::max(0, latest(PHOTOS, t_now)); }
 inline bool near_earth() { return t_now < TLI_END || t_now >= ENTRY || now.earth_mi < 2500; }
-inline bool descending() { return t_now >= DESCENT[0].t - 20 && t_now < DESCENT[count(DESCENT) - 1].t + 25; }
+inline bool descending() { return t_now >= DESCENT[0].t - 20 && t_now < TOUCHDOWN + 25; }
 inline bool dark_below() {  // nothing to see from the window: no sun on the ground ahead, and no Earth in the sky
   const V3 sun = into(now.sky.moon_axes, now.sky.sun), home = unit(into(now.sky.moon_axes, now.sky.moon * -1.0f));
   const V3 below = ball(0, now.turn.lon - 8);
@@ -155,17 +182,23 @@ inline View pick_view() {
   if ((int32_t) (hand_until - now_ms) > 0) return hand_view;
   browse = -1;
   if (view_choice != AUTO) return (View) view_choice;
-  if (descending()) return DESCENDING;
+  if (descending()) return SHIP;
   const double age = t_now - PHOTOS[latest_photo()].t;
-  if (t_now < INSERTION || (age >= 0 && age < 75) || (t_now > 394500 && t_now < 403200) || t_now >= SPLASH) return PHOTO;
-  const int c = (int) (now_ms / 1000 % 300);  // five minutes: the window, the map, then the last photograph
-  if (near_earth()) return c < 240 ? MAP : PHOTO;
-  if (c < 180) return round_moon(t_now) && dark_below() ? MAP : WINDOW;
-  return c < 250 ? MAP : PHOTO;
+  if (age >= 0 && age < 75) return eventful(t_now) && age > 25 ? SHIP : PHOTO;
+  if (eventful(t_now)) return SHIP;
+  const int c = (int) (now_ms / 1000 % 300);  // five minutes, each view in its turn
+  if (t_now < 0 || (t_now > 394500 && t_now < 403200)) return c < 220 ? PHOTO : SHIP;
+  if (t_now >= SPLASH) return c < 220 || t_now > 706860 ? PHOTO : SHIP;
+  if (near_earth()) return c < 90 ? WINDOW : c < 160 ? SHIP : c < 240 ? MAP : PHOTO;
+  if (round_moon(t_now)) return c < 150 ? (dark_below() ? MAP : WINDOW) : c < 205 ? SHIP : c < 255 ? MAP : PHOTO;
+  return c < 90 ? WINDOW : c < 170 ? SHIP : c < 250 ? MAP : PHOTO;
 }
+// The distances and the speed are Columbia's, so they stay away from drawings of Eagle on its own.
+inline bool numbered() { return view == WINDOW || view == MAP || (view == SHIP && !(t_now >= DESCENT[0].t - 20 && t_now < DOCKED2)); }
+inline int words_end() { return numbered() ? 430 : 470; }
 
 // ---- scenes ----------------------------------------------------------------------------------------------------------------
-static const int SCENE_TOP = 62, MID_Y = 170, MID_R = 96;
+static const int MID_Y = 186, MID_R = 88;
 inline double drawn_at = -1e9;
 inline void clear_scene(int y0, int y1) {
   memset(scene + y0 * W, 0, (size_t) (y1 - y0) * W * 2);
@@ -178,7 +211,7 @@ inline void show_photo(int i) {
     uint16_t *o = scene + y * W;
     for (int x = 0; x < W; x++) o[x] = dither(x, y, p[x * 3], p[x * 3 + 1], p[x * 3 + 2]);
   });
-  photo_on = i;
+  photo_on = i, photo_at = now_ms;
   touch_rows(0, H);
 }
 // A place in a body's own axes, on the screen. False when the body is in the way.
@@ -189,17 +222,14 @@ inline bool seen(const Disc &d, V3 p, float &x, float &y) {
   const float ex = x - d.x, ey = y - d.y;
   return z < d.far_ - d.radius * d.radius / d.far_ || ex * ex + ey * ey > d.edge * d.edge;
 }
-inline void name_at(float x, float y, const char *s, int c, int align = 0) {
-  const int w = width(LABEL, s);
-  const int a = align == 1 ? w / 2 : align == 2 ? w : 0;
-  const int at = std::max(6 + a, std::min(474 - w + a, (int) x));
-  for (int i = 0; i < 4; i++) write(LABEL, at + (i == 0) - (i == 1), (int) y + (i == 2) - (i == 3), s, CLEAR, align);  // a dark edge
-  write(LABEL, at, (int) y, s, c, align);
+// A name near something, kept on the screen and in the rows for drawings. Lines make way for it.
+inline void name_at(float x, float y, const char *s, int c, int align = 1) {
+  const int w = width(SMALL, s), a = align == 1 ? w / 2 : align == 2 ? w : 0;
+  const int at = std::max(8, std::min(472 - w, (int) x - a)), base = std::max(TOP + 14, std::min(LOW - 4, (int) y));
+  ink_rect(at - 4, base - 14, w + 8, 17, CLEAR);
+  put(SMALL, at, base, s, c, 0);
 }
-inline void sky_dot(float x, float y, float r, uint32_t c) {
-  dot_at(x, y, r + 1.6f, 0x000000, 0.7f);
-  dot_at(x, y, r, c);
-}
+inline void mark(float x, float y, int c = WHITE, float wide = 9) { stroke(x, y, x, y, CLEAR, wide + 5, 0), stroke(x, y, x, y, c, wide); }
 
 // Earth and Moon as they stood in the windows, both at the same scale.
 inline void draw_window() {
@@ -207,16 +237,16 @@ inline void draw_window() {
   const float ea = asinf(std::min(0.98f, R_EARTH / len(to_earth))), ma = asinf(std::min(0.98f, R_MOON / len(to_moon)));
   const float per = std::min(60.0f, MID_R / (std::max(ea, ma) * DEG)), lens = per * DEG;
   const float er = lens * tanf(ea), mr = lens * tanf(ma), gap = std::min(120.0f, (440 - 2 * er - 2 * mr) / 3);
-  const float ex = 240 - (er + mr + gap) / 1 + er, mx = 240 + (er + mr + gap) - mr;
+  const float ex = 240 - (er + mr + gap) + er, mx = 240 + (er + mr + gap) - mr;
   const Axes ax = earth_axes(now.sky);
   aim(discs[0], false, into(ax, now.r), into(ax, now.sky.sun), lens, ex, MID_Y);
   aim(discs[1], true, into(now.sky.moon_axes, to_moon * -1.0f), into(now.sky.moon_axes, now.sky.sun), lens, mx, MID_Y);
   draw_discs(0, WORDS_TOP);
   char s[40];
-  wipe(106, WORDS_TOP);
-  const float y = MID_Y + std::max(er, mr) + 6;
-  snprintf(s, sizeof(s), "Earth %.1f\xb0", ea * 2 * DEG), name_at(ex, std::min(y, 265.0f), s, GREY, 1);
-  snprintf(s, sizeof(s), "Moon %.1f\xb0", ma * 2 * DEG), name_at(mx, std::min(y, 265.0f), s, GREY, 1);
+  wipe(HEAD_END, WORDS_TOP);
+  const float y = MID_Y + std::max(er, mr) + 22;
+  snprintf(s, sizeof(s), "Earth %.1f\xb0", ea * 2 * DEG), name_at(ex, y, s, GREY);
+  snprintf(s, sizeof(s), "Moon %.1f\xb0", ma * 2 * DEG), name_at(mx, y, s, GREY);
 }
 
 // The sky over the ground: stars where they were, and the Earth when it is up.
@@ -252,12 +282,41 @@ inline void draw_sky() {
   }
 }
 
-// The way there and back, in a frame that turns with the Moon: Earth on the left, Moon on the right, to scale.
+// The globe below, near the Earth: seen from above the ship, with the way it has come.
+inline void draw_globe() {
+  const Axes ax = earth_axes(now.sky);
+  const V3 at = into(ax, now.r), sub = unit(at);
+  const float far_ = R_EARTH * 7;
+  discs[1].on = false;
+  const V3 from = unit(V3{sub.x, sub.y, sub.z * 0.5f}) * far_;
+  aim(discs[0], false, from, into(ax, now.sky.sun), 0, 240, 191);
+  discs[0].lens = 92 * sqrtf(far_ * far_ - R_EARTH * R_EARTH) / R_EARTH, discs[0].edge = 92;
+  draw_discs(0, WORDS_TOP);
+  wipe(HEAD_END, WORDS_TOP);
+  clip0 = TOP, clip1 = LOW;
+  float x, y;
+  const double last = std::min(t_now, (double) SPLASH), first = std::max(0.0, last - 5200);
+  Dashes d{10, 7, WHITE, 2.4f, 0};
+  for (double t = first; t < last + 40; t += 40) {
+    const double u = std::min(t, last);
+    const Sky s = sky_at(u);
+    V3 r, v;
+    place(u, s, r, v);
+    if (seen(discs[0], into(earth_axes(s), r), x, y)) d.to(x, y);
+    else d.begun = false;
+  }
+  if (seen(discs[0], at, x, y)) mark(x, y), name_at(x, y - 14, "Apollo 11", WHITE);
+  clip0 = 0, clip1 = H;
+}
+
+// The way there and back, in a frame that turns with the Moon: Earth on the left, Moon on the right. Distances are to scale
+// from ring to ring; the two bodies are drawn larger.
 struct Spot { int32_t t; float x, y; };
 inline Spot *track = nullptr;
 inline int ntrack = 0, home_from = 0;
-static constexpr float MAP_X = 46, MAP_W = 388, MAP_Y = 178;
-inline void on_map(double t, const Sky &s, V3 r, float &x, float &y) {
+static constexpr float EARTH_X = 62, MOON_X = 428, MAP_Y = 186, EARTH_R = 31, MOON_R = 13, EARTH_RING = 42, MOON_RING = 22;
+static constexpr float MAP_X = EARTH_X + EARTH_RING, MAP_W = MOON_X - MOON_RING - MAP_X;
+inline void on_map(const Sky &s, V3 r, float &x, float &y) {
   const float d = len(s.moon);
   const V3 ex = s.moon * (1 / d), ez = unit(cross(s.moon, s.moon_v)), ey = cross(ez, ex);
   x = MAP_X + MAP_W * dot(r, ex) / d, y = MAP_Y - MAP_W * dot(r, ey) / d;
@@ -269,10 +328,12 @@ inline void plot_track() {
       const Sky s = sky_at(t);
       V3 r, v;
       place(t, s, r, v);
-      Spot &p = track[ntrack++];
-      p.t = (int32_t) t;
-      on_map(t, s, r, p.x, p.y);
       const float speed = len(v), near = std::min(len(r), len(r - s.moon));
+      if (near > 9000) {
+        Spot &p = track[ntrack++];
+        p.t = (int32_t) t;
+        on_map(s, r, p.x, p.y);
+      }
       t += std::max(40.0f, std::min(1500.0f, near * 0.08f / std::max(0.5f, speed)));
     }
   };
@@ -280,135 +341,154 @@ inline void plot_track() {
 }
 inline float ship_x, ship_y;
 inline void draw_path() {
-  clear_scene(0, WORDS_TOP);
-  wipe(106, WORDS_TOP);
+  wipe(HEAD_END, WORDS_TOP);
+  clip0 = TOP, clip1 = LOW;
   const float miles = len(now.sky.moon) / MILE;
-  thin(MAP_X, MAP_Y, MAP_X + MAP_W, MAP_Y, 0x566070, 0.45f, 1);
   for (int i = 1; i * 50000 < miles - 15000; i++) {
     const float x = MAP_X + MAP_W * i * 50000 / miles;
-    thin(x, MAP_Y - 4, x, MAP_Y + 4, 0x8A94A2, 0.8f, 1);
+    stroke(x, MAP_Y - 4, x, MAP_Y + 4, DIM, 1.4f, 0);
     if (i % 2) continue;
     char s[24];
     commas(s, sizeof(s), i * 50000, " mi");
-    write(SMALL, (int) x, (int) MAP_Y + 8, s, DIM, 1);
+    put(SMALL, (int) x, 282, s, DIM);
+    stroke(x, MAP_Y + 9, x, 262, RULE, 1, 0);
   }
-  for (int pass = 0; pass < 2; pass++)
-    for (int i = 1; i < ntrack; i++) {
-      if (i == home_from) continue;
-      const bool flown = track[i].t <= t_now, mine = (i < home_from) == (t_now < TEI);
-      if (flown != (pass == 1)) continue;
-      thin(track[i - 1].x, track[i - 1].y, track[i].x, track[i].y, flown ? 0xFFD891 : 0x7C8AA0, flown ? (mine ? 0.95f : 0.35f) : 0.5f, flown && mine ? 2.0f : 1.2f);
+  stroke(MAP_X + 6, MAP_Y, MAP_X + MAP_W - 6, MAP_Y, RULE, 1.2f, 0);
+  on_map(now.sky, now.r, ship_x, ship_y);
+  const bool out = t_now < TEI;
+  for (int pass = 0; pass < 2; pass++) {  // the way still to go in dots, then the way flown
+    Dashes d = pass ? Dashes{12, 8, CHALK, 2.8f, 1} : Dashes{1.5f, 7, DIM, 1.8f, 0};
+    for (int i = 0; i < ntrack; i++) {
+      if (i == home_from) d.begun = false;
+      const bool mine = (i < home_from) == out, flown = track[i].t <= t_now;
+      if (pass ? flown && mine : !(flown && mine)) d.to(track[i].x, track[i].y);
     }
-  on_map(t_now, now.sky, now.r, ship_x, ship_y);
-  // both bodies at their true size on this scale, lit from where the Sun was
+    if (pass) d.to(ship_x, ship_y);
+  }
   const V3 ex = unit(now.sky.moon), ez = unit(cross(now.sky.moon, now.sky.moon_v)), ey = cross(ez, ex), sun = now.sky.sun;
+  const V3 lit{dot(ex, sun), dot(ey, sun), dot(ez, sun)};
   for (int b = 0; b < 2; b++) {
-    const float r = std::max(2.2f, (b ? R_MOON : R_EARTH) / len(now.sky.moon) * MAP_W), cx = b ? MAP_X + MAP_W : MAP_X;
-    for (int y = (int) (MAP_Y - r - 1); y <= (int) (MAP_Y + r + 1); y++)
-      for (int x = (int) (cx - r - 1); x <= (int) (cx + r + 1); x++) {
-        const float dx = x + 0.5f - cx, dy = y + 0.5f - MAP_Y, q = sqrtf(dx * dx + dy * dy);
-        if (q > r + 0.5f) continue;
-        const float z = sqrtf(std::max(0.0f, r * r - q * q)), l = std::max(0.2f, std::min(1.0f, 0.2f + 1.2f * (dx * dot(ex, sun) - dy * dot(ey, sun) + z * dot(ez, sun)) / r));
-        const uint32_t c = b ? 0xD8D4CC : 0x6FA8F0;
-        blend(x, y, (uint32_t) ((c >> 16) * l) << 16 | (uint32_t) ((c >> 8 & 255) * l) << 8 | (uint32_t) ((c & 255) * l), r - q + 0.5f);
-      }
+    const float x = b ? MOON_X : EARTH_X, r = b ? MOON_RING : EARTH_RING;
+    half_lit(x, MAP_Y, b ? MOON_R : EARTH_R, lit, b ? MOON : EARTH);
+    Dashes d{5, 5, CHALK, 1.8f, 0.5f};
+    for (int a = 0; a <= 360; a += 10) d.to(x + r * cosf(a / DEG), MAP_Y - r * sinf(a / DEG));
+    put(SMALL, (int) x, (int) (MAP_Y + r + 20), b ? "Moon" : "Earth", b ? MOON : EARTH);
   }
-  sky_dot(ship_x, ship_y, 3.6f, 0xFFFFFF);
-  name_at(MAP_X, MAP_Y + 30, "Earth", GREY, 1);
-  name_at(MAP_X + MAP_W, MAP_Y + 30, "Moon", GREY, 1);
-  const bool left = ship_x > 330;
-  name_at(ship_x + (left ? -10 : 10), ship_y < MAP_Y + 3 ? ship_y - 30 : ship_y + 8, "Apollo 11", WHITE, left ? 2 : 0);
+  // its name goes outside the curve: behind it while it draws away from the straight line, ahead of it after that
+  const float side = out ? -1 : 1;
+  float nx, ny;
+  const Sky soon = sky_at(t_now + 1800);
+  V3 r, v;
+  place(t_now + 1800, soon, r, v), on_map(soon, r, nx, ny);
+  const bool left = ((ny - ship_y) * side > 0) == out;
+  if (ship_x < 190) name_at(112, MAP_Y + (out ? -58 : 66), "Apollo 11", WHITE, 0);
+  else if (ship_x > 350) name_at(472, MAP_Y + (out ? -58 : 66), "Apollo 11", WHITE, 2);
+  else name_at(ship_x + (left ? -10 : 10), ship_y + (out ? -8 : 20), "Apollo 11", WHITE, left ? 2 : 0);
+  mark(ship_x, ship_y);
+  clip0 = 0, clip1 = H;
 }
 
-// The globe below, near the Earth: seen from above the ship, with the way it has come.
+// An orbit seen from above it, with the height drawn larger than it was. The day side is where the Sun was.
+static constexpr float ORB_X = 240, ORB_Y = 192, ORB_R = 60, ORB_UP = 17;
+inline void on_orbit(float a, float up, float &x, float &y) {
+  x = ORB_X + (ORB_R + up) * cosf(a), y = ORB_Y - (ORB_R + up) * sinf(a);
+}
+inline void orbit_ring() {
+  Dashes d{1.5f, 7, DIM, 1.8f, 0};
+  float x, y;
+  for (int i = 0; i <= 72; i++) on_orbit(i * 5 / DEG, ORB_UP, x, y), d.to(x, y);
+}
+inline void orbit_name(float a, const char *s, int c, float r = 32, float lift = 0) {
+  float x, y;
+  on_orbit(a, r, x, y);
+  name_at(x, y + 5 - lift, s, c, cosf(a) > 0.35f ? 0 : cosf(a) < -0.35f ? 2 : 1);
+}
 inline void draw_earth_orbit() {
-  const Axes ax = earth_axes(now.sky);
-  const V3 at = into(ax, now.r), sub = unit(at);
-  const float far_ = R_EARTH * 7;
-  discs[1].on = false;
-  const V3 from = unit(V3{sub.x, sub.y, sub.z * 0.5f}) * far_;
-  aim(discs[0], false, from, into(ax, now.sky.sun), 0, 240, MID_Y + 6);
-  discs[0].lens = 102 * sqrtf(far_ * far_ - R_EARTH * R_EARTH) / R_EARTH, discs[0].edge = 102;
-  draw_discs(0, WORDS_TOP);
-  wipe(106, WORDS_TOP);
-  float x0 = 0, y0 = 0, x, y;
-  bool was = false;
-  const double first = std::max(0.0, std::min(t_now, (double) SPLASH) - 5200);
-  for (double t = first; t <= std::min(t_now, (double) SPLASH); t += 40) {
-    const Sky s = sky_at(t);
-    V3 r, v;
-    place(t, s, r, v);
-    const bool is = seen(discs[0], into(earth_axes(s), r), x, y);
-    if (is && was) thin(x0, y0, x, y, 0xFFD891, 0.25f + 0.7f * (float) ((t - first) / 5200), 1.8f);
-    x0 = x, y0 = y, was = is;
-  }
-  if (seen(discs[0], at, x, y)) {
-    if (was) thin(x0, y0, x, y, 0xFFD891, 0.95f, 1.8f);
-    sky_dot(x, y, 4, 0xFFFFFF), name_at(x + 10, y - 28, "Apollo 11", WHITE);
-  }
+  wipe(HEAD_END, WORDS_TOP);
+  clip0 = TOP, clip1 = LOW;
+  const bool out = t_now < LOI;
+  const double ref = out ? TLI - 100 : ENTRY - 300;  // the plane they flew in
+  V3 r, v;
+  const Sky s0 = sky_at(ref);
+  place(ref, s0, r, v);
+  const V3 n = unit(cross(r, v)), sun = now.sky.sun, ex = unit(sun - n * dot(sun, n)) * -1.0f, ey = cross(n, ex);
+  half_lit(ORB_X, ORB_Y, ORB_R, {dot(sun, ex), dot(sun, ey), dot(sun, n)}, EARTH);
+  if (t_now < TLI_END) orbit_ring();
+  float x = 0, y = 0, a = 0;
+  const auto spot = [&](double t) {
+    place(t, sky_at(t), r, v);
+    const float km = std::max(0.0f, len(r) - R_EARTH);
+    a = atan2f(dot(r, ey), dot(r, ex));
+    on_orbit(a, ORB_UP * std::min(1.0f, km / 185) + std::max(0.0f, km - 185) * 0.0045f, x, y);
+    return km < 4300;
+  };
+  Dashes d{10, 7, CHALK, 2.8f, 1};
+  const double last = std::min(t_now, (double) SPLASH), first = out ? std::max(0.0, last - 4900) : ENTRY - 1500;
+  for (double t = first; t < last + 30; t += 30)
+    if (spot(std::min(t, last))) d.to(x, y);
+  spot(t_now), mark(x, y);
+  orbit_name(a, "Apollo 11", WHITE);
+  put(SMALL, 16, 110, "Day", EARTH, 0), put(SMALL, 464, 110, "Night", DIM, 2);
+  clip0 = 0, clip1 = H;
 }
-
-// The Moon as the Earth saw it, with Columbia going round.
 inline void draw_moon_orbit() {
-  discs[0].on = false;
-  const V3 home = into(now.sky.moon_axes, now.sky.moon * -1.0f);
-  aim(discs[1], true, home, into(now.sky.moon_axes, now.sky.sun), 0, 240, MID_Y + 6);
-  const float d = discs[1].far_;
-  discs[1].lens = 100 * sqrtf(d * d - R_MOON * R_MOON) / R_MOON, discs[1].edge = 100;
-  draw_discs(0, WORDS_TOP);
-  wipe(106, WORDS_TOP);
-  float x0 = 0, y0 = 0, x, y;
-  bool was = false;
-  for (int i = -60; i <= 60; i++) {
-    const Turn a = over_moon(t_now + i * 59.5);
-    const bool is = seen(discs[1], ball(a.lat, a.lon) * (R_MOON + a.alt), x, y);
-    if (is && was) thin(x0, y0, x, y, i <= 0 ? 0xFFD891 : 0x9AA6B8, i <= 0 ? 0.9f : 0.5f, 1.6f);
-    x0 = x, y0 = y, was = is;
+  wipe(HEAD_END, WORDS_TOP);
+  clip0 = TOP, clip1 = LOW;
+  // from above the Moon's north pole, with the Earth off to the left
+  const V3 sun = into(now.sky.moon_axes, now.sky.sun);
+  half_lit(ORB_X, ORB_Y, ORB_R, {-sun.x, -sun.y, sun.z}, MOON);
+  orbit_ring();
+  for (int i = -1; i <= 1; i += 2) {  // behind these lines the Moon hides the ship from the Earth
+    Dashes d{3, 7, DIM, 1.6f, 0};
+    d.to(ORB_X, ORB_Y + i * ORB_R), d.to(470, ORB_Y + i * ORB_R);
   }
-  const bool down = on_moon(t_now), two = t_now >= 360720 && t_now < 460980;
-  seen(discs[1], ball(0.674f, 23.473f) * R_MOON, x, y);
-  sky_dot(x, y, 3.2f, 0x7FE08A);
-  name_at(x + 2, y + 8, down ? "Eagle" : "Landing site", GREEN, 1);
-  if (seen(discs[1], ball(now.turn.lat, now.turn.lon) * (R_MOON + now.turn.alt), x, y)) {
-    sky_dot(x, y, 4, 0xFFFFFF), name_at(x, y - 32, two ? "Columbia" : "Apollo 11", WHITE, 1);
-  } else {
-    name_at(240, MID_Y + 84, two ? "Columbia is behind the Moon" : "Apollo 11 is behind the Moon", GREY, 1);
-  }
+  put(SMALL, 470, (int) ORB_Y + 5, "No radio", DIM, 2);
+  stroke(16, ORB_Y, 40, ORB_Y, EARTH, 2, 0.5f), stroke(16, ORB_Y, 24, ORB_Y - 6, EARTH, 2, 0.5f), stroke(16, ORB_Y, 24, ORB_Y + 6, EARTH, 2, 0.5f);
+  put(SMALL, 50, (int) ORB_Y + 5, "Earth", EARTH, 0);
+  const auto angle = [](float lon) { return (lon + 180) / DEG; };
+  Dashes d{10, 7, CHALK, 2.8f, 1};
+  float x, y;
+  for (int i = -50; i <= 0; i++) on_orbit(angle(over_moon(t_now + i * 60).lon), ORB_UP, x, y), d.to(x, y);
+  mark(x, y);
+  const bool down = on_moon(t_now), two = t_now >= UNDOCKED && t_now < DOCKED2;
+  const float site = angle(23.473f), here = angle(now.turn.lon);
+  float sx, sy;
+  on_orbit(site, 0, sx, sy), mark(sx, sy, WHITE, down ? 7 : 5);
+  orbit_name(site, down ? "Eagle" : "Landing site", down ? WHITE : GREY);
+  orbit_name(here, two ? "Columbia" : "Apollo 11", WHITE, 32, cosf(here - site) > 0.9f ? 20 : 0);
+  clip0 = 0, clip1 = H;
 }
 
-// Eagle's height on the way down. Each step on the scale is ten times the one below.
-inline float descent_y(float feet) { return 272 - 170 * log10f((feet + 12) / 12) / log10f(50012 / 12.0f); }
-inline void draw_descent() {
-  const int a = DESCENT[0].t - 20, b = DESCENT[count(DESCENT) - 1].t + 25;
-  auto px_ = [&](double t) { return 92 + 372 * (float) ((t - a) / (b - a)); };
-  clear_scene(0, WORDS_TOP);
-  wipe(64, WORDS_TOP);
-  for (int y = 273; y < WORDS_TOP; y++)
-    for (int x = 0; x < W; x++) scene[y * W + x] = dither(x, y, 78 - (y - 273) * 2, 76 - (y - 273) * 2, 72 - (y - 273) * 2);
-  static const int MARKS[] = {100, 1000, 10000, 50000};
-  for (int m : MARKS) {
-    char s[24];
-    commas(s, sizeof(s), m, " ft");
-    write(SMALL, 84, (int) descent_y(m) - 11, s, DIM, 2);
-    thin(92, descent_y(m), 464, descent_y(m), 0x566070, 0.5f, 1);
-  }
-  const double end = std::min(t_now, (double) DESCENT[count(DESCENT) - 1].t);
-  float x0 = 0, y0 = 0;
-  for (double t = DESCENT[0].t; t <= end + 3.99; t += 4) {
-    const double u = std::min(t, end);
-    const float x = px_(u), y = descent_y(eagle_feet(u));
-    if (t > DESCENT[0].t) thin(x0, y0, x, y, 0xFFD891, 0.95f, 2.2f);
-    x0 = x, y0 = y;
-  }
-  if (t_now >= DESCENT[0].t) sky_dot(x0, y0, 4.5f, 0xFFFFFF);
+// The drawings of the ship, twelve a second as in a film drawn on twos, with what its engine is doing.
+inline void minutes(char *out, size_t n, const char *lead, double s) { snprintf(out, n, "%s%d:%02d", lead, (int) s / 60, (int) s % 60); }
+inline void draw_ship() {
+  wipe(HEAD_END, WORDS_TOP);
+  const V3 up = unit(now.r), v = now.v - cross({0, 0, (float) EARTH_TURN}, now.r);
+  const float tilt = len(v) > 0.01f ? asinf(std::max(-1.0f, std::min(1.0f, dot(unit(v), up)))) * DEG : 90;
+  ship_scene(t_now, tilt, dot(up, now.sky.sun) > 0);
   char s[40];
-  if (t_now >= DESCENT[count(DESCENT) - 1].t) {
-    write(NUM, 110, 236, "Eagle is on the Moon", GREEN);
-  } else {  // the curve leaves this corner empty
-    write(LABEL, 110, 186, "Eagle", GREEN);
-    commas(s, sizeof(s), eagle_feet(t_now), "");
-    const int w = write(BIG, 108, 200, s, WHITE, 0, -1, true);
-    write(NUM, 108 + w + 8, 225, "ft", WHITE);
+  if (descending()) {
+    const float feet = eagle_feet(t_now), rate = (eagle_feet(t_now - 4) - eagle_feet(t_now + 4)) / 8;
+    const bool close = t_now >= CLOSE_UP;  // from far off the path runs along the top and down the right: the figures go below
+    if (t_now < TOUCHDOWN) {
+      commas(s, sizeof(s), feet);
+      const int x = close ? 436 : 96 + width(CLOCK, s, -1, true), y = close ? 146 : 224;
+      put(CLOCK, x, y, s, WHITE, 2, -1, true), put(SMALL, x + 6, y, "ft", WHITE, 0);
+      snprintf(s, sizeof(s), "Down %d ft/s", (int) lroundf(rate));
+      if (t_now > DESCENT[0].t + 30 && rate > 0.4f) put(SMALL, close ? 464 : 98, y + 23, s, GREY, close ? 2 : 0);
+    }
+    if (const char *code = alarm_at(t_now)) snprintf(s, sizeof(s), "Program alarm %s", code), put(SQUARE, 98, 172, s, FIRE, 0);
+    return;
+  }
+  const int row = t_now >= 11 && t_now < INSERTION ? 284 : 112;  // the rocket climbs into the corner above
+  if (const Burn *b = burning(t_now)) {
+    minutes(s, sizeof(s), b->engine == THRUSTERS ? "Thrusters off in " : "Engine off in ", b->off - t_now + 1);
+    put(SMALL, 464, row, s, FIRE, 2);
+  } else if (const Burn *n = next_burn(t_now); n && n->on - t_now < 90) {
+    minutes(s, sizeof(s), n->engine == THRUSTERS ? "Thrusters on in " : "Engine on in ", n->on - t_now + 1);
+    put(SMALL, 464, row, s, GREY, 2);
+  } else if (rolling(t_now)) {
+    put(SMALL, 464, 112, "Slow roll", DIM, 2);
   }
 }
 
@@ -417,7 +497,7 @@ inline int spark_y0 = 0, spark_y1 = 0;
 inline void radio() {
   touch_rows(spark_y0, spark_y1);
   nsparks = 0, spark_y0 = spark_y1 = 0;
-  if (view != MAP || menu || near_earth() || round_moon(t_now) || hidden(t_now)) return;
+  if (view != MAP || menu || carded() || near_earth() || round_moon(t_now) || hidden(t_now)) return;
   const float trip = len(now.r) / 299792.0f, s = now_ms % 100000 * 0.001f, every = 0.6f;
   const bool up = speech.side == 1, talk = speech.side == 0 || up;
   for (int i = 0; i < 20 && nsparks < 24; i++) {
@@ -425,85 +505,82 @@ inline void radio() {
     if (age > trip) break;
     const float f = up ? age / trip : 1 - age / trip;
     Spark &p = sparks[nsparks++];
-    p = {MAP_X + (ship_x - MAP_X) * f, MAP_Y + (ship_y - MAP_Y) * f, talk ? 7.0f : 4.5f, 255, 196, 102, talk ? 1.0f : 0.5f};
-    if (up) p.red = 120, p.green = 190, p.blue = 255;
-    if (!talk) p.red = p.green = 190, p.blue = 200;
+    p = {MAP_X + (ship_x - MAP_X) * f, MAP_Y + (ship_y - MAP_Y) * f, talk ? 7.0f : 4.5f, 240, 204, 122, talk ? 1.0f : 0.5f};
+    if (up) p.red = 143, p.green = 220, p.blue = 226;
+    if (!talk) p.red = p.green = p.blue = 190;
   }
   const float a = std::min(MAP_Y, ship_y) - 8, b = std::max(MAP_Y, ship_y) + 8;
   spark_y0 = (int) a, spark_y1 = (int) b + 1;
   touch_rows(spark_y0, spark_y1);
 }
 
-// ---- lettering on the scene -----------------------------------------------------------------------------------------------
+// ---- lettering -----------------------------------------------------------------------------------------------------------------
 inline char top_was[200], low_was[120];
-inline int words_was = -99, page_was = -1, words_top = WORDS_END;
+inline int words_was = -99, page_was = -1, words_top = 470;
 inline char quiet_was[120];
 
+// The mission clock, what is going on (or what the photograph shows), and the date and time in Houston.
 inline void draw_top() {
-  char clock[20], date[40], key[200], cap[64] = "", cap2[64] = "";
+  char clock[20], date[48], key[200], what[64];
   stamp(clock, sizeof(clock), t_now);
   const int p = latest(PLAN, t_now);
-  const char *what = p < 0 ? "" : PLAN[p].name;
-  // Houston's own clock: liftoff was at 8:32 in the morning there, on Wednesday 16 July
-  const int32_t local = (int32_t) floor(t_now) + 16 * 86400 + 8 * 3600 + 32 * 60;
-  const int h = local / 3600 % 24;
-  snprintf(date, sizeof(date), "%d July 1969, %d:%02d %s", (int) (local / 86400), h % 12 ? h % 12 : 12, (int) (local / 60 % 60), h < 12 ? "am" : "pm");
+  snprintf(what, sizeof(what), "%s", p < 0 ? "" : PLAN[p].name);
+  date_of(date, sizeof(date), t_now, true);
   if (view == PHOTO && photo_on >= 0) {
     const Photo &f = PHOTOS[photo_on];
-    char s[20];
-    stamp(s, sizeof(s), f.t, abs(f.t) < 3600);
-    snprintf(cap, sizeof(cap), "%s", f.caption);
-    if (browse >= 0) snprintf(cap2, sizeof(cap2), "%s%s, %d of %d", f.about ? "about " : "", s, photo_on + 1, latest_photo() + 1);
-    else snprintf(cap2, sizeof(cap2), "%s%s", f.about ? "about " : "", s);
+    snprintf(what, sizeof(what), "%s", f.caption);
+    if (browse >= 0 || fabs(t_now - f.t) > 1800) {  // an older one: when it was taken
+      char s[20];
+      stamp(s, sizeof(s), abs(f.t), abs(f.t) < 3600);
+      const int k = snprintf(date, sizeof(date), "Taken %s %s%s", f.about ? "about" : "at", s, f.t < 0 ? " before liftoff" : "");
+      if (browse >= 0) snprintf(date + k, sizeof(date) - k, "   %d of %d", photo_on + 1, latest_photo() + 1);
+    }
   }
-  snprintf(key, sizeof(key), "%d%s%s%s%s", view, clock, date, cap, cap2);
+  snprintf(key, sizeof(key), "%d%s%s%s", view, clock, date, what);
   if (!fresh && !strcmp(key, top_was)) return;
   strcpy(top_was, key);
-  const int end = view == PHOTO ? 106 : SCENE_TOP;
-  wipe(0, end);
-  write(BIG, LEFT - 2, 0, clock, WHITE, 0, -1, true);
-  write(width(LABEL, what) < 236 ? LABEL : SMALL, RIGHT, 9, what, GOLD, 2);
-  write(SMALL, RIGHT, 35, date, GREY, 2);
-  if (cap[0]) {
-    write(LABEL, LEFT, 60, cap, WHITE);
-    write(SMALL, LEFT, 84, cap2, WHITE);
-  }
+  wipe(0, HEAD_END);
+  put(CLOCK, 240, 44, clock, WHITE, 1, -1, true);
+  put(width(CAPTION, what) < 456 ? CAPTION : SMALL, 240, 69, what, WHITE);
+  put(width(SQUARE, date) < 456 ? SQUARE : SMALL, 240, 89, date, GREY);
 }
 inline void draw_numbers() {
-  char a[24], b[24], c[24], key[120];
-  commas(a, sizeof(a), now.earth_mi, " mi"), commas(b, sizeof(b), now.moon_mi, " mi"), commas(c, sizeof(c), now.mph, " mph");
-  snprintf(key, sizeof(key), "%s%s%s", a, b, c);
+  char v[3][24], key[120];
+  commas(v[0], 24, now.earth_mi), commas(v[1], 24, now.moon_mi), commas(v[2], 24, now.mph);
+  snprintf(key, sizeof(key), "%s/%s/%s", v[0], v[1], v[2]);
   if (!fresh && !strcmp(key, low_was)) return;
   strcpy(low_was, key);
-  wipe(WORDS_END, H);
-  ink_rect(LEFT, WORDS_END + 3, RIGHT - LEFT, 1, RULE);
-  const char *const name[] = {"Earth", "Moon", "Speed"}, *const value[] = {a, b, c};
-  static const int X[] = {16, 180, 338};
+  wipe(434, H);
+  static const char *const NAMES[] = {"From Earth", "From Moon", "Speed"}, *const UNITS[] = {"mi", "mi", "mph"};
+  static const int X[] = {86, 240, 394};
   for (int i = 0; i < 3; i++) {
-    write(SMALL, X[i], WORDS_END + 2, name[i], DIM);
-    write(NUM, X[i], WORDS_END + 18, value[i], WHITE, 0, -1, true);
+    const int w = width(NUM, v[i], -1, true), u = width(SMALL, UNITS[i]), x = X[i] - (w + 6 + u) / 2;
+    put(NUM, x, 455, v[i], WHITE, 0, -1, true), put(SMALL, x + w + 6, 455, UNITS[i], GREY, 0);
+    put(SMALL, X[i], 474, NAMES[i], DIM);
   }
 }
 inline void draw_quiet() {
-  char left[48] = "", right[40] = "", head[40] = "", key[120];
+  char left[48] = "", right[40] = "", key[140];
+  const char *head = "";
   if (const Span *s = hidden(t_now)) {
-    strcpy(head, no_radio(t_now) ? "No radio" : "Columbia"), strcpy(left, "Behind the Moon"), ahead(right, sizeof(right), s->to - t_now, "back in ");
+    head = no_radio(t_now) ? "No radio" : "Columbia", strcpy(left, "Behind the Moon"), ahead(right, sizeof(right), s->to - t_now, "back in ");
   } else {
     int p = latest(PLAN, t_now) + 1;
     while (p < count(PLAN) && filler(PLAN[p].name)) p++;
-    if (p < count(PLAN)) strcpy(head, "Next"), snprintf(left, sizeof(left), "%s", PLAN[p].name), ahead(right, sizeof(right), PLAN[p].t - t_now, "in ");
+    if (p < count(PLAN)) head = "Next", snprintf(left, sizeof(left), "%s", PLAN[p].name), ahead(right, sizeof(right), PLAN[p].t - t_now, "in ");
   }
-  const char *fast = pace > 1 ? "Skipping the silence" : "";
-  snprintf(key, sizeof(key), "%s%s%s%s", head, left, right, fast);
+  if (pace > 1) head = "Skipping the silence";
+  snprintf(key, sizeof(key), "%s%s%s", head, left, right);
   if (!fresh && words_was == -1 && !strcmp(key, quiet_was)) return;
   strcpy(quiet_was, key), words_was = -1;
-  wipe(WORDS_TOP, WORDS_END);
-  words_top = head[0] ? 386 : WORDS_END;
-  write(SMALL, LEFT, 382, head, DIM);
-  write(SMALL, RIGHT, 382, fast, GOLD, 2);
-  write(BODY, LEFT, 400, left, WHITE);
-  write(BODY, RIGHT, 400, right, GREY, 2);
+  const int end = words_end();
+  wipe(WORDS_TOP, end + 4);
+  const int y = numbered() ? 372 : end - 30;
+  words_top = left[0] ? y - 46 : end;
+  if (left[0] || pace > 1) put(SMALL, 240, y - 25, head, view == PHOTO ? GREY : DIM);
+  put(CAPTION, 240, y, left, WHITE), put(SMALL, 240, y + 23, right, GREY);
 }
+// Like subtitles: in the middle at the bottom, with the speaker's name over them.
 inline void draw_words() {
   if (speech.quiet || speech.call < 0) {
     draw_quiet();
@@ -511,40 +588,39 @@ inline void draw_words() {
   }
   const Call c = words.get(speech.call);
   static Line lines[130];
-  const int n = wrap(BODY, c.text, c.len, RIGHT - LEFT, lines, 130);
+  const int n = wrap(BODY, c.text, c.len, 444, lines, 130);
   static const int PAGE = 4;
   const int pages = (n + PAGE - 1) / PAGE, page = std::min(pages - 1, (int) (speech.part * n / PAGE));
   if (!fresh && words_was == speech.call && page_was == page) return;
   words_was = speech.call, page_was = page;
-  wipe(WORDS_TOP, WORDS_END);
+  const int end = words_end();
+  wipe(WORDS_TOP, end + 4);
   const int from = page * PAGE, many = std::min(PAGE, n - from);
-  int y = WORDS_END - 4 - many * LINE;
-  for (int i = 0; i < many; i++)
-    write(BODY, LEFT, y + i * LINE, c.text + lines[from + i].from, WHITE, 0, lines[from + i].to - lines[from + i].from);
-  y -= NAME;
-  write(LABEL, LEFT, y, VOICES[c.voice].name, SIDE_INK[VOICES[c.voice].side]);
-  if (speech.before >= 0 && many <= 3 && pages == 1) {  // what it answers, when there is room
+  int y = end - 7 - (many - 1) * LINE;
+  const auto say = [](const Call &k, const Line *l, int n_, int at, int name, int text) {
+    for (int i = 0; i < n_; i++) put(BODY, 240, at + i * LINE, k.text + l[i].from, text, 1, l[i].to - l[i].from);
+    put(SMALL, 240, at - NAME, VOICES[k.voice].name, name);
+  };
+  say(c, lines + from, many, y, SIDE_INK[VOICES[c.voice].side], WHITE);
+  if (speech.before >= 0 && pages == 1) {  // what it answers, when there is room
     const Call b = words.get(speech.before);
     Line bl[4];
-    const int m = wrap(BODY, b.text, b.len, RIGHT - LEFT, bl, 4), top = y - m * LINE - NAME - 2;
-    if (top >= WORDS_TOP) {
-      for (int i = 0; i < m; i++) write(BODY, LEFT, top + NAME + i * LINE, b.text + bl[i].from, DIM, 0, bl[i].to - bl[i].from);
-      write(LABEL, LEFT, top, VOICES[b.voice].name, DIM);
-      y = top;
-    }
+    const int m = wrap(BODY, b.text, b.len, 444, bl, 4), top = y - NAME - 29 - (m - 1) * LINE;
+    const Ink pale = view == PHOTO ? GREY : DIM;
+    if (m < 4 && top - NAME - 14 >= WORDS_TOP) say(b, bl, m, top, pale, pale), y = top;
   }
-  words_top = y;
+  words_top = y - NAME - 16;
 }
-// How much of the scene shows on each row: less behind the lettering.
+// How much of the scene shows on each row: none behind drawings, less behind lettering, and a photograph comes up from black.
 inline void set_shade() {
-  const bool list = menu || view == PLANS || view == LOG;
+  const bool black = menu || carded() || (view != PHOTO && view != WINDOW);
+  const float up = view == PHOTO ? std::min(1.0f, (now_ms - photo_at) / 360.0f) : 1;
   for (int y = 0; y < H; y++) {
-    float k = 1;
-    if (!list) {
-      const float solid = view == PHOTO ? 92 : 30, gone = view == PHOTO ? 150 : 76;  // the caption needs the darker top
-      if (y < gone) k = 0.36f + 0.64f * std::max(0.0f, (y - solid) / (gone - solid));
-      const float a = words_top - 34;
-      if (y > a) k = std::min(k, 1 - 0.76f * std::min(1.0f, (y - a) / 52));
+    float k = black ? 0 : up;
+    if (!black) {
+      if (view == PHOTO) k *= 0.42f + 0.58f * std::max(0.0f, std::min(1.0f, (y - 74) / 60.0f));
+      const float a = words_top - 22;
+      if (y > a) k *= 1 - 0.68f * std::min(1.0f, (y - a) / 46);
     }
     const uint8_t v = (uint8_t) (128 * k);
     if (v != shade[y]) shade[y] = v, dirty[y] = 1;
@@ -552,28 +628,37 @@ inline void set_shade() {
 }
 
 // ---- lists --------------------------------------------------------------------------------------------------------------------
+// Typed along a line with marks, like the flight plan they carried. The bar is how far they are into what is going on.
 inline char list_was[40];
 inline void draw_plan() {
-  static const int ROW = 33, TOP = 68, ROWS = 11;
+  static const int ROW = 34, FROM = 116, ROWS = 11, BAR_X = 108;
   const int cur = std::max(0, latest(PLAN, t_now)), n = count(PLAN);
   const int first = std::max(0, std::min(n - ROWS, cur - 2 + (int) lroundf(-scroll / ROW)));
-  char key[40], s[24];
+  char key[40], s[48];
   snprintf(key, sizeof(key), "p%d %d %d", first, cur, (int) (t_now / 20));
   if (!fresh && !strcmp(key, list_was)) return;
   strcpy(list_was, key);
-  wipe(SCENE_TOP, WORDS_END), clear_scene(SCENE_TOP, WORDS_END);
+  wipe(HEAD_END, H);
+  clip0 = HEAD_END + 4;
+  stroke(BAR_X, 100, BAR_X, 482, GREY, 1.6f, 0);
+  for (int i = -1; i < ROWS * 5; i++) {
+    const float y = FROM + i * ROW / 5.0f;
+    stroke(BAR_X, y, BAR_X + (i % 5 ? 5 : 11), y, GREY, 1.4f, 0);
+  }
   for (int i = 0; i < ROWS && first + i < n; i++) {
-    const int k = first + i, y = TOP + i * ROW;
+    const int k = first + i, y = FROM + i * ROW;
     if (k == cur) {
       const double end = k + 1 < n ? PLAN[k + 1].t : END;
-      panel(8, y - 1, 464, ROW - 2, INK_RGB[PANEL]);
-      panel(8, y - 1, (int) (464 * std::min(1.0, (t_now - PLAN[k].t) / (end - PLAN[k].t))), ROW - 2, INK_RGB[BAR]);
+      ink_rect(BAR_X - 6, y, 6, std::max(2, (int) (ROW * std::min(1.0, (t_now - PLAN[k].t) / (end - PLAN[k].t)))), MOON);
     }
     stamp(s, sizeof(s), PLAN[k].t, false);
-    write(LABEL, 84, y + 3, s, k == cur ? GOLD : DIM, 2, -1, true);
-    write(BODY, 100, y, PLAN[k].name, k < cur ? DIM : k == cur ? WHITE : GREY);
+    put(TYPED, 92, y + 6, s, k == cur ? MOON : DIM, 2);
+    snprintf(s, sizeof(s), "%s", PLAN[k].name), upper(s);
+    put(TYPED, 128, y + 6, s, k < cur ? DIM : k == cur ? WHITE : GREY, 0);
   }
+  clip0 = 0;
 }
+// The transcript as it was typed up: days, hours, minutes and seconds, who, and the words.
 inline void draw_log() {
   const int step = (int) lroundf(scroll / 34);
   int i = std::max(0, words.at(t_now));
@@ -587,21 +672,21 @@ inline void draw_log() {
   snprintf(key, sizeof(key), "l%d", i);
   if (!fresh && !strcmp(key, list_was)) return;
   strcpy(list_was, key);
-  wipe(SCENE_TOP, WORDS_END);
+  wipe(HEAD_END, H);
   static Line lines[130];
-  for (int y = WORDS_END - 4; i >= 0 && y > SCENE_TOP + NAME; i = seek(i - 1, -1)) {
+  static const int STEP = 22, ROOF = 100;
+  for (int y = 472; i >= 0 && y > ROOF + 2 * STEP; i = seek(i - 1, -1)) {
     const Call c = words.get(i);
-    const int n = wrap(BODY, c.text, c.len, RIGHT - LEFT, lines, 130);
-    const int room = (y - SCENE_TOP - NAME - 6) / LINE;
-    if (n > room && y < WORDS_END - 4) break;
+    const int n = wrap(TYPED, c.text, c.len, 452, lines, 130), room = (y - ROOF) / STEP - 1;
+    if (n > room && y < 472) break;
     const int from = std::max(0, n - room);
-    y -= (n - from) * LINE;
-    for (int k = from; k < n; k++) write(BODY, LEFT, y + (k - from) * LINE, c.text + lines[k].from, WHITE, 0, lines[k].to - lines[k].from);
-    y -= NAME;
-    write(LABEL, LEFT, y, VOICES[c.voice].name, SIDE_INK[VOICES[c.voice].side]);
-    stamp(s, sizeof(s), c.t);
-    write(SMALL, RIGHT, y + 3, s, DIM, 2);
-    y -= 8;
+    for (int k = from; k < n; k++) put(TYPED, 14, y - (n - 1 - k) * STEP, c.text + lines[k].from, WHITE, 0, lines[k].to - lines[k].from);
+    y -= (n - from) * STEP;
+    const int32_t a = abs(c.t);
+    snprintf(s, sizeof(s), "%s%02d %02d %02d %02d", c.t < 0 ? "-" : "", (int) (a / 86400), (int) (a / 3600 % 24), (int) (a / 60 % 60), (int) (a % 60));
+    const int w = put(TYPED, 14, y, s, DIM, 0);
+    put(TYPED, 14 + w + 18, y, VOICES[c.voice].name, SIDE_INK[VOICES[c.voice].side], 0);
+    y -= STEP + 10;
   }
 }
 
@@ -609,30 +694,28 @@ inline void draw_log() {
 static const int MENU_Y = 58, CELL_H = 42, SET_Y = 322, SET_H = 50;
 inline void draw_menu() {
   wipe(0, H);
-  write(NUM, LEFT, 14, "Go to", WHITE);
-  write(NUM, RIGHT, 14, "Close", GOLD, 2);
+  put(CAPTION, LEFT, 36, "Go to", WHITE, 0), put(CAPTION, RIGHT, 36, "Close", MOON, 2);
   const int here = latest(MOMENTS, t_now + 1);
   for (int i = 0; i < count(MOMENTS); i++) {
-    const int x = i % 2 ? 244 : 8, y = MENU_Y + i / 2 * CELL_H;
-    panel(x, y, 228, CELL_H - 4, INK_RGB[i == here ? BAR : PANEL]);
-    write(LABEL, x + 12, y + 7, MOMENTS[i].name, WHITE);
+    const int x = i % 2 ? 240 : LEFT, y = MENU_Y + i / 2 * CELL_H;
+    ink_rect(x, y, i % 2 ? RIGHT - 240 : 204, 1, RULE);
+    put(SMALL, x, y + 27, MOMENTS[i].name, i == here ? MOON : WHITE, 0);
   }
   const char *const name[] = {"View", "Silences", "Public Affairs commentary"};
   const char *const value[] = {VIEW_NAMES[view_choice], skip ? "Skip" : "Play in full", no_press ? "Hide" : "Show"};
   for (int i = 0; i < 3; i++) {
     const int y = SET_Y + i * SET_H;
-    ink_rect(LEFT, y, RIGHT - LEFT, 1, RULE);
-    write(BODY, LEFT, y + 9, name[i], GREY);
-    write(BODY, RIGHT, y + 9, value[i], GOLD, 2);
+    ink_rect(LEFT, y, RIGHT - LEFT, 1, GREY);
+    put(SMALL, LEFT, y + 31, name[i], GREY, 0), put(SMALL, RIGHT, y + 31, value[i], MOON, 2);
   }
 }
 inline void menu_tap(int x, int y) {
   if (y >= MENU_Y && y < MENU_Y + (count(MOMENTS) + 1) / 2 * CELL_H) {
     const int i = (y - MENU_Y) / CELL_H * 2 + (x >= 240);
-    if (i < count(MOMENTS)) set_time(MOMENTS[i].t), hand_until = now_ms, menu = false;
+    if (i < count(MOMENTS)) set_time(MOMENTS[i].t), hand_until = now_ms, menu = false, show_card(DATE, 2600, MOMENTS[i].name);
   } else if (y >= SET_Y) {
     const int i = (y - SET_Y) / SET_H;
-    if (i == 0) view_choice = (view_choice + 1) % 6, hand_until = now_ms;
+    if (i == 0) view_choice = view_choice == LOG ? AUTO : NEXT[view_choice], hand_until = now_ms;
     if (i == 1) skip ^= 1;
     if (i == 2) no_press ^= 1;
     want_save = true;
@@ -640,6 +723,24 @@ inline void menu_tap(int x, int y) {
     menu = false;
   }
   fresh = true;
+}
+
+// ---- the black cards ------------------------------------------------------------------------------------------------------------
+inline void draw_card() {
+  static uint32_t was = 0;
+  const float age = (now_ms - card_from) * 0.001f;
+  if (card == TITLE) {
+    if (!fresh && age > 1.5f) return;
+    wipe(0, H), draw_title(226, std::min(1.0f, age / 0.9f));
+    if (age > 0.9f) put(SQUARE, 240, 292, "July 16-24, 1969", WHITE);
+    return;
+  }
+  if (!fresh && was == card_from) return;
+  was = card_from;
+  char s[40];
+  date_of(s, sizeof(s), t_now, false);
+  wipe(0, H);
+  put(SQUARE, 240, 236, s, WHITE), put(SMALL, 240, 262, card_line, GREY);
 }
 
 // ---- one frame ----------------------------------------------------------------------------------------------------------------
@@ -657,6 +758,7 @@ inline void hands() {
   }
   was_pressing = px::pressing();
   if (e == px::NONE) return;
+  if (carded()) card_until = now_ms, fresh = true;
   if (menu) {
     if (e == px::TAP) menu_tap(px::event_x, px::event_y);
     return;
@@ -664,10 +766,7 @@ inline void hands() {
   if (e == px::HOLD) {
     menu = fresh = true;
   } else if (e == px::TAP) {
-    static const View NEXT[] = {PHOTO, WINDOW, MAP, PLANS, LOG, PHOTO, WINDOW};
-    hand_view = NEXT[view];
-    if (hand_view == WINDOW && near_earth()) hand_view = MAP;  // too close for a window view
-    hand_until = now_ms + 180000, browse = -1, scroll = 0;
+    hand_view = NEXT[view], hand_until = now_ms + 180000, browse = -1, scroll = 0;
   } else if (e == px::SWIPE_LEFT || e == px::SWIPE_RIGHT) {
     const int last = latest_photo(), at = view == PHOTO && photo_on >= 0 ? photo_on : last;
     browse = view == PHOTO ? std::max(0, std::min(last, at + (e == px::SWIPE_LEFT ? 1 : -1))) : last;
@@ -687,45 +786,51 @@ inline void choose_pace() {
 inline void frame_of(uint32_t ms) {
   const float dt = std::min(1.0f, (ms - now_ms) * 0.001f);
   now_ms = ms;
+  const int day = houston(t_now) / 86400;
   run_clock(dt);
   hands();
   now = now_at(t_now);
   listen();
   choose_pace();
-  View v = pick_view();
-  if (v == WINDOW && near_earth()) v = MAP;
-  static bool was_menu = false;
+  if (houston(t_now) / 86400 == day + 1 && speech.side < 0 && !menu && !carded()) show_card(DATE, 2600);  // midnight in Houston
+  const View v = pick_view();
+  static bool was_menu = false, was_card = false;
   static int kind_was = -1;
-  const int kind = v == MAP || v == WINDOW ? (near_earth() ? 0 : round_moon(t_now) ? 1 : 2) : 3;
-  if (v != view || menu != was_menu || kind != kind_was) fresh = true, view = v;
-  was_menu = menu, kind_was = kind;
+  const int kind = v == MAP || v == WINDOW ? (near_earth() ? 0 : round_moon(t_now) ? 1 : 2) : v == SHIP ? 4 + numbered() : 3;
+  if (v != view || menu != was_menu || kind != kind_was || carded() != was_card) fresh = true, view = v;
+  if (again) again = false, fresh = true;
+  was_menu = menu, kind_was = kind, was_card = carded();
   if (fresh) wipe(0, H), words_was = -99, over_ground = false, drawn_at = -1e9;
-  if ((view != PHOTO || menu) && fresh) photo_on = -1, clear_scene(0, H);
+  if ((view != PHOTO || menu || carded()) && fresh) photo_on = -1, clear_scene(0, H);
   const int steps = pace > 8 ? 3 : 1;
   if (maps_open && round_moon(t_now) && (menu || v != WINDOW)) ground_ready(now, false, steps);  // for when the window comes up
-  if (menu) {
+  if (carded()) {
+    draw_card();
+  } else if (menu) {
     if (fresh) draw_menu();
   } else {
     // the globes take longest to draw, so while silences are skipped they wait: a second from the window, a quarter in orbit
-    const bool moved = fabs(t_now - drawn_at) > (view == WINDOW ? std::max(4.0, (double) pace) : kind == 2 ? 4.0 : std::max(2.0, pace * 0.25));
+    const bool moved = fabs(t_now - drawn_at) > (view == WINDOW && kind == 2 ? std::max(4.0, (double) pace) : kind == 2 ? 4.0 : std::max(2.0, pace * 0.25));
     if (view == PHOTO) show_photo(browse >= 0 ? browse : latest_photo());
     else if (view == PLANS) draw_plan();
     else if (view == LOG) draw_log();
-    else if (view == WINDOW && kind == 1) {
+    else if (view == SHIP) {
+      const uint32_t k = now_ms / 83;
+      if (fresh || (k != cel && (lively || pace > 1 || fabs(t_now - drawn_at) >= 0.5))) cel = k, drawn_at = t_now, draw_ship();
+    } else if (view == WINDOW && kind == 1) {
       ground_ready(now, true, steps);
       if (fabs(t_now - drawn_at) > 0.2) draw_sky(), drawn_at = t_now;
       over_ground = true;
       touch_rows(ground.shape().top, H);
-    } else if (moved || (view == DESCENDING && t_now - drawn_at > 0.25)) {
+    } else if (moved) {
       drawn_at = t_now;
-      if (view == DESCENDING) draw_descent();
-      else if (view == WINDOW) draw_window();
+      if (view == WINDOW) kind ? draw_window() : draw_globe();
       else if (kind == 0) draw_earth_orbit();
       else if (kind == 1) draw_moon_orbit();
       else draw_path();
     }
     draw_top();
-    draw_numbers();
+    if (numbered()) draw_numbers();
     if (view != PLANS && view != LOG) draw_words();
   }
   set_shade();
@@ -738,9 +843,8 @@ inline void frame_of(uint32_t ms) {
 #ifdef ESP_PLATFORM
 inline uint32_t frames = 0, busy_us = 0, worst_us = 0;
 inline void player_task(void *) {
-  show_photo(latest_photo());
-  frame_of(esphome::millis());
-  maps_begin();
+  while (now_ms - card_from < 1100) frame_of(esphome::millis()), vTaskDelay(pdMS_TO_TICKS(10));  // the title writes itself
+  maps_begin();                                                                                   // and stands while these open
   plot_track();
   ESP_LOGI("apollo11", "maps open %u ms after the start, %u KB PSRAM free", (unsigned) esphome::millis(), (unsigned) (heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024));
   for (;;) {
@@ -759,9 +863,10 @@ inline void init() {
   Save v{};
   if (pref.load(&v) && v.magic == MAGIC) {
     t_now = in_loop(v.last), zero = v.zero;
-    view_choice = v.view % 6, skip = v.skip & 1, no_press = v.quiet_press & 1;
+    view_choice = v.view % 7, skip = v.skip & 1, no_press = v.quiet_press & 1;
   }
   now_ms = esphome::millis();
+  show_card(TITLE, 2800);
   now = now_at(t_now);
 #ifdef ESP_PLATFORM
   heap_caps_free(px::buf), heap_caps_free(px::prev);  // rows go straight to the panel
@@ -769,8 +874,7 @@ inline void init() {
   xTaskCreatePinnedToCore(helper_task, "apollo2", 4096, nullptr, 2, &helper, 1);
   xTaskCreatePinnedToCore(player_task, "apollo", 8192, nullptr, 1, &player, 0);
 #else
-  show_photo(latest_photo());  // the same order as on the board
-  frame_of(esphome::millis());
+  frame_of(esphome::millis());  // the same order as on the board
   maps_begin();
   plot_track();
 #endif

@@ -1,10 +1,11 @@
 """Builds the data inside Apollo 11 (firmware/apollo11.h): firmware/apollo11/apollo11.bin and firmware/apollo11_data.h.
 
   uv run --with tifffile --with imagecodecs python tools/apollo11_pack.py
+  uv run python tools/apollo11_pack.py letters      only the lettering again: a second, not half a minute
 
 The sources are fetched once into logs/apollo11 (not in git); see SOURCES for where each comes from.
 In the file, in this order (the header has the offsets):
-  letters   Barlow Semi Condensed, 4 bits a pixel
+  letters   Michroma, Jost and Courier Prime, 4 bits a pixel
   words     every call in time order, in blocks of up to 30 KB packed with deflate
   path      where Apollo 11 was from the Earth's centre: time, position and velocity, joined by smooth curves
   orbit     longitude, latitude and height of Columbia while it circled the Moon, every two minutes
@@ -34,7 +35,7 @@ SVS = "https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a0047
 GIBS = ("https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0"
         "&CRS=EPSG:4326&BBOX=-90,-180,90,180&WIDTH=2048&HEIGHT=1024&FORMAT=image/jpeg&LAYERS=")
 TRANSCRIPTS = "https://www.nasa.gov/wp-content/uploads/static/history/alsj/a11/"
-BARLOW = "https://raw.githubusercontent.com/google/fonts/main/ofl/barlowsemicondensed/"
+FONTS = "https://raw.githubusercontent.com/google/fonts/main/ofl/"
 SOURCES = {
     "a11transcript_tec.html": TRANSCRIPTS + "a11transcript_tec.html",
     "a11transcript_pao.html": TRANSCRIPTS + "a11transcript_pao.html",
@@ -43,9 +44,9 @@ SOURCES = {
     "lroc_color_poles_8k.tif": SVS + "lroc_color_poles_8k.tif",      # its colour without shadows, LRO's camera
     "earth_land.jpg": GIBS + "BlueMarble_NextGeneration",
     "earth_day.jpg": GIBS + "VIIRS_NOAA20_CorrectedReflectance_TrueColor&TIME=2025-07-17",
-    "fonts/BarlowSemiCondensed-Medium.ttf": BARLOW + "BarlowSemiCondensed-Medium.ttf",
-    "fonts/BarlowSemiCondensed-SemiBold.ttf": BARLOW + "BarlowSemiCondensed-SemiBold.ttf",
-    "fonts/OFL.txt": BARLOW + "OFL.txt",                             # their licence
+    "fonts/Michroma-Regular.ttf": FONTS + "michroma/Michroma-Regular.ttf",             # all three: SIL Open Font License
+    "fonts/Jost.ttf": FONTS + "jost/Jost%5Bwght%5D.ttf",
+    "fonts/CourierPrime-Regular.ttf": FONTS + "courierprime/CourierPrime-Regular.ttf",
 }
 TREK = ("https://trek.nasa.gov/tiles/Moon/EQ/LRO_WAC_Mosaic_Global_303ppd_v02/1.0.0/default/default028mm/5/"
         "{y}/{x}.jpg")                                               # the Moon with its relief, LRO's camera
@@ -53,8 +54,15 @@ TREK = ("https://trek.nasa.gov/tiles/Moon/EQ/LRO_WAC_Mosaic_Global_303ppd_v02/1.
 GROUND_LON, GROUND_TILES, PPD = -8, 27, 32      # the strip under the orbit: 8 degrees a piece
 GROUND_LAT = 8.75                               # and this far north and south of the equator, in 480 rows
 LETTERS = "".join(chr(c) for c in range(32, 127)) + "\xa2\xb0\xb7\xe9"
-FACES = [("SMALL", "Medium", 17), ("LABEL", "SemiBold", 21), ("BODY", "Medium", 25), ("NUM", "SemiBold", 25),
-         ("BIG", "SemiBold", 52)]
+CAPITALS = "".join(c for c in LETTERS if not c.islower())
+FIGURES = "0123456789:-,. "
+# The lettering of the film Apollo 11 (2019): wide square capitals for dates and figures, thin spaced capitals for
+# captions; and a typewriter for the transcript and the flight plan, as NASA typed them.
+# name, file, size, weight of a variable font, space between letters, how much bolder in quarter pixels, letters it has
+FACES = [("SMALL", "Jost.ttf", 16, 480, 2, 0, CAPITALS), ("CAPTION", "Jost.ttf", 21, 420, 3, 0, CAPITALS),
+         ("BODY", "Jost.ttf", 26, 450, 0, 0, LETTERS), ("TYPED", "CourierPrime-Regular.ttf", 20, 0, 0, 0, LETTERS),
+         ("SQUARE", "Michroma-Regular.ttf", 13, 0, 3, 1, CAPITALS), ("NUM", "Michroma-Regular.ttf", 18, 0, 0, 1, FIGURES),
+         ("CLOCK", "Michroma-Regular.ttf", 36, 0, 1, 2, FIGURES)]
 
 
 def fetch():
@@ -92,27 +100,33 @@ def rgb(grey: np.ndarray) -> Image.Image:
 
 # ---- letters --------------------------------------------------------------------------------------------------------
 def letters() -> bytes:
-    """Each face: u8 line height, ascent, widest figure, 0; then for every letter i8 x, y, u8 w, h, advance, 0 and
-    u16 offset / 2; then the rows, two pixels a byte, high half first."""
+    """Each face: u8 line height, ascent, widest figure, space between letters; then for every letter i8 x, y, u8 w, h,
+    advance, 0 and u16 offset / 2; then the rows, two pixels a byte, high half first."""
     out, heads = b"", []
-    for _, weight, size in FACES:
-        f = ImageFont.truetype(str(SRC / f"fonts/BarlowSemiCondensed-{weight}.ttf"), size)
-        asc, desc = f.getmetrics()
-        fig = max(round(f.getlength(c)) for c in "0123456789")
+    for _, file, size, weight, space, bold, has in FACES:
+        big = 4 if bold else 1            # a bolder one is drawn four times as large with a wider line, and made smaller
+        f = ImageFont.truetype(str(SRC / "fonts" / file), size * big)
+        if weight:
+            f.set_variation_by_axes([weight])
+        asc, desc = (round(v / big) for v in f.getmetrics())
+        step = {c: round(f.getlength(c) / big) + space for c in has}
+        fig = max(step[c] for c in "0123456789")
         recs, data = b"", b""
         for c in LETTERS:
-            if size > 40 and c not in "0123456789:-,":     # the clock's face needs nothing else
+            if c not in has:
                 recs += struct.pack("<bbBBBBH", 0, 0, 0, 0, 0, 0, 0)
                 continue
-            x0, y0, x1, y1 = f.getbbox(c)
+            x0, y0, x1, y1 = f.getbbox(c, stroke_width=bold)
+            x0, y0, x1, y1 = x0 // big, y0 // big, -(-x1 // big), -(-y1 // big)
             w, h = max(0, x1 - x0), max(0, y1 - y0)
-            im = Image.new("L", (w + w % 2 or 2, h or 1))
-            ImageDraw.Draw(im).text((-x0, -y0), c, font=f, fill=255)
+            im = Image.new("L", ((w + w % 2 or 2) * big, (h or 1) * big))
+            ImageDraw.Draw(im).text((-x0 * big, -y0 * big), c, font=f, fill=255, stroke_width=bold)
+            im = im.resize((im.width // big, im.height // big), Image.BOX) if big > 1 else im
             a = (np.asarray(im).astype(int) * 15 + 127) // 255
-            recs += struct.pack("<bbBBBBH", x0, y0, im.width, im.height, round(f.getlength(c)), 0, len(data) // 2)
+            recs += struct.pack("<bbBBBBH", x0, y0, im.width, im.height, step[c], 0, len(data) // 2)
             data += bytes((a[:, ::2] << 4 | a[:, 1::2]).astype(np.uint8).ravel())
             data += b"\0" * (len(data) % 2)
-        heads.append(struct.pack("<BBBB", asc + desc, asc, fig, 0) + recs + data)
+        heads.append(struct.pack("<BBBB", asc + desc, asc, fig, space) + recs + data)
     at = 4 * len(FACES)
     table = b""
     for h in heads:
@@ -347,7 +361,28 @@ def quote(s: str) -> str:
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
+def only_letters():
+    """Puts new lettering into the packed file and leaves everything else in it as it is."""
+    import re
+    head = HEADER.read_text(encoding="utf-8")
+    a = head.index("PARTS[] = {")
+    b = head.index("};", a)
+    at = [(int(x), int(n)) for x, n in re.findall(r"\{(\d+), (\d+)\}", head[a:b])]
+    old, new = OUT.read_bytes(), letters()
+    padded = new + b"\0" * (-len(new) % 4)
+    move = len(padded) - at[1][0]
+    at = [(0, len(new))] + [(x + move, n) for x, n in at[1:]]
+    OUT.write_bytes(padded + old[at[1][0] - move:])
+    head = head[:a] + "PARTS[] = {\n" + "".join("    " + ", ".join(f"{{{x}, {n}}}" for x, n in at[i:i + 6]) + ",\n"
+                                                for i in range(0, len(at), 6)) + head[b:]
+    head = re.sub(r"enum Face \{.*?\};", "enum Face { " + ", ".join(f[0] for f in FACES) + " };", head)
+    HEADER.write_text(head, encoding="utf-8", newline="\n")
+    print("letters", len(new), "total", OUT.stat().st_size)
+
+
 def main():
+    if sys.argv[1:] == ["letters"]:
+        return only_letters()
     fetch()
     p, axes = path.Path(), path.date_axes()
     text, who, calls = pack_words()

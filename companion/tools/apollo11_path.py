@@ -13,6 +13,7 @@ from pathlib import Path
 
 import numpy as np
 from scipy.integrate import solve_ivp
+from scipy.interpolate import PchipInterpolator
 from scipy.optimize import least_squares
 from skyfield.api import load, load_file, wgs84
 
@@ -190,10 +191,15 @@ LEGS = [("tli", "csm_sep"), ("csm_sep", "evasive"), ("evasive", "mcc_on"), ("mcc
 ROUND = ["loi2", "undock", "sep", "dock2", "jett", "tei_on"]
 LUNAR_TURN = 118.63 * 60      # one turn, from the longitudes above
 LUNAR_ALT = 60.5 * NM
-# Height through the climb and the return, seconds and nautical miles: launch from the heights Public Affairs read out
-# and the Mission Report's table of events, the return from the report's entry table.
-CLIMB = [(0, 0), (60, 4), (80, 7), (120, 24), (162, 36), (180, 43), (240, 62), (300, 76), (360, 87), (420, 95),
-         (480, 100), (552, 101), (709, 103)]
+# The climb, seconds and nautical miles: how high, and how far over the ground. Through the speed of sound, the greatest air
+# pressure and the engine cutoffs from the launch table of SP-4029; between those, smooth, and within a few miles of the
+# distances Public Affairs read out. The return: heights from the Mission Report's entry table.
+CLIMB = [(0, 0), (10, 0.06), (20, 0.25), (30, 0.66), (45, 1.75), (66.3, 4.236), (83, 7.326), (100, 11.6), (120, 17.9),
+         (135.2, 23.76), (156, 33.3), (161.6, 35.70), (168, 38.4), (200, 51.5), (240, 65), (300, 80), (360, 90), (420, 97.5), (460.6, 100.39),
+         (548.2, 101.14), (620, 102.2), (699.3, 103.2), (709.3, 103.18)]
+ACROSS = [(0, 0), (13, 0), (30, 0.06), (50, 0.42), (66.3, 1.05), (83, 2.98), (100, 7.2), (120, 15.6), (135.2, 25.07),
+          (156, 44.25), (161.6, 50.53), (168, 58.35), (200, 98.6), (260, 181.5), (320, 279), (390, 419), (460.6, 599.1), (548.2, 873.9), (620, 1130),
+          (699.3, 1422), (709.3, 1461)]
 FALL = [(0, 65.8), (60, 42), (100, 31), (180, 30), (260, 33), (340, 26), (420, 15), (541, 4.0), (600, 1.6), (929, 0)]
 
 
@@ -205,6 +211,11 @@ def date_axes(t=100 * 3600.0):
 def spin(t):
     """The Earth's turn: the angle of Greenwich, radians, in the axes of date_axes."""
     return np.radians(at(t).gast * 15)
+
+
+@lru_cache
+def _smooth(points):
+    return PchipInterpolator(*zip(*points))
 
 
 class Path:
@@ -246,8 +257,11 @@ class Path:
     def _between(self, t, t0, t1, a, b, heights):
         """Climb and return: along the great circle between two places on the turning Earth."""
         x = (t - t0) / (t1 - t0)
-        h = np.interp(t - t0, [p[0] for p in heights], [p[1] for p in heights]) * NM
-        f = x * x if t0 < 60 else 1 - (1 - x) ** 2.4     # slow off the pad, slow at the end of the return
+        if t0 < 60:
+            h, f = float(_smooth(tuple(CLIMB))(t - t0)) * NM, float(_smooth(tuple(ACROSS))(t - t0)) / ACROSS[-1][1]
+        else:
+            h = np.interp(t - t0, [p[0] for p in heights], [p[1] for p in heights]) * NM
+            f = 1 - (1 - x) ** 2.4                       # slow at the end
         p, q = ball(*a), ball(*b)
         g = np.arccos(np.clip(p @ q, -1, 1))
         u = (np.sin((1 - f) * g) * p + np.sin(f * g) * q) / np.sin(g)

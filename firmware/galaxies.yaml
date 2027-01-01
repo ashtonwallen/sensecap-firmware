@@ -13,6 +13,7 @@ esphome:
     - galaxies_data.h
     - galaxies_font.h
     - pixels.h
+    - installing.h
     - galaxies    # a folder: galaxies.bin, the paths and photographs
   on_boot:
     priority: -100
@@ -25,6 +26,15 @@ packages:
   common: !include common.yaml
   hardware: !include hardware.yaml
   touch_input: !include pet_common.yaml
+  installing: !include installing.yaml
+
+ota:
+  - id: !extend updater
+    on_error:
+      - lambda: |-  # the install failed: draw the picture again
+          px::installing = false;
+          for (auto &s : galaxies::lit_span) s = {0, 480 / 32};
+          galaxies::again = galaxies::menu_dirty = true;
 
 esp32:
   framework:

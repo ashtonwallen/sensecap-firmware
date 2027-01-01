@@ -1,0 +1,8 @@
+# For a firmware that keeps its pictures in flash (CONFIG_SPIRAM_RODATA: n): a bar while another one is installed over it.
+# See installing.h. The firmware adds its own on_error, which draws its picture again if the install fails.
+ota:
+  - id: !extend updater
+    on_begin:
+      - lambda: px::install_bar(0);
+    on_progress:
+      - lambda: px::install_bar(x);

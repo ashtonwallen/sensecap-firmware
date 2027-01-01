@@ -30,6 +30,7 @@
 #ifdef ESP_PLATFORM
 #include "esphome/core/log.h"
 #include "esp_attr.h"
+#include "installing.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "freertos/semphr.h"
@@ -563,7 +564,7 @@ inline void flush(int b, uint16_t *strip) {
   if (w < W)
     for (int j = 0; j < BAND; j++) memmove(strip + j * w, strip + j * W + x0, w * 2);
 #ifdef ESP_PLATFORM
-  panel->draw_pixels_at(x0, b * BAND, w, BAND, (const uint8_t *) strip, esphome::display::COLOR_BITNESS_565, true);
+  if (!installing) panel->draw_pixels_at(x0, b * BAND, w, BAND, (const uint8_t *) strip, esphome::display::COLOR_BITNESS_565, true);
 #else
   for (int j = 0; j < BAND; j++)
     for (int i = 0; i < w; i++) buf[(b * BAND + j) * W + x0 + i] = (uint16_t) bswap(strip[j * w + i]);
