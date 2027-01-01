@@ -1,0 +1,64 @@
+# Polar Vortex: the wind and temperature high over the pole as thousands of particle streams, now and through the
+# 16-day forecast, with the mean wind round 60 degrees that tells when the vortex weakens or reverses.
+# Tap for the next level (19 miles up, 13 miles up, jet stream), hold for the menu (level, pole, speed); swipe
+# left/right for a day later/earlier, up/down for now; drag along the graph for any time.
+# No LVGL: polarvortex.h draws through pixels.h straight to the panel, from its own task. Data comes from
+# companion/sensecap/polarvortex.py.
+substitutions:
+  name: sensecap-polarvortex
+  friendly: Polar Vortex
+
+esphome:
+  includes:
+    - polarvortex.h  # first: it sets the 480x480 canvas before pixels.h
+    - pixels.h
+    - polarvortex_art.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          polarvortex::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  touch_input: !include pet_common.yaml
+
+# The trails and the panel's picture live in PSRAM and are read straight through: longer cache lines suit that.
+esp32:
+  framework:
+    sdkconfig_options:
+      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: y
+      CONFIG_ESP32S3_DATA_CACHE_LINE_32B: n
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_polarvortex
+      variables:
+        data: string
+      then:
+        - lambda: polarvortex::update(data);
+
+# The data set on screen ("v<pole * 3 + level>"): the companion sends that one first.
+text_sensor:
+  - platform: template
+    id: view_sel
+    name: View
+    update_interval: never
+
+interval:
+  - interval: 40ms
+    then:
+      - lambda: |-
+          polarvortex::frame();
+          static std::string shown;
+          static int resend = 0;
+          std::string r = polarvortex::report();
+          if (r != shown || ++resend >= 1500) {
+            shown = r, resend = 0;
+            id(view_sel).publish_state(r);
+          }
