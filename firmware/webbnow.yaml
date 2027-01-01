@@ -1,0 +1,64 @@
+# Webb Now: what the James Webb Space Telescope is looking at, as a sky survey picture with the instrument's field drawn
+# on it, the time left, what comes next, and the week's targets on a map of the sky.
+# Tap for details, swipe left/right for the next or earlier target (up/down: now), hold for the menu (view, light, speed).
+# No LVGL: webbnow.h draws through pixels.h straight to the panel. Data comes from companion/sensecap/webbnow.py.
+substitutions:
+  name: sensecap-webbnow
+  friendly: Webb Now
+
+esphome:
+  includes:
+    - webbnow.h  # first: it sets the 480x480 canvas before pixels.h
+    - pixels.h
+    - webbnow_art.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          webbnow::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  touch_input: !include pet_common.yaml
+
+# The pictures live in PSRAM and are read straight through: longer cache lines suit that.
+esp32:
+  framework:
+    sdkconfig_options:
+      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: y
+      CONFIG_ESP32S3_DATA_CACHE_LINE_32B: n
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_webbnow
+      variables:
+        data: string
+      then:
+        - lambda: webbnow::update(data);
+
+# The pictures the screen wants and those it holds ("w<sets> h<pictures>"): the companion sends what is missing.
+text_sensor:
+  - platform: template
+    id: view_sel
+    name: View
+    update_interval: never
+
+interval:
+  - interval: 33ms
+    then:
+      - lambda: |-
+          webbnow::frame();
+          static std::string shown;
+          static int count = 0;
+          if (++count % 15 == 0) {
+            std::string r = webbnow::report();
+            if (r != shown || count >= 1800) {
+              shown = r, count = 0;
+              id(view_sel).publish_state(r);
+            }
+          }
