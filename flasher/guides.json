@@ -7608,5 +7608,193 @@
         ]
       ]
     }
+  ],
+  "jupiter": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Flick left or right",
+          "The next or the previous view."
+        ],
+        [
+          "Drag",
+          "Moves the map, or turns the globe."
+        ],
+        [
+          "Tap",
+          "Facts for this view: sizes, wind speeds, how fast the clouds run, and the date of the map. In the close views a ring shows the Earth at the same scale. Tap again to close."
+        ],
+        [
+          "Hold",
+          "The menu: the view, the speed of the clouds, and how often the view changes by itself. All three are kept across restarts."
+        ]
+      ]
+    },
+    {
+      "title": "Views",
+      "items": [
+        [
+          "Whole planet",
+          "The disk turns once in two minutes, 300 times faster than the real one. The edge is darkened the way Hubble sees it."
+        ],
+        [
+          "Great Red Spot",
+          "The storm turns anticlockwise once in three days, which is about 26 seconds here. It is a little wider than the Earth."
+        ],
+        [
+          "Equator",
+          "The bright zone in the middle moves east past the belts on both sides. The view drifts along at half its speed, so the zone runs right and the belts run left."
+        ],
+        [
+          "Northern belts",
+          "The fastest jet on the planet, about 330 mph, is along the edge of the white band at 24° N."
+        ],
+        [
+          "Southern ovals",
+          "Oval BA, a storm half as wide as the Earth, and the white ovals south of it."
+        ],
+        [
+          "Belts and zones",
+          "A third of the way round the planet, from 60° N to 60° S."
+        ]
+      ]
+    },
+    {
+      "title": "What is real",
+      "items": [
+        [
+          "The map",
+          "Made by Hubble's OPAL programme from pictures in red, green and violet light. For this screen the contrast and colour are raised, one join between two of Hubble's pictures is smoothed over, and the poles, which Hubble can't see, are filled with the colour next to them."
+        ],
+        [
+          "The winds",
+          "Measured for this firmware by following the clouds between two Hubble maps 9 hours and 25 minutes apart. The jets are typically within 7 m/s of the published wind profile. Above 66° of latitude, and where the clouds couldn't be followed, the published profile is used instead."
+        ],
+        [
+          "Added",
+          "Small slow eddies, so that one pass of the clouds doesn't look just like the last. They are made up, and weaker than the real ones."
+        ],
+        [
+          "Renewal",
+          "Winds alone would draw every cloud out into a thread within a few days. So no cloud is carried further than 18 hours of Jupiter time from the moment Hubble saw it: each part of the map then fades into a fresh copy. New storms never form and old ones never die. It shows how the clouds of December 2025 move, and isn't a forecast."
+        ],
+        [
+          "Speed",
+          "The clouds run 10,000 times faster than real: one second here is 2 hours and 47 minutes there. 5,000 and 25,000 are in the menu."
+        ]
+      ]
+    }
+  ],
+  "apollo11": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap",
+          "The next view: photograph, window, map, flight plan, transcript. It goes back to choosing by itself after three minutes."
+        ],
+        [
+          "Swipe left or right",
+          "Later or earlier photographs, up to the latest one taken so far."
+        ],
+        [
+          "Drag up or down",
+          "Scrolls the flight plan and the transcript."
+        ],
+        [
+          "Hold",
+          "The menu: twelve moments to jump to, and the settings."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Clock",
+          "Mission time in hours, minutes and seconds from liftoff; a minus sign means before it. On the right are what the crew were doing, and the date and time in Houston."
+        ],
+        [
+          "Words",
+          "Who is speaking and what they say, when they said it. When the radio has been quiet for a while, the next thing in the flight plan takes their place, or the time until Apollo 11 comes out from behind the Moon. While Eagle is on the Moon, that is the time until Columbia does."
+        ],
+        [
+          "Bottom row",
+          "Height above the Earth and the Moon in miles, and speed. As in Mission Control, speed is measured from the Earth until the Moon's pull takes over at 61:39:58, then from the Moon until 148:07:23. During the climb and the return it is measured from the ground. While Eagle and Columbia are apart, the row is for Columbia."
+        ],
+        [
+          "Window",
+          "On the way: the Earth and the Moon as they looked from the ship, both at the same scale, with how wide each was in degrees. Around the Moon: the view ahead from 70 miles up."
+        ],
+        [
+          "Map",
+          "The flight to scale. Gold is the part flown. The dots are radio, moving at the speed of light: orange from the crew, blue from Houston, grey when nobody is talking. Around the Earth and the Moon it shows the orbit."
+        ],
+        [
+          "Landing",
+          "Eagle's height during the descent, as it was called out."
+        ]
+      ]
+    },
+    {
+      "title": "Settings",
+      "items": [
+        [
+          "View",
+          "Automatic changes between the window, the map and the last photograph, and shows each new photograph when it was taken. The others stay on one view."
+        ],
+        [
+          "Silences",
+          "Play in full keeps the mission's own pace. Skip runs up to 60 times faster until just before the next words or photograph."
+        ],
+        [
+          "Public Affairs commentary",
+          "NASA's announcer. Hide leaves only the radio."
+        ],
+        [
+          "Start",
+          "A new screen starts three minutes before liftoff. After that the mission keeps its place, also while the power is off, and lasts eight days and seven hours."
+        ]
+      ]
+    },
+    {
+      "title": "What is exact and what isn't",
+      "items": [
+        [
+          "Words",
+          "NASA's own typed transcripts of 1969, unedited, with their mistakes and a few more from the scanning. Three dots mark what the typists couldn't make out, three asterisks a clipped word, a dash a pause. Radio calls are at the second NASA gave; 18 mistyped times were worked out from the calls around them. The commentary has no times of its own, so most of it is placed by the radio calls around it and can be off by a minute or so."
+        ],
+        [
+          "Photographs",
+          "\"About\" means the time was worked out from the words, the flight path or NASA's caption. For the photographs from lunar orbit only the place is sure, and the orbit is a guess. They are cut square, and a few are moved down with black sky added above."
+        ],
+        [
+          "Flight path",
+          "Worked out from the positions and speeds in NASA's Mission Report. Of 79 distances read out during the flight, 66 match to the minute they were given for and 76 are within 1 percent. The times the radio was lost behind the Moon that could be compared match to about a minute."
+        ],
+        [
+          "Flight plan",
+          "Read from a chart in the Mission Report, so times can be off by five minutes."
+        ],
+        [
+          "Earth and Moon",
+          "The sunlight, the turning Earth and the stars are right for the moment. The clouds are from 17 July 2025. The dark sides and the stars are drawn brighter than they looked, and the relief on the Moon a little stronger."
+        ],
+        [
+          "Landing",
+          "Heights between two callouts are filled in."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "Nothing",
+          "Everything is in the firmware; no PC side. Wi-Fi gives it the time, so the mission goes on while the power is off."
+        ]
+      ]
+    }
   ]
 }

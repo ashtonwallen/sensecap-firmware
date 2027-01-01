@@ -113,6 +113,7 @@ Everything the flasher offers, from `flasher/catalog.json`. How to use each one 
 | **Natural History Plates** | Old hand-coloured plates from books scanned by the Biodiversity Heritage Library, in six groups (birds, butterflies and moths, shells, fungi, fish, flowers), each with its subject, book, year and illustrator. The plate changes every 10 minutes. Hold for the picker, which also has SHUFFLE. | yes |
 | **NOAA Photo Library** | Public-domain photographs from NOAA's archive via Wikimedia Commons, in six groups (old survey ships, survey crews and instruments, storms and weather, sea life, polar regions, lighthouses), each with NOAA's caption, place, date, photographer and image number. The photograph changes every 10 minutes. Hold for the picker, which also has SHUFFLE. | yes |
 | **Street Walk** | Mapillary street-level sequences played as a slow walk, ride or drive, one frame every four seconds, with a route map and the road, town, date and photographer. RANDOM or eighteen places from the Maine coast to New Zealand; tap to skip ahead, swipe for another route, hold for the places. | yes |
+| **Apollo 11** | The whole mission replayed second by second: NASA's typed radio transcript, 64 photographs at about the times they were taken, the Earth and Moon from the ship's window, the Moon's surface going by, and the flight on a map | no |
 
 ## Pets
 
@@ -141,6 +142,7 @@ Everything the flasher offers, from `flasher/catalog.json`. How to use each one 
 | **Digital Evolution** | Tierra/Avida-style artificial life on the screen itself: self-copying programs mutate, faster copiers take over, logic tasks evolve for extra CPU time and parasites borrow their neighbours' copy loops. Map coloured by lineage, genome cards, species over time, settings for mutation, world size and speed. | no |
 | **Lenia Creatures** | Bert Chan's Lenia, a continuous Game of Life, on the screen itself: a gallery of known species with their parameters, four arenas of mutating variants with the longest-lived ranked, random soups that sometimes condense into creatures, and a school of gliders. Hold for the mode page. | no |
 | **Ink Tank** | Coloured ink in water, simulated on the screen itself, in nine presets: stir by hand, drops, plumes, jets, spirals, layers, the wake behind a post, convection and paper marbling | no |
+| **Jupiter** | Jupiter's cloud tops moving: Hubble's map of December 2025 carried by the winds measured on it, with the whole planet turning, the Great Red Spot, the belts and the southern ovals up close, 10,000 times faster than real time | no |
 
 ## Stories
 
