@@ -2,8 +2,11 @@
 Portland, Maine, and which other bright satellites (and fresh Starlink trains) pass over soon.
 
 Sources (free, no key):
-  CelesTrak GP elements as TLE: the ISS (CATNR 25544), the `visual` group (~150 brightest objects) and
-  `starlink` (only fresh launches still bunched up as a train are used). Fetched at most every 8 h, cached in logs/iss_tle_*.txt.
+  CelesTrak GP elements as CSV: the ISS (CATNR 25544), the `visual` group (~150 brightest objects) and
+  `starlink` (only fresh launches still bunched up as a train are used). Fetched at most every 8 h and cached in
+  logs/iss_gp, which cupola.py and outpost.py share. Any answer but a good one stops every request for a day (6 h for
+  a server error, 2 h without a connection), longer each time in a row, and the cache stays in use: CelesTrak blocks
+  addresses that repeat failed requests (https://celestrak.org/usage-policy.php).
   Crew: corquaid's people-in-space JSON (GitHub Pages), every 12 h, cached in logs/iss_crew.json.
 Orbits: skyfield (SGP4) here on the PC. The Sun comes from a low-precision formula, so no ephemeris
 download. Visible = satellite sunlit, Sun 6 deg or more below Portland's horizon, satellite 10 deg up.
@@ -11,7 +14,7 @@ download. Visible = satellite sunlit, Sun 6 deg or more below Portland's horizon
 Lines sent to the `set_iss` action (tab-separated; the last field of track/path/sat is a space-separated
 point list):
   now   epoch                                       PC clock, unix seconds
-  src   <LIVE|OLD TLE|NO DATA>  tle_age_h
+  src   <LIVE|OLD TLE|NO DATA>  age_h              age of the ISS elements; the firmware knows old ones as "OLD TLE"
   iss   lat lon alt_km speed_kmh lit el az range_km mag sun_alt          (every 2 s)
   sun   sub_lat sub_lon
   crew  count expedition
@@ -28,12 +31,15 @@ Run: uv run python -m sensecap.iss [--host sensecap-iss.local] [--print] [--once
 """
 import argparse
 import asyncio
+import csv
+import io
 import json
 import logging
 import math
 import re
 import time
 from datetime import datetime, timezone
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -41,6 +47,7 @@ import numpy as np
 
 from . import LOGS
 from .common import Screen, clean, setup_logging
+from .satswarm import HOLD, HOLD_NET, HOLD_SERVER, Store
 
 log = logging.getLogger("sensecap.iss")
 
@@ -48,10 +55,13 @@ LAT, LON, ELEV_M = 43.66, -70.26, 20          # Portland, Maine
 TZ = ZoneInfo("America/New_York")
 UA = {"User-Agent": "sensecap-iss/0.1"}
 GP = "https://celestrak.org/NORAD/elements/gp.php"
-TLE_SOURCES = {"iss": f"{GP}?CATNR=25544&FORMAT=tle", "visual": f"{GP}?GROUP=visual&FORMAT=tle",
-               "starlink": f"{GP}?GROUP=starlink&FORMAT=tle"}
+GP_SOURCES = {"iss": f"{GP}?CATNR=25544&FORMAT=csv", "visual": f"{GP}?GROUP=visual&FORMAT=csv",
+              "starlink": f"{GP}?GROUP=starlink&FORMAT=csv"}
+GP_LEAST = {"iss": 1, "visual": 50, "starlink": 1000}      # fewer satellites than this is not the real file
+GP_CACHE = LOGS / "iss_gp"
+ISS_NUMBER = 25544
 CREW_URL = "https://corquaid.github.io/international-space-station-APIs/JSON/people-in-space.json"
-TLE_EVERY, CREW_EVERY = 8 * 3600, 12 * 3600
+GP_EVERY, CREW_EVERY = 8 * 3600, 12 * 3600
 FAST_EVERY, FULL_EVERY, PASS_EVERY, SATS_EVERY = 2.0, 30.0, 600.0, 600.0
 ISS_STD_MAG = -1.8          # at 1000 km, half lit (McCants convention)
 R_EARTH = 6371.0
@@ -107,40 +117,73 @@ def subsolar(t) -> tuple[float, float]:
     return dec, lon
 
 
-# ---- TLEs -------------------------------------------------------------------------------------------
-def parse_tle(txt: str) -> list[tuple[str, str, str]]:
-    lines = [ln.rstrip() for ln in txt.splitlines() if ln.strip()]
+# ---- orbital elements ---------------------------------------------------------------------------------
+SGP4_MOST = 339999          # the largest catalog number the sgp4 library takes
+
+
+def for_sgp4(row: dict) -> dict:
+    """The number plays no part in the orbit, so one too large for sgp4 (they go up to nine digits) is left out."""
+    return dict(row, NORAD_CAT_ID="0") if int(row["NORAD_CAT_ID"]) > SGP4_MOST else row
+
+
+def parse_gp(txt: str) -> list[dict[str, str]]:
+    """CelesTrak's CSV: for each satellite its fields by name, as skyfield's from_omm takes them. A row that gives no
+    orbit is left out."""
+    from sgp4 import omm
+    from sgp4.api import Satrec
+    try:
+        rows = list(csv.DictReader(io.StringIO(txt)))
+    except csv.Error:
+        return []
     out = []
-    for i in range(len(lines) - 2):
-        if lines[i + 1].startswith("1 ") and lines[i + 2].startswith("2 ") and not lines[i].startswith(("1 ", "2 ")):
-            out.append((lines[i].strip(), lines[i + 1], lines[i + 2]))
-    return out
-
-
-async def fetch_tles(http: httpx.AsyncClient, force: bool = False) -> dict[str, list]:
-    out = {}
-    for key, url in TLE_SOURCES.items():
-        path = LOGS / f"iss_tle_{key}.txt"
-        age = time.time() - path.stat().st_mtime if path.exists() else 1e9
-        if age > TLE_EVERY or force:
-            try:
-                r = await http.get(url, headers=UA, timeout=30)
-                r.raise_for_status()
-                if parse_tle(r.text):
-                    LOGS.mkdir(exist_ok=True)
-                    path.write_text(r.text, encoding="utf-8")
-                    log.info("TLEs %s: %d objects", key, len(parse_tle(r.text)))
-                else:
-                    log.info("TLEs %s: CelesTrak said %r; keeping the cache", key, r.text[:80])
-                    if path.exists():
-                        path.touch()     # don't ask again until the next window
-            except Exception as exc:
-                log.info("TLEs %s failed: %s", key, exc)
+    for row in rows:
         try:
-            out[key] = parse_tle(path.read_text(encoding="utf-8"))
-        except OSError:
-            out[key] = []
+            # sgp4 insists on the decimals
+            row["EPOCH"] = datetime.fromisoformat(row["EPOCH"]).replace(tzinfo=None).isoformat(timespec="microseconds")
+            row["OBJECT_NAME"] = row["OBJECT_NAME"].strip()
+            sat = Satrec()
+            omm.initialize(sat, for_sgp4(row))
+            err, r, _ = sat.sgp4(sat.jdsatepoch, sat.jdsatepochF)
+        except (AttributeError, KeyError, TypeError, ValueError):
+            continue
+        if not err and all(map(math.isfinite, r)):
+            out.append(row)
     return out
+
+
+class Cache(Store):
+    """The files on disk and when CelesTrak may be asked again, kept the way Satellite Swarm does."""
+
+    def due(self, key: str, now: float) -> bool:
+        tried = self.state.get("tried", {}).get(key, 0)
+        return not self.held(now) and now - self.got(key) >= GP_EVERY and now - tried >= HOLD_NET
+
+
+async def fetch_gp(http: httpx.AsyncClient, keys=tuple(GP_SOURCES), folder: Path | None = None,
+                   now=time.time) -> dict[str, list[dict]]:
+    """The elements on disk for these keys of GP_SOURCES, after downloading what is due. Stops at the first answer that
+    isn't a good one."""
+    cache = Cache(folder or GP_CACHE)
+    for key in keys:
+        if not cache.due(key, now()):
+            continue
+        cache.trying(key, now())
+        try:
+            r = await http.get(GP_SOURCES[key], headers=UA, timeout=60, follow_redirects=False)
+        except httpx.HTTPError as exc:
+            cache.refuse(f"no connection ({type(exc).__name__})", HOLD_NET, now())
+            break
+        said = clean(re.sub(r"<[^>]*>", " ", r.text[:2000]), 160)
+        if r.status_code != 200:
+            cache.refuse(f"HTTP {r.status_code} for {key}: {said}", HOLD_SERVER if r.status_code >= 500 else HOLD, now())
+            break
+        n = len(parse_gp(r.text))
+        if n < GP_LEAST[key]:
+            cache.refuse(f"unexpected answer for {key}, {n} satellites: {said}", HOLD, now())
+            break
+        cache.accept(key, r.text, now())
+        log.info("elements %s: %d satellites", key, n)
+    return {key: parse_gp(cache.text(key)) for key in keys}
 
 
 async def fetch_crew(http: httpx.AsyncClient) -> tuple[int, int]:
@@ -173,27 +216,28 @@ class Sky:
         self.iss = None
         self.others: list[tuple[str, str, object]] = []   # (name, kind, satellite)
 
-    def load(self, tles: dict[str, list]):
+    def load(self, gp: dict[str, list[dict]]):
         from skyfield.api import EarthSatellite
-        iss = tles.get("iss") or [t for t in tles.get("visual", []) if t[1][2:7] == "25544"]
-        self.iss = EarthSatellite(iss[0][1], iss[0][2], "ISS", self.ts) if iss else None
-        others = []
-        for name, l1, l2 in tles.get("visual", []):
-            if l1[2:7] == "25544":
-                continue
-            others.append((self.nice(name), "V", EarthSatellite(l1, l2, name, self.ts)))
+
+        def sat(row):
+            return EarthSatellite.from_omm(self.ts, for_sgp4(row))
+
+        iss = gp.get("iss") or [r for r in gp.get("visual", []) if int(r["NORAD_CAT_ID"]) == ISS_NUMBER]
+        self.iss = sat(iss[0]) if iss else None
+        others = [(self.nice(r["OBJECT_NAME"]), "V", sat(r)) for r in gp.get("visual", [])
+                  if int(r["NORAD_CAT_ID"]) != ISS_NUMBER]
         # Starlink trains: in one of the newest launches, 8 or more satellites still within 1500 km of
         # each other (they spread around the orbit within days of launch).
-        groups: dict[str, list] = {}
-        for name, l1, l2 in tles.get("starlink", []):
-            if name.startswith("STARLINK"):
-                groups.setdefault(l1[9:14], []).append((l1, l2))
+        groups: dict[tuple[int, int], list] = {}            # by launch: (year, number in that year)
+        for r in gp.get("starlink", []):
+            launch = re.match(r"(\d{4})-(\d+)", r["OBJECT_ID"])
+            if launch and r["OBJECT_NAME"].startswith("STARLINK"):
+                groups.setdefault((int(launch[1]), int(launch[2])), []).append(r)
         now = self.ts.now()
-        for launch in sorted(groups, key=lambda k: (int(k[:2]) + (1900 if int(k[:2]) > 56 else 2000), k))[-30:]:
-            members = groups[launch]
-            if len(members) < 8:
+        for launch in sorted(groups)[-30:]:
+            if len(groups[launch]) < 8:
                 continue
-            sats = [EarthSatellite(l1, l2, f"train {launch}", self.ts) for l1, l2 in members]
+            sats = [sat(r) for r in groups[launch]]
             pos = np.array([s.at(now).position.km for s in sats])
             near = (np.linalg.norm(pos[:, None, :] - pos[None, :, :], axis=2) < 1500).sum(axis=1)
             if near.max() >= 8:
@@ -217,7 +261,8 @@ class Sky:
         t = self.ts.utc(d.year, d.month, d.day, d.hour, d.minute, sec)
         return t if np.ndim(u) else self.ts.utc(d.year, d.month, d.day, d.hour, d.minute, float(sec[0]))
 
-    def tle_age_h(self) -> float:
+    def age_h(self) -> float:
+        """Hours since the epoch of the ISS elements."""
         if not self.iss:
             return 1e9
         return (self.ts.now() - self.iss.epoch) * 24
@@ -316,7 +361,7 @@ class Feeder:
     def __init__(self, http: httpx.AsyncClient):
         self.http = http
         self.sky = Sky()
-        self.tle_at = self.crew_at = self.pass_at = self.sats_at = 0.0
+        self.gp_at = self.crew_at = self.pass_at = self.sats_at = 0.0
         self.crew = (0, 0)
         self.next_pass: dict | None = None
         self.now_pass: dict | None = None
@@ -324,9 +369,9 @@ class Feeder:
 
     async def refresh(self):
         now = time.time()
-        if now - self.tle_at > 3600 or not self.sky.iss:
-            self.tle_at = now
-            self.sky.load(await fetch_tles(self.http))
+        if now - self.gp_at > (3600 if self.sky.iss else 60):
+            self.gp_at = now
+            self.sky.load(await fetch_gp(self.http))
             self.pass_at = self.sats_at = 0
         if now - self.crew_at > 3600:
             self.crew_at = now
@@ -372,7 +417,7 @@ class Feeder:
 
     def full_lines(self) -> list[str]:
         now = time.time()
-        age = self.sky.tle_age_h()
+        age = self.sky.age_h()
         src = "NO DATA" if not self.sky.iss else ("OLD TLE" if age > 72 else "LIVE")
         lines = [f"now\t{now:.1f}", f"src\t{src}\t{min(age, 9999):.0f}"]
         if not self.sky.iss:

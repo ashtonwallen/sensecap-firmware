@@ -13,7 +13,7 @@ Sources (free, no key), cached in logs/outpost/:
   psutil and nvidia-smi on this PC (nothing leaves the local network)
   Open-Meteo   https://api.open-meteo.com  current weather and today's sunrise/sunset, every 10 min
   NOAA SWPC    planetary K index, every 15 min
-  CelesTrak    the ISS elements through the cache iss.py keeps (logs/iss_tle_iss.txt, at most every 8 h);
+  CelesTrak    the ISS elements as CSV through iss.py's fetch_gp and its cache (logs/iss_gp, at most every 8 h);
                passes by skyfield (SGP4) through iss.py's Sky
 
 Lines sent to the `set_outpost` action (tab-separated):
@@ -40,7 +40,7 @@ import psutil
 
 from . import LOGS
 from .common import Screen, setup_logging
-from .iss import LAT, LON, TLE_EVERY, TLE_SOURCES, Sky, parse_tle
+from .iss import LAT, LON, Sky, fetch_gp
 
 log = logging.getLogger("sensecap.outpost")
 UA = {"User-Agent": "sensecap-outpost/0.1"}
@@ -130,7 +130,7 @@ class World:
         self.kp: float | None = None
         self.next_pass: dict | None = None
         self.sky: Sky | None = None
-        self.wx_at = self.kp_at = self.pass_at = self.tle_at = 0.0
+        self.wx_at = self.kp_at = self.pass_at = self.gp_at = 0.0
 
     async def weather(self):
         if time.time() - self.wx_at < WX_EVERY:
@@ -174,27 +174,14 @@ class World:
             pass
 
     async def iss_pass(self):
-        """The next pass over Portland from the elements iss.py caches; fetched here only when that file is stale."""
+        """The next pass over Portland, from the elements in the cache shared with iss.py."""
         now = time.time()
-        if now - self.tle_at > 3600 or self.sky is None or self.sky.iss is None:
-            self.tle_at = now
-            path = LOGS / "iss_tle_iss.txt"
-            age = now - path.stat().st_mtime if path.exists() else 1e9
-            if age > TLE_EVERY:
-                try:
-                    r = await self.http.get(TLE_SOURCES["iss"], headers=UA, timeout=30)
-                    r.raise_for_status()
-                    if parse_tle(r.text):
-                        LOGS.mkdir(exist_ok=True)
-                        path.write_text(r.text, encoding="utf-8")
-                    elif path.exists():
-                        path.touch()
-                except Exception as exc:
-                    log.info("TLE failed: %s", exc)
+        if now - self.gp_at > (3600 if self.sky and self.sky.iss else 60):
+            self.gp_at = now
             try:
                 if self.sky is None:
                     self.sky = await asyncio.to_thread(Sky)
-                self.sky.load({"iss": parse_tle(path.read_text(encoding="utf-8"))})
+                self.sky.load(await fetch_gp(self.http, ("iss",)))
             except Exception as exc:
                 log.info("no ISS elements: %s", exc)
                 return

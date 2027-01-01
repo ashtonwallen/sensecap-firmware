@@ -1,8 +1,8 @@
 """Feeds the Cupola firmware (cupola.yaml): the view down from the International Space Station right now.
 
 Sources (all free, no key):
-  CelesTrak GP     the ISS elements as a TLE (CATNR 25544), shared with iss.py through logs/iss_tle_iss.txt and
-                   fetched at most every 8 h. Orbit by skyfield (SGP4) through iss.py's Sky.
+  CelesTrak GP     the ISS elements as CSV (CATNR 25544), through iss.py's fetch_gp: cached in logs/iss_gp, which
+                   iss.py and outpost.py share, and fetched at most every 8 h. Orbit by skyfield (SGP4) through iss.py's Sky.
   NOAA GMGSI       Global Mosaic of Geostationary Satellite Imagery, longwave infrared, hourly, about 8 km:
                    https://noaa-gmgsi-pds.s3.amazonaws.com/GMGSI_LW/  (NOAA Open Data Dissemination, public
                    domain). Cloud here is "colder than the clear ground or sea nearby", so high and deep cloud
@@ -17,7 +17,7 @@ Sources (all free, no key):
 
 Messages to the `set_cupola` action (tab-separated lines; empty field = missing):
   now   unix_time
-  src   LIVE|OLD TLE  tle_age_h
+  src   LIVE|OLD TLE  age_h                age of the ISS elements; the firmware knows old ones as "OLD TLE"
   trk   t0 step  "lat,lon,alt_km ..."      ground track from 60 s ago to 11 min ahead
   spd   speed_kmh
   sun   sub_lat sub_lon  next(R sunrise, S sunset) epoch  lit_now(0/1)
@@ -49,7 +49,7 @@ import numpy as np
 
 from . import FIRMWARE, LOGS
 from .common import Screen, clean, setup_logging
-from .iss import LAT, LON, TLE_EVERY, TLE_SOURCES, Sky, parse_tle, pass_when, subsolar, sun_unit
+from .iss import LAT, LON, Sky, fetch_gp, pass_when, subsolar, sun_unit
 
 log = logging.getLogger("sensecap.cupola")
 
@@ -402,33 +402,20 @@ class Feed:
         self.names = Names()
         self.clouds = Clouds(http)
         self.flashes = Flashes(http)
-        self.tle_at = self.kp_at = self.pass_at = 0.0
+        self.gp_at = self.kp_at = self.pass_at = 0.0
         self.kp: float | None = None
         self.next_pass: dict | None = None
         self.patch_id = 0
 
-    async def tle(self):
-        """The ISS elements from the cache iss.py keeps; fetch only that one when it is stale."""
-        if time.time() - self.tle_at < 3600 and self.sky.iss:
+    async def elements(self):
+        """The ISS elements from the cache shared with iss.py, downloaded first when they are due."""
+        if time.time() - self.gp_at < (3600 if self.sky.iss else 60):
             return
-        self.tle_at = time.time()
-        path = LOGS / "iss_tle_iss.txt"
-        age = time.time() - path.stat().st_mtime if path.exists() else 1e9
-        if age > TLE_EVERY:
-            try:
-                r = await self.http.get(TLE_SOURCES["iss"], headers=UA, timeout=30)
-                r.raise_for_status()
-                if parse_tle(r.text):
-                    LOGS.mkdir(exist_ok=True)
-                    path.write_text(r.text, encoding="utf-8")
-                elif path.exists():
-                    path.touch()
-            except Exception as exc:
-                log.info("TLE failed: %s", exc)
+        self.gp_at = time.time()
         try:
-            self.sky.load({"iss": parse_tle(path.read_text(encoding="utf-8"))})
-        except OSError:
-            pass
+            self.sky.load(await fetch_gp(self.http, ("iss",)))
+        except OSError as exc:
+            log.info("no ISS elements: %s", exc)
 
     async def poll_kp(self):
         if time.time() - self.kp_at < KP_EVERY:
@@ -463,7 +450,7 @@ class Feed:
         self.next_pass = nxt
 
     async def refresh(self):
-        await self.tle()
+        await self.elements()
         await self.poll_kp()
         await self.clouds.poll()
         now = time.time()
@@ -476,7 +463,7 @@ class Feed:
         lines = [f"now\t{now:.1f}"]
         if not self.sky.iss:
             return "\n".join(lines + ["src\tNO DATA\t"]), (0.0, 0.0)
-        age = self.sky.tle_age_h()
+        age = self.sky.age_h()
         lines.append(f"src\t{'LIVE' if age < 72 else 'OLD TLE'}\t{age:.0f}")
         us = np.arange(now - 60, now + 661, 15)
         lat, lon, hgt, lit, geo = self.positions(us)
