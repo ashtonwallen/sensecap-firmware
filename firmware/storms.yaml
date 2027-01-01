@@ -1,0 +1,42 @@
+# Famous Storms: sixteen historic storms replayed hour by hour as particle streams, with their rain and snow, from the
+# ERA5 record. Everything is in the firmware, so no PC is needed. Drag the timeline to any hour, swipe for the next or
+# previous storm, tap the map for the facts, hold for the list, the speed and the order. Choices survive restarts.
+# No LVGL: storms.h draws the map itself, half the rows each frame, and keeps a second task on core 0 for the weather.
+substitutions:
+  name: sensecap-storms
+  friendly: Famous Storms
+
+esphome:
+  includes:
+    - storms.h  # first: it sets the 480x480 canvas before pixels.h
+    - storms_index.h
+    - pixels.h
+    - storms    # a folder: storms.bin, the packed weather and maps
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          storms::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  touch_input: !include pet_common.yaml
+
+# The map and the streams live in PSRAM and are read straight through: longer cache lines suit that.
+esp32:
+  framework:
+    sdkconfig_options:
+      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: y
+      CONFIG_ESP32S3_DATA_CACHE_LINE_32B: n
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+
+interval:
+  - interval: 30ms
+    then:
+      - lambda: storms::frame();
