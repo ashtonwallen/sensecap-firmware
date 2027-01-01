@@ -1,0 +1,47 @@
+# Jupiter: its cloud tops moving, from Hubble's map of December 2025 and the winds measured on it. Everything is in the
+# firmware, so no PC is needed. Flick for the next view, drag to move the map or turn the globe, tap for the facts,
+# hold for the menu. The choices are kept across restarts.
+# No LVGL: jupiter.h draws the map itself, half the rows each frame, and shares the work with a second task on core 0.
+substitutions:
+  name: sensecap-jupiter
+  friendly: Jupiter
+
+esphome:
+  includes:
+    - jupiter.h  # first: it sets the 480x480 canvas before pixels.h
+    - jupiter_data.h
+    - jupiter_font.h
+    - pixels.h
+    - jupiter    # a folder: jupiter.bin, the packed map and winds
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          jupiter::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  touch_input: !include pet_common.yaml
+
+esp32:
+  framework:
+    # Espressif's JPEG decoder (SIMD on the S3) unpacks the map at the start.
+    components:
+      - name: espressif/esp_new_jpeg
+        ref: 1.0.2
+    sdkconfig_options:
+      # The map lives in PSRAM and is read along its rows: longer cache lines suit that.
+      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: y
+      CONFIG_ESP32S3_DATA_CACHE_LINE_32B: n
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+
+interval:
+  - interval: 30ms
+    then:
+      - lambda: jupiter::frame();
