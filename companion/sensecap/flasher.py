@@ -517,6 +517,15 @@ def installed_dates() -> dict:
     return seen
 
 
+def news(fw: dict, installed: dict, tried: dict) -> str:
+    """"NEW": never installed. "UPDATED": reworked (catalog "updated") since it was last installed. "": neither.
+    tried holds when a firmware was marked as tried in the window, which counts the same as an install."""
+    last = max(installed.get(fw["id"], ""), tried.get(fw["id"], ""))
+    if not last:
+        return "NEW"
+    return "UPDATED" if last < fw.get("updated", "") else ""
+
+
 # ---- window -------------------------------------------------------------------------
 
 APP_ID = "ashtonwallen.SenseCAP.Flasher"
@@ -620,6 +629,7 @@ def app():
     fws = firmwares()
     by_id = {fw["id"]: fw for fw in fws}
     done = installed_dates()
+    tried = dict(load_state().get("tried", {}))
 
     top = tk.Frame(root, bg=BG)
     top.pack(fill="x", padx=16, pady=(14, 8))
@@ -653,6 +663,7 @@ def app():
     bar.pack(side="left", fill="y")
     lst.tag_configure("cat", foreground=DIM, font=("Segoe UI Semibold", 9))
     lst.tag_configure("new", foreground=NEW)
+    lst.tag_configure("newcat", foreground=NEW, font=("Segoe UI Semibold", 9))
     lst.tag_configure("on", font=("Segoe UI Semibold", 11))
 
     right = tk.Frame(body, bg=BG)
@@ -673,6 +684,7 @@ def app():
     btn.pack(side="left")
     fav_btn = ttk.Button(btn_row, text="☆ Favorite")
     fav_btn.pack(side="left", padx=8)
+    tried_btn = ttk.Button(btn_row, text="Mark as tried")   # packed only when there is a mark to clear or put back
     favs = set(load_state().get("favorites", []))
     prog_box = tk.Frame(right, bg=BG)   # packed under the buttons while an install runs, and for its result
     prog_text = tk.Label(prog_box, text="", bg=BG, fg=FG, anchor="w", justify="left")
@@ -733,47 +745,44 @@ def app():
 
     bright_btn.config(command=apply_brightness)
 
-    def is_new(fw):
-        """Never installed, or reworked (catalog "updated") since it was last installed."""
-        last = done.get(fw["id"])
-        return last is None or bool(fw.get("updated") and last < fw["updated"])
+    def mark(fw):
+        return news(fw, done, tried)
 
     def chosen():
         sel = lst.selection()
         return by_id.get(sel[0].removeprefix("fav:")) if sel else None
 
     def fill(keep=None):
-        """Rebuild the list: sections, the firmware on the screen marked, never-installed ones marked NEW."""
+        """Rebuild the list: new and updated ones first, then favorites, then the sections. A new one moves to its
+        own section once it has been installed or marked as tried."""
         keep = keep or (lst.selection()[0] if lst.selection() else None)
         active = load_state().get("active")
         word = find.get().strip().lower()
         lst.delete(*lst.get_children())
         shown = []
-        starred = [fw for fw in fws if fw["id"] in favs
-                   and (not word or word in (fw["name"] + " " + fw["about"]).lower())
-                   and (not only_new.get() or is_new(fw))]
-        if starred:   # favorites first, each also stays in its own section below
-            lst.insert("", "end", "cat:favorites", text=f"FAVORITES  {len(starred)}", open=True, tags=("cat",))
-            for fw in starred:
-                text = ("●  " if fw["id"] == active else "     ") + fw["name"]
-                lst.insert("cat:favorites", "end", "fav:" + fw["id"], text=text,
-                           tags=("on",) if fw["id"] == active else ())
-                shown.append("fav:" + fw["id"])
-        for cat in CATEGORIES + sorted({fw.get("category", "Other") for fw in fws} - set(CATEGORIES)):
-            members = [fw for fw in fws if fw.get("category", "Other") == cat
-                       and (not word or word in (fw["name"] + " " + fw["about"]).lower())
-                       and (not only_new.get() or is_new(fw))]
+        found = [fw for fw in fws if (not word or word in (fw["name"] + " " + fw["about"]).lower())
+                 and (not only_new.get() or mark(fw))]
+
+        def section(key, name, members, tag="cat", prefix=""):
             if not members:
-                continue
-            lst.insert("", "end", "cat:" + cat, text=f"{cat.upper()}  {len(members)}", open=True, tags=("cat",))
+                return
+            lst.insert("", "end", "cat:" + key, text=f"{name.upper()}  {len(members)}", open=True, tags=(tag,))
             for fw in members:
-                fresh = fw["id"] not in done
-                changed = not fresh and is_new(fw)
-                text = ("\u25cf  " if fw["id"] == active else "     ") + fw["name"] + ("  ★" if fw["id"] in favs else "") + ("   NEW" if fresh else ("   UPDATED" if changed else ""))
-                tags = (("new",) if fresh or changed else ()) + (("on",) if fw["id"] == active else ())
-                lst.insert("cat:" + cat, "end", fw["id"], text=text, tags=tags)
-                shown.append(fw["id"])
-        n = sum(1 for fw in fws if is_new(fw))
+                on, m = fw["id"] == active, "" if prefix else mark(fw)
+                text = ("\u25cf  " if on else "     ") + fw["name"]
+                if not prefix:
+                    text += ("  ★" if fw["id"] in favs else "") + (f"   {m}" if m else "")
+                lst.insert("cat:" + key, "end", prefix + fw["id"], text=text,
+                           tags=(("new",) if m else ()) + (("on",) if on else ()))
+                shown.append(prefix + fw["id"])
+
+        section("new", "Not tried yet", sorted((fw for fw in found if mark(fw)),
+                                               key=lambda fw: fw.get("updated", ""), reverse=True), tag="newcat")
+        # a favorite also stays in its own section below
+        section("favorites", "Favorites", [fw for fw in found if fw["id"] in favs], prefix="fav:")
+        for cat in CATEGORIES + sorted({fw.get("category", "Other") for fw in fws} - set(CATEGORIES)):
+            section(cat, cat, [fw for fw in found if fw.get("category", "Other") == cat and not mark(fw)])
+        n = sum(1 for fw in fws if mark(fw))
         new_count.config(text=f"{n} new" if n else "")
         pickme = keep if keep in shown else (active if active in shown else (shown[0] if shown else None))
         if pickme:
@@ -792,12 +801,11 @@ def app():
             return
         title.config(text=fw["name"])
         maker.config(text=f"Made by {fw['maker']}" if fw.get("maker") else "")
-        fresh = fw["id"] not in done
-        changed = not fresh and is_new(fw)
-        badge.config(text="NEW   " if fresh else ("UPDATED   " if changed else ""))
+        m = mark(fw)
+        badge.config(text=f"{m}   " if m else "")
         on = fw["id"] == load_state().get("active")
         bits = [fw.get("category", "Other"), "Needs the PC" if fw.get("companion") else "Runs by itself",
-                "Never installed" if fresh else ("Reworked since you last installed it" if changed else "On the screen now" if on else f"Last installed {done[fw['id']]}")]
+                "Never installed" if fw["id"] not in done else ("Reworked since you last installed it" if m else "On the screen now" if on else f"Last installed {done[fw['id']]}")]
         facts.config(text="   \u00b7   ".join(bits))
         about.config(state="normal")
         about.delete("1.0", "end")
@@ -813,6 +821,11 @@ def app():
         about.yview_moveto(0)
         btn.config(text="Reinstall" if on else "Install on screen")
         fav_btn.config(text="★ Favorite" if fw["id"] in favs else "☆ Favorite")
+        if m or (fw["id"] in tried and news(fw, done, {})):
+            tried_btn.config(text="Mark as tried" if m else "Mark as new")
+            tried_btn.pack(side="left")
+        else:
+            tried_btn.pack_forget()
 
     def toggle_fav():
         fw = chosen()
@@ -822,6 +835,24 @@ def app():
         favs.symmetric_difference_update({fw["id"]})
         save_state(favorites=sorted(favs))
         fill("fav:" + fw["id"] if was_in_favs and fw["id"] in favs else fw["id"])
+        pick()
+
+    def toggle_tried():
+        """Clear the NEW or UPDATED mark without installing, or put it back."""
+        fw = chosen()
+        if not fw:
+            return
+        row = lst.selection()[0]
+        if mark(fw):
+            if lst.parent(row) == "cat:new":   # on to the next one, so several can be marked in a row
+                row = lst.next(row) or lst.prev(row) or row
+            tried[fw["id"]] = time.strftime("%Y-%m-%d %H:%M")
+            say(f"{fw['name']} marked as tried, moved to {fw.get('category', 'Other')}")
+        else:
+            tried.pop(fw["id"], None)
+            say(f"{fw['name']} marked as new")
+        save_state(tried=tried)
+        fill(row)
         pick()
 
     def go():
@@ -900,8 +931,10 @@ def app():
     find.trace_add("write", lambda *_: fill())
     new_check.config(command=fill)
     fav_btn.config(command=toggle_fav)
+    tried_btn.config(command=toggle_tried)
     btn.config(command=go)
     fill(load_state().get("active"))
+    lst.yview_moveto(0)   # open at the top, where the new ones are
     pick()
     refresh_status()
     pump()

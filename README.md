@@ -31,7 +31,7 @@ uv run python -m sensecap.flasher
 
 Choose a firmware and click **Install**. The flasher rebuilds it if its source has changed, uploads over Wi-Fi, and falls back to USB if needed. The first build takes about ten minutes.
 
-Each entry includes its controls and requirements. **NEW** marks firmware you have never installed. **UPDATED** means its source changed since your last install. The flasher also has search, favorites, and a brightness control. Adjust brightness manually because the screen has no automatic dimming.
+Each entry includes its controls and requirements. Firmware you haven't tried is listed first. **NEW** marks firmware you have never installed, and **UPDATED** means its source changed since your last install. Once you install one or click **Mark as tried**, it moves to its own section. The flasher also has search, favorites, and a brightness control. Adjust brightness manually because the screen has no automatic dimming.
 
 To check the device or install from the terminal, run these from `companion/`.
 
