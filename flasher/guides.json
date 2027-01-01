@@ -7796,5 +7796,268 @@
         ]
       ]
     }
+  ],
+  "blackhole": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap",
+          "The next view. A swipe left does the same, and a swipe right goes back."
+        ],
+        [
+          "Swipe up or down",
+          "The next or previous look: Film, True, 1979. M87* and Sagittarius A* have only one."
+        ],
+        [
+          "Drag up or down",
+          "Tilts the disk. Put a finger down, wait a moment and then move it. The first three views go to any tilt from 4 to 88 degrees. Spinning has three: 82, 62 and 25. M87* and Sagittarius A* can't be tilted."
+        ],
+        [
+          "Hold",
+          "The menu: view, look, speed, how often the view changes by itself, and whether the stars drift. Everything is kept across restarts."
+        ]
+      ]
+    },
+    {
+      "title": "Views",
+      "items": [
+        [
+          "Edge-on, Tilted, From above",
+          "A black hole that doesn't spin. The arch over the top is the far side of the disk, whose light bends over the hole. The arc below is the underside of the disk. The thin ring inside is light that went right round the hole."
+        ],
+        [
+          "Spinning",
+          "A hole at 99.8 percent of the highest possible spin. It drags space round with it, so the disk reaches closer in and the dark middle is flattened on the left."
+        ],
+        [
+          "M87*",
+          "The black hole of the galaxy M87, 6.5 billion times as heavy as the Sun. It shows a model for 26 seconds, the same model blurred to what the telescope can make out for 24, and the Event Horizon Telescope's own picture for 16."
+        ],
+        [
+          "Sagittarius A*",
+          "The black hole in the middle of the Milky Way, 4.3 million times as heavy as the Sun, in the same three steps."
+        ]
+      ]
+    },
+    {
+      "title": "Looks",
+      "items": [
+        [
+          "Film",
+          "The gas has the same brightness on both sides, which is the choice the makers of Interstellar made."
+        ],
+        [
+          "True",
+          "Gas coming towards you looks brighter and bluer, and gas going away dimmer and redder. The colours are those of glowing gas at 4,200 degrees Celsius where it is hottest, made a little stronger than they would be."
+        ],
+        [
+          "1979",
+          "Dots of ink, after the picture Jean-Pierre Luminet calculated in 1979 and drew by hand."
+        ]
+      ]
+    },
+    {
+      "title": "What is real",
+      "items": [
+        [
+          "The light paths",
+          "Calculated with Einstein's general relativity, and checked against the known size of the shadow and Luminet's formulas."
+        ],
+        [
+          "The gas",
+          "Each ring turns at the speed of a real orbit, so the inner parts go round faster. The streaks and the hot spots are made up. They fade into fresh ones all the time."
+        ],
+        [
+          "Time",
+          "Sped up. For M87* a second on the screen is 3 days, for Sagittarius A* 4 minutes, at normal speed. The caption says so."
+        ],
+        [
+          "M87* and Sagittarius A*",
+          "How the gas shines and moves is an estimate, and so is the tilt of Sagittarius A*. Only the telescope's pictures are measurements. The telescope sees radio waves, so the colours are added."
+        ],
+        [
+          "The stars",
+          "The Yale Bright Star Catalogue and NASA's map of the Milky Way. They go once round in an hour and a half. In Spinning they stand still."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "Nothing",
+          "Everything runs on the screen; no PC side."
+        ]
+      ]
+    }
+  ],
+  "galaxies": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap",
+          "During a run, hurries to today and the photograph. After that, switches between the photograph and the model."
+        ],
+        [
+          "Swipe left or right",
+          "Next or previous pair."
+        ],
+        [
+          "Swipe up or down",
+          "Faster or slower."
+        ],
+        [
+          "Drag slowly",
+          "Turns the model, to see its depth. It turns back after a few seconds."
+        ],
+        [
+          "Hold",
+          "The menu: all the pairs, speed, and order (in order, shuffle, or one pair again and again). The choices are kept across restarts."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Colours",
+          "Amber and blue only tell the two galaxies apart. Where both names are known, each is written in its galaxy's colour."
+        ],
+        [
+          "Years ago",
+          "The time of the picture. The line below it runs from the start to today; the mark on it is when the two were closest."
+        ],
+        [
+          "Scale",
+          "The bar is a true length at the pair's distance, for the model and the photograph alike."
+        ],
+        [
+          "Photo",
+          "The same piece of sky at the same size and angle as the model, with the name of whoever took it. Changed for this screen: cut to the part shown, and the glow of the night sky taken off."
+        ],
+        [
+          "Next pair",
+          "About half a minute after a run reaches today."
+        ]
+      ]
+    },
+    {
+      "title": "What is real and what is modelled",
+      "items": [
+        [
+          "The model",
+          "JSPAM, by John Wallin, Anthony Holincheck and Allen Harvey. Each star feels the pull of both galaxies; the stars don't pull on each other or on the galaxies. It shows the tails and bridges well, and leaves out gas, new stars and the final merging."
+        ],
+        [
+          "How the paths were found",
+          "The two can only be seen as they are today. Volunteers of Galaxy Zoo: Mergers compared simulations with photographs, and the best match for each pair is used here. Another path could give a similar picture."
+        ],
+        [
+          "Times",
+          "Rough. They depend on how heavy the galaxies are, which was estimated from their light. For a few pairs, such as Arp 240, the published size doesn't agree with the distance, and the times were adjusted to fit."
+        ],
+        [
+          "Distances",
+          "From the published redshifts, with a Hubble constant of 70."
+        ],
+        [
+          "Chosen for the screen",
+          "The number of stars, how they are shared between the galaxies, their colours and the glow. Both galaxies start as flat, even discs."
+        ],
+        [
+          "Left out",
+          "The study has 62 pairs. 22 are left out because the model didn't match well enough, no good photograph was found, or the model starts too late to show the two meeting."
+        ]
+      ]
+    }
+  ],
+  "slimemold": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap",
+          "Drops food where you tapped. The slime finds it, draws a vein to it and eats it in about three minutes. At sea it lands on the nearest shore, or nowhere if that is far."
+        ],
+        [
+          "Swipe left or right",
+          "The next or the previous map."
+        ],
+        [
+          "Hold",
+          "The menu: the map, four sets of colours, whether the map changes by itself, and miles or kilometres. All are kept across restarts. Hold again or swipe to close it."
+        ]
+      ]
+    },
+    {
+      "title": "What happens on a map",
+      "items": [
+        [
+          "Cities found",
+          "It starts in the largest city and spreads as a sheet with holes. Grey dots are cities it hasn't reached yet; they turn white when it does."
+        ],
+        [
+          "Cities joined",
+          "The sheet thins to veins. The number is how many cities hang together in one network. Veins keep growing, fading and moving, and the network gets denser and thinner in slow waves."
+        ],
+        [
+          "The real lines",
+          "They fade in for a little over a minute. The bright parts have a vein close by, the darker parts don't. The numbers are measured again every ten seconds, as the slime keeps moving."
+        ],
+        [
+          "Next map",
+          "The slime dries up and the next map begins. With Change map off it stays on the same map, and the real lines come back every few minutes."
+        ],
+        [
+          "Open plate",
+          "No map and no comparison: nine pieces of food are eaten and replaced elsewhere, and the network follows them."
+        ]
+      ]
+    },
+    {
+      "title": "The numbers",
+      "items": [
+        [
+          "Slime, Railways, Interstates",
+          "The length of each network, both measured in the same way on a grid of 240 by 240 cells. Small bends are lost, so the real lines come out shorter than in a timetable or an atlas."
+        ],
+        [
+          "Near slime",
+          "How much of the real network has a vein within a sixtieth of the picture's width."
+        ],
+        [
+          "By chance",
+          "How much of all the land is that close to a vein. If the two numbers are about the same, the slime did no better than luck, which happens often."
+        ]
+      ]
+    },
+    {
+      "title": "What is real",
+      "items": [
+        [
+          "Maps",
+          "Coasts, cities, railways and Interstates come from Natural Earth's maps at 1:10 million. They show main lines, not every line, and some are out of date. Around Tokyo the places are a list made for this firmware."
+        ],
+        [
+          "The slime",
+          "A computer model, not a recording. Thousands of points follow and leave a trail, as in Jeff Jones's model of Physarum from 2010, with changes so that it explores first and never settles. It knows the coast and the cities, but nothing about mountains, rivers or where the railways are."
+        ],
+        [
+          "The idea",
+          "In 2010 Atsushi Tero and others fed a living slime mold at the places of the cities around Tokyo. Its network was about as efficient, as sturdy and as cheap as the real railways. This firmware repeats the idea; it doesn't repeat that result."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "Nothing",
+          "Everything runs on the screen; no PC side."
+        ]
+      ]
+    }
   ]
 }

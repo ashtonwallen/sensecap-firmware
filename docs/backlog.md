@@ -37,17 +37,17 @@ Platform, Sun. Also in the TODO since 2026-12-05: Rare Birds (eBird).
   checked there by the owner.
 - 2027-01-01: Apollo 11 (the mission replayed second by second), Jupiter (Hubble's map carried by measured winds). Each
   ran on the screen; touch and looks are not yet checked there by the owner.
+- 2027-01-01: Galaxy Collisions (40 real pairs, star by star), Black Hole (real light paths, six views), Slime Mold (veins
+  between real cities beside the real railways). Each ran on the screen; touch and looks are not yet checked there by the
+  owner.
 
 ## Queue (2026-12-05)
 
 1. Deep Sky expanded into groups (APOD, ESA/Webb, ESA/Hubble and other open galleries) with shuffle.
 
-## Approved 2027-01-01, in progress
-
-Built in batches of three or four; each moves to Done once it has run on the screen.
+## Waiting for a decision (2027-01-01)
 
 - Dawn Chorus: built, waiting for the owner's decision on BirdWeather's terms.
-- Batch 5: Galaxy Collisions, Black Hole, Slime Mold.
 
 Polish means bringing a Codex firmware up to the Plane Spotter standard: views, touch, real data, art.
 

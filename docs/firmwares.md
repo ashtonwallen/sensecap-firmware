@@ -143,6 +143,9 @@ Everything the flasher offers, from `flasher/catalog.json`. How to use each one 
 | **Lenia Creatures** | Bert Chan's Lenia, a continuous Game of Life, on the screen itself: a gallery of known species with their parameters, four arenas of mutating variants with the longest-lived ranked, random soups that sometimes condense into creatures, and a school of gliders. Hold for the mode page. | no |
 | **Ink Tank** | Coloured ink in water, simulated on the screen itself, in nine presets: stir by hand, drops, plumes, jets, spirals, layers, the wake behind a post, convection and paper marbling | no |
 | **Jupiter** | Jupiter's cloud tops moving: Hubble's map of December 2025 carried by the winds measured on it, with the whole planet turning, the Great Red Spot, the belts and the southern ovals up close, 10,000 times faster than real time | no |
+| **Black Hole** | A black hole and its glowing disk along real light paths, at any tilt, at rest or spinning, in the film's look, the true one or Luminet's ink dots of 1979; M87* and Sagittarius A* as a model, blurred, and as the telescope pictured them | no |
+| **Galaxy Collisions** | 40 real pairs of galaxies pulling each other apart, 18,000 stars moved on the chip, from before they met until today, then the photograph of the same pair in the same place. Swipe for another pair, tap for the photograph, drag to turn the model. | no |
+| **Slime Mold** | A slime mold grows between the cities of ten real maps, thins to a network of veins, and is set beside the real railways or Interstates with both measured; also an open plate with loose food | no |
 
 ## Stories
 

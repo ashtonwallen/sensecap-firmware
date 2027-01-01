@@ -710,6 +710,39 @@
       "updated": "2027-01-01 06:04"
     },
     {
+      "id": "blackhole",
+      "category": "Scenes",
+      "name": "Black Hole",
+      "about": "A black hole with a bright disk of gas turning round it, drawn along the paths light really takes there, with real stars bent around it. Six views: a hole at rest from the edge of the disk, tilted and from above, a hole that spins almost as fast as it can, and M87* and Sagittarius A* as a model, blurred to what the Event Horizon Telescope can make out, and as it pictured them. Three looks: Film, as in Interstellar; True, with the brightness and colours the gas's own speed gives it; and 1979, ink dots like the first picture ever drawn of one. Tap for the next view, drag up or down to tilt the disk, hold for the menu.",
+      "yaml": "firmware/blackhole.yaml",
+      "host": "sensecap-blackhole",
+      "companion": null,
+      "maker": "Claude",
+      "updated": "2027-01-01 06:51"
+    },
+    {
+      "id": "galaxies",
+      "category": "Scenes",
+      "name": "Galaxy Collisions",
+      "about": "40 real pairs of galaxies pulling each other apart: 18,000 stars in two colours, from before the two met until today, then the photograph of the same pair in the same place. The Mice, the Antennae, the Penguin and others, each with its distance and scale. Swipe for another pair, tap for the photograph, hold for the menu. Needs no PC.",
+      "yaml": "firmware/galaxies.yaml",
+      "host": "sensecap-galaxies",
+      "companion": null,
+      "maker": "Claude",
+      "updated": "2027-01-01 06:54"
+    },
+    {
+      "id": "slimemold",
+      "category": "Scenes",
+      "name": "Slime Mold",
+      "about": "A slime mold grows over real maps, looking for the cities as if each were a scrap of food, then thins to a network of glowing veins. After about six minutes the real railways, or the Interstates, fade in over it, with the length of both and how often they run close together. Then the next map. Ten maps: the Tokyo region, Great Britain, Spain and Portugal, Italy, the United States, Germany, France, Ireland, India and South Africa. There is also an open plate with loose food. Tap to drop food, swipe for the next map, hold for the menu.",
+      "yaml": "firmware/slimemold.yaml",
+      "host": "sensecap-slimemold",
+      "companion": null,
+      "maker": "Claude",
+      "updated": "2027-01-01 07:33"
+    },
+    {
       "id": "amtrak",
       "category": "Live",
       "name": "Amtrak",
