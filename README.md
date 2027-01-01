@@ -9,7 +9,7 @@ ESPHome firmware for the Seeed SenseCAP Indicator D1, an ESP32-S3 device with a 
 | Group | Examples |
 | --- | --- |
 | Live data | Plane Spotter, Harbor, Downeaster, MBTA, ISS, Cupola, Radar, Lightning, Quakes, Seismograph, and Deep Space Network. Buoys, Tides, Summit, Airfield, Moosehead, Ice Out, Fire Lookout, and Volcano turn readings into scenes. |
-| Scenes | Diorama has 28 scenes that run on their own. Other builds include Painter, Outpost, River Delta, and Elevators. |
+| Scenes | Diorama has 32 scenes that run on their own. Other builds include Painter, Outpost, River Delta, and Elevators. |
 | Pets | Aquarium, Hatchling, Hermit Crab, Dragon, and Roommate grow over real days and keep their state across restarts. |
 | Media | Chess from Lichess TV, Go TV, Spotify Now Playing, Pool Hall, Ballpark Replay, and Marble League. |
 | Dashboards | Desk, Ticker, Engine Room for PC stats, and Perch for coding agents. Perch has its own repository. |

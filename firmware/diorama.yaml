@@ -1,7 +1,7 @@
 # Diorama: aquarium, ant farm, firefly meadow, tide pool, beehive, starlings, sheepdog, traffic,
 # penguins, intersection, spider, leafcutters, sandpile, beaver dam, bacteria, ski slope, tugboats,
 # porch light, cloud chamber, snail wall, balloons, dandelions, fireworks, salt marsh, bakery, airport,
-# construction, diner, night sky, paper planes and glassblowing, running on their own.
+# construction, diner, night sky, paper planes, glassblowing and snowman, running on their own.
 # Swipe sideways to change, up/down for the clock band, tap to interact, hold to pick a scene.
 # No LVGL: diorama.h writes pixels straight to the panel.
 substitutions:
@@ -35,6 +35,7 @@ esphome:
     - dio_nightsky.h
     - dio_paperplanes.h
     - dio_glassblowing.h
+    - dio_snowman.h
   on_boot:
     priority: -100
     then:

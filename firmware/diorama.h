@@ -34,6 +34,7 @@
 //   Night sky  the real sky over Portland: stars, constellations, Moon phase, planets, meteor showers; tap turns.
 //   Paper planes  kids throw paper planes off a hill; they loop, stall and glide on the wind; the day's best is kept.
 //   Glassblowing  gather, marver, blow, reheat and shape at the bench; pieces fill the shelves; tap: furnace flare.
+//   Snowman    small animals roll three snowballs round a clearing, build a snowman and dance; tap: a snowball.
 // Swipe up for a clock band over the bottom of any scene, down to hide it.
 // Hold a finger still for a moment to open a picker of every scene; tap one to go to it.
 // Drawn at 160x160 and written straight to the panel at 3x, only the rows that changed. Never dimmed.
@@ -3049,6 +3050,8 @@ inline void draw() {
 }  // namespace diorama
 
 // Newer scenes, one header each (they reopen namespace diorama and use the helpers above).
+// If a build stops with "literal target out of range": GCC split a small helper or lambda out of the named function and
+// put its constants beside the helper, over 256 KB away. Mark that helper __attribute__((always_inline)).
 #include "dio_penguin.h"
 #include "dio_intersection.h"
 #include "dio_spider.h"
@@ -3072,13 +3075,14 @@ inline void draw() {
 #include "dio_nightsky.h"
 #include "dio_paperplanes.h"
 #include "dio_glassblowing.h"
+#include "dio_snowman.h"
 
 namespace diorama {
 
 static const char *NAMES[] = {"AQUARIUM", "ANT FARM", "MEADOW",       "TIDEPOOL", "BEEHIVE",     "STARLINGS", "SHEEPDOG",
                               "TRAFFIC",  "PENGUINS", "INTERSECTION", "SPIDER",   "LEAFCUTTERS", "SANDPILE",
-                              "BEAVER DAM", "BACTERIA", "SKI SLOPE", "TUGBOATS", "PORCH LIGHT", "CLOUD CHAMBER", "SNAIL WALL", "BALLOONS", "DANDELIONS", "FIREWORKS", "SALT MARSH", "BAKERY", "AIRPORT", "CONSTRUCTION", "DINER", "NIGHT SKY", "PAPER PLANES", "GLASSBLOWING"};
-static const int NSCENES = 31;
+                              "BEAVER DAM", "BACTERIA", "SKI SLOPE", "TUGBOATS", "PORCH LIGHT", "CLOUD CHAMBER", "SNAIL WALL", "BALLOONS", "DANDELIONS", "FIREWORKS", "SALT MARSH", "BAKERY", "AIRPORT", "CONSTRUCTION", "DINER", "NIGHT SKY", "PAPER PLANES", "GLASSBLOWING", "SNOWMAN"};
+static const int NSCENES = 32;
 
 inline void draw_title() {
   const char *t = NAMES[mode];
@@ -3195,6 +3199,7 @@ inline void start(int m) {
   if (mode == 28) nightsky::init();
   if (mode == 29) planes::init();
   if (mode == 30) glass::init();
+  if (mode == 31) snowman::init();
   band_key[0] = 0;
   title_until = esphome::millis() + 2500;
 }
@@ -3209,7 +3214,7 @@ static const uint8_t SWATCH[NSCENES][3] = {
     {120, 120, 130}, {210, 225, 240}, {210, 70, 55},  {190, 190, 200}, {90, 170, 60},  {225, 195, 130}, {120, 90, 55},
     {180, 120, 190}, {240, 245, 250}, {200, 80, 50},  {250, 220, 140}, {110, 150, 175}, {150, 140, 120}, {235, 115, 80},
     {245, 215, 50},  {210, 90, 190}, {160, 170, 95},  {205, 145, 80}, {140, 160, 185}, {245, 185, 30},  {80, 180, 175},
-    {40, 50, 110}, {150, 200, 240}, {255, 140, 40}};
+    {40, 50, 110}, {150, 200, 240}, {255, 140, 40}, {250, 250, 255}};
 static const int NPAGES = (NSCENES + 13) / 14;
 inline bool picker_on = false, picker_dirty = false;
 inline int picker_page = 0;
@@ -3334,6 +3339,7 @@ inline void touch_up() {
     if (mode == 28) nightsky::tap(x, y);
     if (mode == 29) planes::tap(x, y);
     if (mode == 30) glass::tap(x, y);
+    if (mode == 31) snowman::tap(x, y);
   }
   down_x = -1;
 }
@@ -3414,6 +3420,7 @@ inline int frame() {
   if (mode == 28) nightsky::step(), nightsky::draw();
   if (mode == 29) planes::step(), planes::draw();
   if (mode == 30) glass::step(), glass::draw();
+  if (mode == 31) snowman::step(), snowman::draw();
   if (title_until) {
     if (esphome::millis() < title_until) draw_title();
     else title_until = 0;

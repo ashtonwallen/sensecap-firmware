@@ -2,6 +2,7 @@
 runs a scene against a fake clock, snapping the 160x160 frame (shown 3x, as on the panel).
 
   uv run python tools/diorama_preview.py nightsky                 several moments of one scene
+  uv run python tools/diorama_preview.py snowman every=6 count=36  one frame every 6 s, 36 of them, on one sheet
   uv run python tools/diorama_preview.py all                      one frame of every scene (a smoke test)
 Scenes are picked by name (as in the picker, lower case, spaces dropped) or number. PNGs go to logs/preview/diorama/.
 """
@@ -76,6 +77,9 @@ def compile_sim() -> Path:
         p.write_text(body, encoding="utf-8")
     (WORK / "main.cpp").write_text(MAIN, encoding="utf-8")
     exe = WORK / "sim.exe"
+    sources = [*FW.glob("dio*.h"), Path(__file__), Path(__file__).with_name("fw_sim.py")]
+    if exe.exists() and exe.stat().st_mtime > max(p.stat().st_mtime for p in sources):
+        return exe
     cmd = ["clang++", "-std=c++17", "-O2", "-w", f"-I{WORK / 'stubs'}", f"-I{FW}", str(WORK / "main.cpp"), "-o", str(exe)]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode:
@@ -140,6 +144,27 @@ def scene_moments(exe: Path, idx: int, key: str, moments):
     print("\n".join(str(p) for p in out), OUT / f"{key}_sheet.png", sep="\n")
 
 
+def strip(exe: Path, idx: int, key: str, every: float, count: int, start: float = 0):
+    """A time lapse of one scene, left to right, sixteen frames to a sheet."""
+    lines, raws = [f"clock {DEC12 + 15 * 3600} -300", f"scene {idx}", f"run {int(start * 1000)}"], []
+    for i in range(count):
+        raws.append(WORK / f"{key}_{i}.raw")
+        lines += [f"run {int(every * 1000)}", f"snap {raws[-1]}"]
+    (WORK / "script.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    r = subprocess.run([str(exe), str(WORK / "script.txt")], capture_output=True, text=True, timeout=3600)
+    if r.returncode:
+        raise SystemExit(f"sim failed {r.returncode}: {r.stderr[-2000:]}")
+    for n in range(0, count, 16):
+        part = Image.new("RGB", (4 * 404, 4 * 404), (20, 20, 20))
+        for i, raw in enumerate(raws[n:n + 16]):
+            a = np.fromfile(raw, dtype=np.uint16).reshape(160, 160).astype(int)
+            c = np.stack([((a >> 11) & 31) * 255 // 31, ((a >> 5) & 63) * 255 // 63, (a & 31) * 255 // 31], -1).astype(np.uint8)
+            part.paste(Image.fromarray(c).resize((400, 400), Image.NEAREST), ((i % 4) * 404, (i // 4) * 404))
+            raw.unlink()
+        part.save(OUT / f"{key}_strip{n // 16 + 1}.png", compress_level=1)
+        print(OUT / f"{key}_strip{n // 16 + 1}.png")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     WORK.mkdir(parents=True, exist_ok=True)
@@ -168,6 +193,10 @@ def main():
     idx = int(arg) if arg.isdigit() else keys.index(arg)
     spec = sys.argv[2:]  # optional: label=YYYY-MM-DDTHH:MM@hours[@taps] ... (taps happen before the run)
     moments = MOMENTS["default"]
+    if spec and spec[0].startswith("every="):
+        opt = dict(x.split("=") for x in spec)
+        strip(exe, idx, keys[idx], float(opt["every"]), int(opt.get("count", 24)), float(opt.get("start", 0)))
+        return
     if spec:
         import datetime as dt
         moments = []
