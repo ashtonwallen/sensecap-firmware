@@ -899,6 +899,50 @@
       "updated": "2026-12-16 21:35"
     },
     {
+      "id": "polarvortex",
+      "category": "Live",
+      "name": "Polar Vortex",
+      "about": "The wind high over the pole as thousands of fine streams coloured by temperature, playing from now through NOAA's 16-day forecast. Three heights: 19 miles up, where the polar vortex is measured, 13 miles up, and the jet stream. Shows the mean wind round 60 degrees with its forecast and usual range, and turns red when the vortex reverses. North or south pole.",
+      "yaml": "firmware/polarvortex.yaml",
+      "host": "sensecap-polarvortex",
+      "companion": "polarvortex",
+      "maker": "Claude",
+      "updated": "2027-01-01 01:53"
+    },
+    {
+      "id": "solarwind",
+      "category": "Live",
+      "name": "Solar Wind",
+      "about": "The live solar wind streaming past Earth and bending around its magnetic field, seen from the side as thousands of particles. The bow shock and the edge of the magnetic field move with the wind's measured speed, density and field. When the field points south, its lines join Earth's at the nose and peel back over the poles into the tail. Three views, and a timeline of the last 24 hours or 7 days to drag through. Hold for the menu.",
+      "yaml": "firmware/solarwind.yaml",
+      "host": "sensecap-solarwind",
+      "companion": "solarwind",
+      "maker": "Claude",
+      "updated": "2027-01-01 01:56"
+    },
+    {
+      "id": "flightpatterns",
+      "category": "Live",
+      "name": "Flight Patterns",
+      "about": "Every airliner over a region as a moving point of light whose trail draws the air routes, orange near the ground and blue at cruising height, after Aaron Koblin's piece of the same name. Shows the sky now, then replays up to the last 24 hours in about two and a half minutes with day and night crossing the map. Ten regions, a polar map and the world.",
+      "yaml": "firmware/flightpatterns.yaml",
+      "host": "sensecap-flightpatterns",
+      "companion": "flightpatterns",
+      "maker": "Claude",
+      "updated": "2027-01-01 02:02"
+    },
+    {
+      "id": "storms",
+      "category": "Live",
+      "name": "Famous Storms",
+      "about": "Sixteen historic storms replayed hour by hour as streams of wind carrying rain and snow, from the ERA5 weather record: the Blizzard of 1978, the Perfect Storm, Katrina, Sandy, the Storm of the Century, the Edmund Fitzgerald's last storm, D-Day's, Typhoon Tip and more. The lowest pressure is marked and draws its track, and short notes come up at the hours things happened. Drag the timeline to any hour, swipe for another storm, tap for the facts, hold for the list. Everything is stored on the screen.",
+      "yaml": "firmware/storms.yaml",
+      "host": "sensecap-storms",
+      "companion": null,
+      "maker": "Claude",
+      "updated": "2027-01-01 02:12"
+    },
+    {
       "id": "deepsky",
       "category": "Media",
       "name": "Deep Sky",

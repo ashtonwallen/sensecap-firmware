@@ -23,14 +23,25 @@ Platform, Sun. Also in the TODO since 2026-12-05: Rare Birds (eBird).
 - 2026-12-12: Life Lab (five Game of Life modes); Diorama night sky, paper planes and glassblowing (31 scenes);
   Field Guide (iNaturalist, 22 places); Motus (dated archive while motus.org is offline); Herbarium; Natural
   History Plates; NOAA Photo Library; Street Walk (Mapillary, 18 places and RANDOM); Digital Evolution
-  (Avida-style); Lenia Creatures. Each was flashed and ran on the screen; touch and looks are not yet checked there.
+  (Avida-style); Lenia Creatures. All checked on the screen by the owner (2026-12-28).
 - 2026-12-27: Ink Tank (coloured ink in water, nine presets, eight of which run by themselves). Flashed and measured on
-  the screen at about 15 frames a second, less in Marbling; touch and looks are not yet checked there.
+  the screen at about 15 frames a second, less in Marbling. Checked on the screen by the owner (2026-12-28).
+- 2027-01-01: Polar Vortex (GFS forecast at three heights over either pole), Famous Storms (sixteen storms from ERA5, no
+  PC needed), Solar Wind (NOAA's live solar wind round Earth's field), Flight Patterns (OpenSky, ten regions, a polar map
+  and the world, with a replay). Each ran on the screen; touch and looks are not yet checked there by the owner.
 
 ## Queue (2026-12-05)
 
 1. Deep Sky expanded into groups (APOD, ESA/Webb, ESA/Hubble and other open galleries) with shuffle.
 
+## Approved 2027-01-01, in progress
+
+Built in batches of three or four; each moves to Done once it has run on the screen.
+
+- Batch 2: Storm Satellite, Solar Corona, Webb Now, Night Lights.
+- Batch 3: Dungeon TV, Dawn Chorus, City Pulse.
+- Batch 4: Satellite Swarm, Apollo 11, Jupiter.
+- Batch 5: Galaxy Collisions, Black Hole, Slime Mold.
 
 Polish means bringing a Codex firmware up to the Plane Spotter standard: views, touch, real data, art.
 

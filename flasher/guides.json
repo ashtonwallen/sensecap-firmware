@@ -6605,5 +6605,328 @@
         ]
       ]
     }
+  ],
+  "polarvortex": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap anywhere",
+          "Next height: 19 miles up, 13 miles up, jet stream."
+        ],
+        [
+          "Hold",
+          "Menu: height, pole, and how fast the forecast plays. OFF stays at the present. Tap outside the buttons to close it. The choices are kept."
+        ],
+        [
+          "Swipe left or right",
+          "A day later or earlier. It stays there 20 seconds, then plays on."
+        ],
+        [
+          "Swipe up or down",
+          "Back to now."
+        ],
+        [
+          "Drag along the graph",
+          "Any time in the forecast."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Streams",
+          "Each one rides the forecast wind at that height. Colour is temperature, from violet (coldest) to pink (warmest); the scale is top right and differs between heights. Streams move faster in stronger wind, but less than in proportion, and far faster than the calendar."
+        ],
+        [
+          "Circle",
+          "60 degrees latitude. The bright marks run round it with the mean wind there: from west to east in a normal winter. Amber means weak, red means reversed."
+        ],
+        [
+          "Bottom left",
+          "STRONG is the top 30% of years since 1979 for the date, WEAK the bottom 30%. REVERSED means the mean wind blows from the east in winter; at 19 miles up that is a major sudden stratospheric warming, which can be followed by weeks of cold spells farther south. SUMMER means east winds as usual for the season. On the jet stream it is the fastest wind within about 55 degrees of the pole."
+        ],
+        [
+          "Graph",
+          "The mean wind at 60 degrees: the past 10 days in grey, the forecast in white, zero as a line, red below it in winter. The band holds 80% of years since 1979. On the jet stream it is the fastest wind and has no band."
+        ],
+        [
+          "Forecast",
+          "One run of one computer model. The second week is often wrong, above all about when a reversal comes."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Fetches NOAA's GFS forecast twice a day (about 35 MB a run) and NASA's record of the past days, and sends both poles and all three heights, so the screen plays on if the PC goes away."
+        ]
+      ]
+    }
+  ],
+  "solarwind": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap the picture",
+          "Names the parts, with the distance from Earth's centre to the bow shock and the magnetopause on the side facing the Sun. Tap again to hide them; they also go after 30 seconds."
+        ],
+        [
+          "Tap the numbers",
+          "A page with every value: measured, worked out and modelled."
+        ],
+        [
+          "Swipe left or right",
+          "Next or previous view: Whole, Dayside, Tail."
+        ],
+        [
+          "Drag along the timeline",
+          "Shows the wind as it was then. Let go and it waits, then plays forward to now. Swipe up or down on the picture to go back to now at once."
+        ],
+        [
+          "Hold",
+          "The menu: view, automatic view changes, automatic replay, timeline length, field lines, units. The choices are kept across restarts."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Where it is seen from",
+          "From the evening side of Earth, with the Sun to the left and north up. Earth is drawn to scale with the rest. The Sun is far off to the left, about a thousand times as far away as the left edge."
+        ],
+        [
+          "Particles",
+          "Their speed follows the wind's measured speed, shown 125 times faster than real. There are more of them when the wind is denser. Colour is temperature: blue is cool, gold and orange are over a million degrees."
+        ],
+        [
+          "Bright arc on the left",
+          "The bow shock, where the wind slows suddenly, piles up and heats. Between it and the blue or pink edge is the sheath, where the wind slides round Earth's field."
+        ],
+        [
+          "Blue and pink lines",
+          "Blue: Earth's closed field lines. Pale, moving with the wind: the wind's own field, leaning at the measured angle up to 60 degrees. Pink: lines of a southward wind, and the lines that have joined Earth's."
+        ],
+        [
+          "Field north or south",
+          "The part of the wind's magnetic field that runs along Earth's. South opens Earth's field, and is what drives magnetic storms. The stronger it is, the pinker the picture."
+        ],
+        [
+          "Purple and red rings",
+          "The radiation belts, cut through. The outer one is brighter when the GOES satellite measures more fast electrons."
+        ],
+        [
+          "Timeline",
+          "White line: speed. Bars: field, blue for north and pink for south. The part right of the marker is wind already measured but still on its way to Earth."
+        ],
+        [
+          "Kp",
+          "How disturbed Earth's magnetic field is, 0 to 9, estimated each minute. From 5 up it is a storm, G1 to G5."
+        ]
+      ]
+    },
+    {
+      "title": "Measured and modelled",
+      "items": [
+        [
+          "Measured",
+          "Speed, density, temperature and field of the wind, by NOAA's spacecraft about a million miles sunward of Earth, 25 to 60 minutes before it arrives. Kp, storm scales and fast electrons are measured near Earth."
+        ],
+        [
+          "Worked out from those",
+          "The edge of Earth's field (Shue and others, 1998), the bow shock (Farris and Russell, 1994) and how far the magnetic poles lean towards or away from the Sun."
+        ],
+        [
+          "Modelled",
+          "Everything else: the flow behind the shock, the eddies, Earth's field lines, the tail and its particles, and the shape of the belts. They follow the known pattern, but nothing measures them there minute by minute."
+        ],
+        [
+          "No data",
+          "Without the PC it shows the last wind it had, marked LAST DATA. The very first time it shows an ordinary wind without numbers, marked NO DATA YET."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Fetches the wind from NOAA every minute, and Kp, storm scales and electrons every 5 to 30 minutes."
+        ]
+      ]
+    }
+  ],
+  "flightpatterns": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap a plane",
+          "Its card: flight, airline (or the country it is registered in), height and speed. The ring follows it until it lands or for 30 seconds."
+        ],
+        [
+          "Swipe left or right",
+          "Next or previous region."
+        ],
+        [
+          "Swipe up",
+          "Now: the last hour and a half drawn quickly, then the planes in real time."
+        ],
+        [
+          "Swipe down",
+          "The replay from its start."
+        ],
+        [
+          "Drag along the graph",
+          "Look back to that time. The replay goes on from there when you let go."
+        ],
+        [
+          "Hold",
+          "Regions with the planes over each one now, the length of the replay (off, 1, 6 or 24 hours) and whether the region changes by itself after each replay. Kept across restarts."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Trails",
+          "Each plane leaves a line of light, orange near the ground, blue at cruising height, white where many cross. Fresh light fades in about an hour of flight time, a faint web of the busiest routes stays for hours."
+        ],
+        [
+          "Points",
+          "The planes. In NOW they move in real time, which is slow on a map this size, and flash like their strobe lights."
+        ],
+        [
+          "Dim points",
+          "Planes out of reach of the receivers, mostly over the sea, carried on along their great circle for up to 4 hours or until they are heard again. Their place is an estimate."
+        ],
+        [
+          "Clock",
+          "White for now, orange in the replay, in the local time of the city named."
+        ],
+        [
+          "Count and graph",
+          "Planes heard over the map at that time, and the same over the whole replay."
+        ],
+        [
+          "Busiest",
+          "The airport with the most planes below 16,000 feet within 70 km."
+        ],
+        [
+          "Shading",
+          "Day and night on the ground at that time."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Takes one picture of the world's air traffic from the OpenSky Network every 20 minutes (the first three closer together) and keeps 25 hours of them. The replay starts out short and grows to 24 hours while this firmware is on the screen; hours when it was not are skipped."
+        ],
+        [
+          "What is estimated",
+          "Between two pictures a plane follows a smooth curve through its known places, headings and speeds. Take-offs and landings in between are joined to the likely airport. After the newest picture planes glide on by their own heading and speed."
+        ],
+        [
+          "Coverage",
+          "OpenSky's receivers are run by volunteers: dense in Europe and North America, thin over China, Russia, Africa and South America, none at sea. Only flights with an airline flight number are shown."
+        ]
+      ]
+    }
+  ],
+  "storms": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Timeline",
+          "Drag along it to go to any hour. The orange marks are the notes."
+        ],
+        [
+          "Button beside it",
+          "Stops and starts the clock. The wind keeps blowing."
+        ],
+        [
+          "Swipe left or right",
+          "Next or previous storm."
+        ],
+        [
+          "Tap the map",
+          "Facts about the storm. Tap again to close them; they close by themselves after 20 seconds."
+        ],
+        [
+          "Hold",
+          "The list of storms, the speed and the order. Tap a storm to show it. Swipe or hold to close the list."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Streams",
+          "They follow the wind 10 metres up, faster where it blows harder. Grey is dry air, lighter as the wind rises. Rain goes from green through yellow and orange to red, snow from blue to white, and the two together are purple."
+        ],
+        [
+          "Cloud",
+          "The soft colour under the streams is the whole area of rain and snow at that hour."
+        ],
+        [
+          "Ring and line",
+          "The ring is the lowest pressure, in millibars, and the line is the way it came, with a dot every 12 hours."
+        ],
+        [
+          "Top",
+          "The day and hour where the storm was, then the low's pressure and the strongest wind within 600 miles of it on the map."
+        ],
+        [
+          "Timeline",
+          "The curve is the low's pressure, so the storm is strongest where the curve is lowest."
+        ]
+      ]
+    },
+    {
+      "title": "Settings",
+      "items": [
+        [
+          "Speed",
+          "An hour of storm takes 3 seconds (slow), 1.5 (normal) or 0.75 (fast). It slows down where notes come close together."
+        ],
+        [
+          "Order",
+          "What follows when a storm ends: the next by date, any other, or the same one again. The storm you picked, the speed and the order are kept across restarts."
+        ]
+      ]
+    },
+    {
+      "title": "The data",
+      "items": [
+        [
+          "ERA5",
+          "ERA5 is a weather model run over the past and held to the observations of the time. It works in squares about 20 miles wide, so it understates the strongest winds of hurricanes and makes their lowest pressure too high: Katrina's is 933 on this map and was measured at 902."
+        ],
+        [
+          "Notes and facts",
+          "Winds, pressures, snowfall and deaths in the notes and on the facts card are the measured or official figures, from the US National Weather Service, National Hurricane Center and NOAA, the Met Office, Japan's Cabinet Office and Wikipedia. On the card, \"on the map\" marks an ERA5 number. Where only the day of an event is known, its note is placed at a likely hour."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "Nothing",
+          "All sixteen storms are in the firmware; no PC side."
+        ]
+      ]
+    }
   ]
 }

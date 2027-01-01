@@ -70,6 +70,10 @@ Everything the flasher offers, from `flasher/catalog.json`. How to use each one 
 | **Snow Day** | A main street in Portland, Maine, under the real weather: snow piles up at the real rate and melts on the thaw, the plow comes when about 2 inches is on the road, shopkeepers shovel, and rain, fog and summer show as they are. | yes |
 | **Motus** | Tagged birds, bats and insects heard by Motus radio towers around Maine, the Gulf of Maine and the Atlantic flyway: towers as masts, tracks tower to tower by species group, cards for towers and animals. Shows an archive while the Motus website is offline. | yes |
 | **Storm Flow** | Real 10 m wind as particle streams carrying rain and snow, dense and bright where it falls hard, over Maine to the US East plus a view that follows the deepest low, with steps to +12 h. | yes |
+| **Polar Vortex** | The wind high over either pole as thousands of streams coloured by temperature, playing through NOAA's 16-day forecast, with the mean wind at 60 degrees, its usual range and a red alarm when the vortex reverses. Three heights down to the jet stream. | yes |
+| **Solar Wind** | The live solar wind as thousands of particles bending round Earth's magnetic field: bow shock, sheath, field lines, belts and tail, which move with the measured speed, density and field. Three views and a timeline of the last 24 hours or 7 days | yes |
+| **Flight Patterns** | Every airliner over a region as a moving light whose trail draws the air routes, live and as a replay of up to 24 hours with day and night crossing the map; ten regions, a polar map and the world. | yes |
+| **Famous Storms** | Sixteen historic storms, from D-Day's in 1944 to the 2018 bomb cyclone, replayed hour by hour as wind streams carrying rain and snow, with the low's track, notes at the right hours and a timeline to drag | no |
 
 ## Media
 
