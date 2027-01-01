@@ -74,6 +74,10 @@ Everything the flasher offers, from `flasher/catalog.json`. How to use each one 
 | **Solar Wind** | The live solar wind as thousands of particles bending round Earth's magnetic field: bow shock, sheath, field lines, belts and tail, which move with the measured speed, density and field. Three views and a timeline of the last 24 hours or 7 days | yes |
 | **Flight Patterns** | Every airliner over a region as a moving light whose trail draws the air routes, live and as a replay of up to 24 hours with day and night crossing the map; ten regions, a polar map and the world. | yes |
 | **Famous Storms** | Sixteen historic storms, from D-Day's in 1944 to the 2018 bomb cyclone, replayed hour by hour as wind streams carrying rain and snow, with the low's track, notes at the right hours and a timeline to drag | no |
+| **Storm Satellite** | Full-screen loops of the last hours from weather satellites: the four small sectors NOAA photographs every minute, and fourteen fixed views from the US coasts to Europe, Africa, the West Pacific and the whole Earth, in color or infrared | yes |
+| **Solar Corona** | The Sun's outer atmosphere over the last day or two as a smooth loop from GOES-19 and SOHO, with eruptions in amber, a 45-minute difference view, the real Sun on the disc, named planets, and solar X-rays, flares and eruptions along the bottom | yes |
+| **Night Lights** | Last night's Earth from orbit at fifty places: city lights, moonlit cloud, fishing fleets, gas flares and borders, the last seven nights dissolving into each other, with the moon as it stood and NASA's map without cloud to compare | yes |
+| **Webb Now** | What the James Webb Space Telescope is looking at: a survey photo of that piece of sky with the instrument's field drawn on it, the time left, what comes next, and the week's targets on a map of the sky. Visible and infrared light. | yes |
 
 ## Media
 

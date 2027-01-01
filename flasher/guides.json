@@ -6928,5 +6928,423 @@
         ]
       ]
     }
+  ],
+  "stormsat": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Swipe left or right",
+          "Next or previous place."
+        ],
+        [
+          "Swipe up or down",
+          "Color or infrared."
+        ],
+        [
+          "Drag along the bottom",
+          "Any moment of the loop. Hold still to keep it there."
+        ],
+        [
+          "Tap",
+          "Facts about the picture. Tap again to close them; they close by themselves after 30 seconds."
+        ],
+        [
+          "Hold",
+          "The list of places and the settings. Hold again to close it."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Top left",
+          "The place, the satellite, and for NOAA's small sectors which of the two it is."
+        ],
+        [
+          "Top right",
+          "LIVE while new pictures keep coming, STOPPED when NOAA has ended that sector (its last loop stays), LATE, NO SOURCE or NO PC when something is missing. Under it, how old the newest picture is."
+        ],
+        [
+          "Bottom",
+          "The time of the picture you see, in your own time zone, and how long the loop is. The loop rests on the newest picture, then starts again from the oldest."
+        ],
+        [
+          "Map lines",
+          "Coasts and borders are drawn over the picture. NOAA's own lines and labels are taken off first, and the cloud under them is filled in from what lies beside it."
+        ]
+      ]
+    },
+    {
+      "title": "Pictures",
+      "items": [
+        [
+          "Color by day",
+          "Close to what you would see from up there."
+        ],
+        [
+          "Color by night",
+          "Made from infrared. High cloud is white and low cloud and fog are blue. The city lights are a fixed map, not live."
+        ],
+        [
+          "Infrared",
+          "Shows temperature, day and night. Dark blue is warm sea and land, white is high cloud, and the coldest, highest storm tops have colors."
+        ],
+        [
+          "West Pacific",
+          "Its color view is put together on your PC: the satellite's red-light picture where the sun is up and infrared where it isn't."
+        ]
+      ]
+    },
+    {
+      "title": "Settings",
+      "items": [
+        [
+          "Length",
+          "Short is 144 pictures: 2.4 hours of a one-minute sector, 12 hours at five minutes, a day at ten. Long is three times that for the one-minute sectors and twice for the others."
+        ],
+        [
+          "Speed",
+          "Slow is 12 pictures a second and normal is 24. Fast shows every second picture, so time runs twice as fast."
+        ],
+        [
+          "Map lines",
+          "Off, faint or bright."
+        ],
+        [
+          "Change place",
+          "Moves to the next place by itself every hour or every three hours, passing over stopped sectors. Your place and settings are kept across restarts."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Downloads the pictures of the place on the screen (about 100 MB for a new one-minute loop, then 1 MB a minute), prepares them and sends them. A loop already on the screen keeps playing without it."
+        ]
+      ]
+    }
+  ],
+  "corona": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap",
+          "Next look: Eruptions, Corona, Change."
+        ],
+        [
+          "Swipe left or right",
+          "Another camera: GOES-19, SOHO C3, SOHO C2. Its loop takes about half a minute to come in."
+        ],
+        [
+          "Swipe up or down",
+          "The list of flares and eruptions of the last three days. Tap one inside the loop to go to it. Swipe for more, tap the title to close."
+        ],
+        [
+          "Drag along the bottom",
+          "Any time in the loop."
+        ],
+        [
+          "Hold",
+          "Menu: camera, look, loop of 1 or 2 days, speed, and changing cameras every 10 or 30 minutes. Choices are kept across restarts."
+        ]
+      ]
+    },
+    {
+      "title": "Cameras",
+      "items": [
+        [
+          "GOES-19",
+          "NOAA's CCOR-1, a picture every 15 minutes, usually 15 to 40 minutes old. The dark bar is the arm that holds the disc."
+        ],
+        [
+          "SOHO C3",
+          "The widest view, 30 times the Sun's width, with the most stars. About every 12 minutes, usually about an hour old, later when SOHO's pictures come down late."
+        ],
+        [
+          "SOHO C2",
+          "Close to the Sun, where eruptions start. Same timing as C3."
+        ],
+        [
+          "The Sun",
+          "The Sun on the disc is a separate picture, in ultraviolet light from GOES-19's SUVI, at its true size and place. It only goes back a day, so a 2-day loop can start without it."
+        ]
+      ]
+    },
+    {
+      "title": "Looks",
+      "items": [
+        [
+          "Eruptions",
+          "The corona in blue. Amber is where it is brighter than in the ten hours before: mostly eruptions, sometimes a streamer turning into view."
+        ],
+        [
+          "Corona",
+          "The same picture in blue only."
+        ],
+        [
+          "Change",
+          "The difference from 45 minutes before: amber is brighter now, blue is darker. The grey corona behind it is for orientation."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Top left",
+          "When the picture on screen was taken, in local time."
+        ],
+        [
+          "Top right",
+          "The camera, the look, and how old the newest picture is. It turns amber after two and a half hours."
+        ],
+        [
+          "Bottom strip",
+          "The Sun's X-rays as GOES measures them, on a logarithmic scale fitted to the loop. The three strongest flares are named: C is common, M is strong, X is the strongest. Amber marks are eruptions."
+        ],
+        [
+          "Names",
+          "Planets and bright stars whose light is in the picture. Their places are worked out on the PC, then matched to the nearest bright point. Comets can't be worked out this way and aren't named."
+        ],
+        [
+          "Eruptions",
+          "From CACTus, a program in Belgium that searches SOHO's pictures. Its list comes out about once a day, so the newest eruptions are often not marked yet, and it can miss some or see one that isn't there. Speeds are across the sky."
+        ]
+      ]
+    },
+    {
+      "title": "What was done to the pictures",
+      "items": [
+        [
+          "Fixed glow",
+          "Dust round the Sun and light inside the camera are far brighter than the corona. They are found from a week of pictures, where each spot was darkest, and taken out. What stays is what changes: streamers and eruptions. A streamer that stood still all week is dimmed too."
+        ],
+        [
+          "Brightness",
+          "Every picture is set to the same overall level, so the loop doesn't flicker. Overexposed pictures are left out."
+        ],
+        [
+          "Cleaning",
+          "Specks seen in one picture only are removed, and grain is smoothed where nothing moves. Lost blocks are filled from the pictures before and after."
+        ],
+        [
+          "Filled in",
+          "Three things are filled in from their surroundings: the arm that holds the disc in C3, the overexposed roots of bright streamers in C2, and dust on the camera in GOES-19."
+        ],
+        [
+          "Colour",
+          "The cameras see in black and white. The colours are added here."
+        ],
+        [
+          "Motion",
+          "Between two real pictures the screen fades from one to the next. Longer gaps in the data go by quickly."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Fetches and processes the pictures and sends the loop, about 2 MB. The first start takes a few minutes for a whole loop and shows the first pictures sooner. Without the PC the loop already on the screen keeps playing."
+        ]
+      ]
+    }
+  ],
+  "nightlights": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Swipe left or right",
+          "Next or previous place."
+        ],
+        [
+          "Swipe up or down",
+          "One night later or earlier. It stays for 20 seconds, then the loop goes on."
+        ],
+        [
+          "Drag along the bottom",
+          "Blends through the week and the maps by hand."
+        ],
+        [
+          "Tap",
+          "Facts about the place and the night. The loop waits while they are open. They close by themselves after 30 seconds."
+        ],
+        [
+          "Hold",
+          "The places by group, and the settings. Hold again to close."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "The loop",
+          "Last night first, then the two maps, then the week from its oldest night back to last night. After that the next place comes in from the north, the way the satellite flies over."
+        ],
+        [
+          "Date and age",
+          "The date is that of the early morning at the place itself. Next to it is how long ago the picture was taken."
+        ],
+        [
+          "Moon",
+          "How much of it was lit that night, and its shape. NO MOON means that it was below the horizon at that moment."
+        ],
+        [
+          "Bottom row",
+          "The seven nights and the two maps. The bar fills while a picture stays. A dim bar hasn't arrived yet."
+        ],
+        [
+          "Top right",
+          "Says when something is missing: NO PC, NO SOURCE, or NO DARK NIGHTS, which is summer at places far from the equator."
+        ]
+      ]
+    },
+    {
+      "title": "Pictures",
+      "items": [
+        [
+          "Colors",
+          "The satellites see only brightness. Electric light is shown in gold, moonlight on cloud, land and sea in blue. Your PC tells the two apart with NASA's map of lights and the brightness that moonlight could have had, so some glow can end up in the wrong color."
+        ],
+        [
+          "Moonlight",
+          "The moon's phase and height are calculated for each pass and the exposure follows them, so the cloud of a half moon looks like that of a full moon, only a little dimmer."
+        ],
+        [
+          "Dark nights",
+          "Without a moon, cloud is hard to see. Faint cloud from the same satellite's infrared is added then. Low cloud and fog hardly show in it."
+        ],
+        [
+          "Bright dashes in cloud",
+          "Often lightning. The camera scans line by line, so a flash becomes a short dash."
+        ],
+        [
+          "Lights at sea",
+          "Fishing boats with lamps, ships, and gas flares on platforms."
+        ],
+        [
+          "Straight edges",
+          "Where two passes meet. Of the two satellites the one with the least of such an edge in view is used. Nights with a gap, and those with a pass that NASA doesn't have yet, are left out."
+        ],
+        [
+          "Maps",
+          "NASA takes moonlight and cloud off and fills cloudy spots from earlier nights. The map of 2016 was made another way, so a small difference in dim lights may not be real."
+        ]
+      ]
+    },
+    {
+      "title": "Settings",
+      "items": [
+        [
+          "Next place",
+          "Off, or after one loop, 5 minutes or 30 minutes."
+        ],
+        [
+          "Places",
+          "All of them, or only the group of the place on the screen."
+        ],
+        [
+          "Speed",
+          "How long each picture stays and how slowly it changes."
+        ],
+        [
+          "Maps in the loop",
+          "Leaves the two maps out. You can still drag or swipe to them."
+        ],
+        [
+          "Text",
+          "Brief hides the lettering a few seconds after a place comes or you touch the screen."
+        ]
+      ]
+    },
+    {
+      "title": "Needs",
+      "items": [
+        [
+          "PC side",
+          "Fetches the pictures of the place on the screen and the next one, grades them and sends them. A place it hasn't shown before takes about half a minute and 5 to 25 MB, later visits only the new night. NASA has a new night four to fifteen hours after the satellite has passed. A place already on the screen keeps playing without the PC."
+        ]
+      ]
+    }
+  ],
+  "webbnow": [
+    {
+      "title": "Touch",
+      "items": [
+        [
+          "Tap",
+          "Details: programme, filters, size of the field, position, start and end. Tap again to close."
+        ],
+        [
+          "Swipe left or right",
+          "The next or the earlier target in the schedule. It goes back to now after 90 seconds."
+        ],
+        [
+          "Swipe up or down",
+          "Back to now."
+        ],
+        [
+          "Hold",
+          "Menu. View: Tour goes through everything, Map, Wide and Close stay with one. Light: visible, infrared or both. Speed: how long each picture stays. The choices are kept."
+        ]
+      ]
+    },
+    {
+      "title": "On screen",
+      "items": [
+        [
+          "Map",
+          "The whole sky with the Milky Way along the middle. The rings mark the target, white dots are the other targets in the schedule, grey ones are done, and the dashed line leads through the next ones. Webb can only point within the blue part, 85 to 135 degrees from the Sun."
+        ],
+        [
+          "Photos",
+          "From sky surveys, some of them decades old. They are not Webb's own pictures, which are usually published months later. The line below names the survey and says whether it is visible or infrared light, in false colour."
+        ],
+        [
+          "Blue outline",
+          "The field of the instrument in use. Orange is a second instrument working at the same time. Thin grey outlines are other parts of the same mosaic. Four marks around the target mean the field is very small or not drawn."
+        ],
+        [
+          "Field angle",
+          "Taken from the middle of the range planned for that day, so it can be a few degrees off. No outline is drawn when the exact pointing is not published; the photo is then centred on the listed position."
+        ],
+        [
+          "Planets and moons",
+          "Surveys do not have them, because they move. A small disc is drawn where the target is, and the line below says so."
+        ],
+        [
+          "Time left",
+          "An estimate. Webb works through its list without waiting and can run up to a couple of hours early or late. The plan is shifted by how early or late the last reported observation ended; the details page says how old that report is. Over four past weeks the right target was shown about 9 times out of 10. A skipped observation is noticed only after it is reported."
+        ],
+        [
+          "Turning",
+          "Webb is moving to the target and getting ready. The line at the bottom shows the last target and the next."
+        ],
+        [
+          "Star has moved",
+          "A nearby star has drifted across the sky since the survey photo was taken, so the outline is beside it in the photo."
+        ],
+        [
+          "Calibration",
+          "The instruments are being measured, without a target. The map and photos show the next target."
+        ],
+        [
+          "No position",
+          "The public files do not say exactly where Webb points, for instance beside a planet. The target is listed without a photo."
+        ],
+        [
+          "Schedule ended",
+          "The newest schedule has run out and the next one is not out yet."
+        ]
+      ]
+    }
   ]
 }

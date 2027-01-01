@@ -29,6 +29,9 @@ Platform, Sun. Also in the TODO since 2026-12-05: Rare Birds (eBird).
 - 2027-01-01: Polar Vortex (GFS forecast at three heights over either pole), Famous Storms (sixteen storms from ERA5, no
   PC needed), Solar Wind (NOAA's live solar wind round Earth's field), Flight Patterns (OpenSky, ten regions, a polar map
   and the world, with a replay). Each ran on the screen; touch and looks are not yet checked there by the owner.
+- 2027-01-01: Storm Satellite (GOES one-minute storm sectors and fourteen fixed views), Solar Corona (GOES-19 and SOHO
+  loops), Webb Now (this week's targets on survey photos), Night Lights (NASA's night pictures of fifty places). Each ran
+  on the screen; touch and looks are not yet checked there by the owner.
 
 ## Queue (2026-12-05)
 
@@ -38,7 +41,6 @@ Platform, Sun. Also in the TODO since 2026-12-05: Rare Birds (eBird).
 
 Built in batches of three or four; each moves to Done once it has run on the screen.
 
-- Batch 2: Storm Satellite, Solar Corona, Webb Now, Night Lights.
 - Batch 3: Dungeon TV, Dawn Chorus, City Pulse.
 - Batch 4: Satellite Swarm, Apollo 11, Jupiter.
 - Batch 5: Galaxy Collisions, Black Hole, Slime Mold.

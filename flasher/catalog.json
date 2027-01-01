@@ -943,6 +943,50 @@
       "updated": "2027-01-01 02:12"
     },
     {
+      "id": "stormsat",
+      "category": "Live",
+      "name": "Storm Satellite",
+      "about": "Loops of the last hours from weather satellites, filling the screen. NOAA points its two GOES satellites at four small sectors where the weather is dangerous and photographs them every minute; those come first, named after where they are. Fourteen fixed views follow: the US coasts, the Caribbean, the tropical Atlantic, the Amazon, Alaska, the North Pacific, Europe, Central Africa, the West Pacific and two of the whole Earth. Color or infrared, 2.4 hours to three days long. Drag along the bottom for any moment, swipe for another place, hold for the list and the settings.",
+      "yaml": "firmware/stormsat.yaml",
+      "host": "sensecap-stormsat",
+      "companion": "stormsat",
+      "maker": "Claude",
+      "updated": "2027-01-01 03:16"
+    },
+    {
+      "id": "corona",
+      "category": "Live",
+      "name": "Solar Corona",
+      "about": "The Sun's outer atmosphere over the last day or two as a smooth loop, from cameras in space that hide the Sun behind a disc: GOES-19, SOHO C3 and SOHO C2. Streamers glow blue and eruptions leave in amber. Another look shows only what changed in 45 minutes. The Sun itself sits on the disc at its true size, planets and bright stars are named, and the strip below shows solar X-rays, flares and eruptions. Tap for the next look, swipe for another camera, hold for the menu.",
+      "yaml": "firmware/corona.yaml",
+      "host": "sensecap-corona",
+      "companion": "corona",
+      "maker": "Claude",
+      "updated": "2027-01-01 03:55"
+    },
+    {
+      "id": "nightlights",
+      "category": "Live",
+      "name": "Night Lights",
+      "about": "Last night's Earth from orbit: city lights, moonlit cloud and fishing fleets at fifty places, from Tokyo and the Nile to the squid boats off Argentina and the gas flares of West Siberia. Two NOAA satellites photograph each place at about half past one in the morning. The last seven good nights dissolve into each other, with the moon as it stood and NASA's map without cloud, today's and the one of 2016, to compare. Drag along the bottom to blend through the week, swipe for another place, hold for the list and the settings.",
+      "yaml": "firmware/nightlights.yaml",
+      "host": "sensecap-nightlights",
+      "companion": "nightlights",
+      "maker": "Claude",
+      "updated": "2027-01-01 04:14"
+    },
+    {
+      "id": "webbnow",
+      "category": "Live",
+      "name": "Webb Now",
+      "about": "What the James Webb Space Telescope is looking at: the target in a survey photo of that piece of sky, with the instrument's field drawn on it at its real size, the time left and what comes next. Cuts between the week's targets on a map of the sky, the wider field and the instrument's own, in visible and infrared light. The photos come from sky surveys, not from Webb.",
+      "yaml": "firmware/webbnow.yaml",
+      "host": "sensecap-webbnow",
+      "companion": "webbnow",
+      "maker": "Claude",
+      "updated": "2027-01-01 04:19"
+    },
+    {
       "id": "deepsky",
       "category": "Media",
       "name": "Deep Sky",
