@@ -1,0 +1,48 @@
+# Solar Wind: the live solar wind bending around Earth's magnetic field, seen from the side, as thousands of particles.
+# Tap the picture for names and distances, tap the numbers for all the data, swipe left/right for the next view,
+# drag along the strip for an earlier time, hold for the menu.
+# No LVGL: solarwind.h draws through pixels.h straight to the panel.
+# Data comes from companion/sensecap/solarwind.py.
+substitutions:
+  name: sensecap-solarwind
+  friendly: Solar Wind
+
+esphome:
+  includes:
+    - solarwind.h  # first: it sets the 480x480 canvas before pixels.h
+    - pixels.h
+    - solarwind_earth.h
+  on_boot:
+    priority: -100
+    then:
+      - lambda: |-
+          px::begin(id(screen));
+          solarwind::init();
+
+packages:
+  common: !include common.yaml
+  hardware: !include hardware.yaml
+  touch_input: !include pet_common.yaml
+
+# The glow, the trails and the panel's picture live in PSRAM and are read straight through: longer cache lines suit that.
+esp32:
+  framework:
+    sdkconfig_options:
+      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: y
+      CONFIG_ESP32S3_DATA_CACHE_LINE_32B: n
+
+api:
+  encryption:
+    key: !secret api_key
+  reboot_timeout: 0s
+  actions:
+    - action: set_solarwind
+      variables:
+        data: string
+      then:
+        - lambda: solarwind::update(data.c_str(), data.size());
+
+interval:
+  - interval: 16ms
+    then:
+      - lambda: solarwind::frame();
